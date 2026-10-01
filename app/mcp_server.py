@@ -190,10 +190,15 @@ async def google_solar_data_layers(
 
 
 transport_security = TransportSecuritySettings(
+    enable_dns_rebinding_protection=True,
     allowed_hosts=list(settings.mcp_allowed_hosts),
     allowed_origins=list(settings.mcp_allowed_origins),
 )
 
 # Building the app at module import time creates the session manager required by
 # the parent FastAPI lifespan. The public endpoint remains /mcp.
-mcp_http_app = mcp.streamable_http_app(transport_security=transport_security)
+mcp_http_app = mcp.streamable_http_app(
+    streamable_http_path="/mcp",
+    stateless_http=settings.mcp_stateless_http,
+    transport_security=transport_security,
+)

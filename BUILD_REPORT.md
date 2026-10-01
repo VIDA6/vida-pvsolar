@@ -1,49 +1,28 @@
-# Vida PVSolar Cloud Backend v0.2.0 — MCP Runtime Fix
+# Vida PVSolar Cloud Backend v0.2.0 — Deployment Review
 
-## Goal
-Make the existing Blitz-hosted FastAPI backend expose a real Model Context Protocol (MCP) Streamable HTTP endpoint at `/mcp`, matching the Vida PVSolar Expert plugin configuration.
+## Changes
 
-## Implemented
-- Added official MCP Python SDK `mcp==2.2.0`.
-- Added `app/mcp_server.py` with 13 read-only/design-assist tools.
-- Mounted the MCP ASGI app at `/mcp` while preserving all existing REST/OpenAPI routes.
-- Added parent FastAPI lifespan handling for `mcp.session_manager.run()`.
-- Added DNS-rebinding/Host allowlist for `vida-pvsolar.vida.blitz.cloud` plus local development hosts.
-- Added ChatGPT-specific allowed browser origins without using wildcard CORS.
-- Fixed blank `HTTP_TIMEOUT_SECONDS` handling.
-- Fixed blank MCP/CORS environment values so Blitz empty variables fall back to safe defaults.
-- Added `Mcp-Session-Id` exposure and MCP-compatible HTTP methods/headers.
-- Added proxy-header handling in Uvicorn for TLS-terminating reverse proxies such as Blitz.
-- Bumped backend version from `0.1.0` to `0.2.0`.
-- Added MCP documentation and wiring tests.
+- Kept `/health`, version `0.2.0`, every existing solar REST endpoint, and all 13 MCP tools at `/mcp`.
+- Replaced the shell command and unconditional forwarded-header trust with `python -m app.run`: direct process startup, bind to `0.0.0.0`, validated `PORT`, and configurable `FORWARDED_ALLOW_IPS`.
+- Removed provider-specific hostnames from configuration and documentation. MCP retains DNS-rebinding protection with explicit environment-configured Host and Origin allowlists.
+- Read environment defaults per Settings instance. Explicitly empty origin lists disable browser access, and MCP origins inherit CORS origins when unset.
+- Defaulted MCP to stateless HTTP for replica portability; retained stateful sessions through `MCP_STATELESS_HTTP=false`.
+- Preserved the correct parent FastAPI lifespan ownership of the MCP session manager and made the `/mcp` transport path explicit.
+- Excluded local environment secrets from the Docker build context.
+- Added platform-independent deployment instructions and actual transport/configuration regression tests.
 
-## Exposed MCP tools
-1. `get_backend_status`
-2. `get_capabilities`
-3. `parse_pvsyst`
-4. `fit_roof_plane`
-5. `pack_pv_modules`
-6. `export_kml`
-7. `forecast_pv_ridge`
-8. `normalize_telemetry`
-9. `earth_engine_status`
-10. `earth_engine_initialize`
-11. `google_solar_status`
-12. `google_solar_building_insights`
-13. `google_solar_data_layers`
+## Validation
 
-## Verification completed in build environment
-- Python syntax/bytecode compilation: PASS
-- Existing service tests + new MCP wiring tests: **8 passed**
-- Official MCP SDK API/ASGI wiring was cross-checked against the MCP Python SDK v2.2.0 documentation/source.
+- Python 3.12 isolated environment: installation from `requirements-dev.txt` succeeded.
+- `python -m pip check`: no broken requirements. `requirements.txt` was reviewed and left unchanged; `mcp==2.2.0` supports the APIs used here.
+- `python -m pytest -q`: **18 passed**. Includes service tests, both MCP session modes, all 13 discovered tools, a status tool call, session deletion, host/origin rejection, CORS preflight, proxy trust, and startup configuration.
+- One upstream Starlette/AnyIO TestClient deprecation warning remains.
+- Live subprocess smoke check: a custom `PORT` was used, Uvicorn bound to `0.0.0.0`, MCP session-manager startup completed, and `/health` returned HTTP 200 with version `0.2.0`.
+- `git diff --check`: passed.
+- Docker is not installed in the review environment, so an image build, Linux signal handling, and hosting-provider deployment were not executed.
 
-## Verification that requires redeploy
-The build environment cannot install external PyPI packages or reach the user's Blitz runtime directly. After replacing the GitHub repository and redeploying, verify:
+## Deployment settings
 
-1. `https://vida-pvsolar.vida.blitz.cloud/health` reports version `0.2.0`.
-2. ChatGPT custom MCP remains configured as `https://vida-pvsolar.vida.blitz.cloud/mcp` with **No authentication** for the initial test.
-3. A new ChatGPT session discovers the MCP tools.
-4. Call `get_backend_status`, then `get_capabilities`.
+Follow [DEPLOYMENT.md](docs/DEPLOYMENT.md). Set the real `MCP_ALLOWED_HOSTS` and trusted ingress addresses before deployment. The existing authentication contract remains: `VIDA_API_TOKEN` protects `/v1/*`, while `/mcp` is unauthenticated. Stateful deployments require sticky routing or a single worker/replica.
 
-## Important
-Do not publish another plugin release merely to fix tool discovery. Plugin v5.8.1 already points to `/mcp`. The backend must be redeployed first; then the MCP handshake/tool discovery can be verified.
+SDK lifecycle behavior was verified against the installed 2.2.0 source and the [official ASGI documentation](https://github.com/modelcontextprotocol/python-sdk/blob/main/docs/run/asgi.md). Proxy trust follows the [Uvicorn settings documentation](https://www.uvicorn.org/settings/).

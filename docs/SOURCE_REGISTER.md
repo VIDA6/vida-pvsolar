@@ -46,7 +46,7 @@ The following decisions are based on the uploaded archives inspected for this bu
 - `huawei_solar-main(1).zip`: AGPL-3.0. Kept outside the core web service for licensing separation.
 - Sketchub/Skelion look-alike repositories that were unrelated to Trimble SketchUp / PV Skelion.
 - `NearFutureSolar`: game mod, unrelated to PV engineering runtime.
-- Large raw datasets/model weights that would make blitz.cloud builds needlessly heavy.
+- Large raw datasets/model weights that would make Docker hosts builds needlessly heavy.
 
 ## Generated code in this repository
 

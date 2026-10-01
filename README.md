@@ -1,6 +1,6 @@
 # Vida PVSolar Cloud Backend
 
-A deployable FastAPI + MCP backend for **Vida PVSolar Expert**. It is designed to be pushed to GitHub and deployed directly on **blitz.cloud** using the included `Dockerfile`.
+A deployable FastAPI + MCP backend for **Vida PVSolar Expert**. Deploy on Render, Railway, Northflank, or similar Docker hosts using the included `Dockerfile`.
 
 This repository was assembled from the user's uploaded solar-engineering source collection. Only source material that is useful to the architecture and safe to redistribute under an identified permissive license is copied into `upstream_reference/`. Unlicensed, GPL/AGPL, oversized datasets, and obsolete demo code are **not** copied into the runtime. Their ideas and interfaces are documented in `docs/SOURCE_REGISTER.md` instead.
 
@@ -20,13 +20,13 @@ This repository was assembled from the user's uploaded solar-engineering source 
 
 This backend is **design-assist software**, not a substitute for site survey, structural engineering, protection studies, licensed design approval, or commissioning measurements. Telemetry support is read-only by design. No inverter control/write endpoint is included.
 
-## Deploy on blitz.cloud
+## Deploy on Docker hosts
 
 1. Upload this repository to GitHub.
-2. In blitz.cloud choose **Host something new → My own code** and select/paste the GitHub repository.
+2. Create a Docker service on Render, Railway, Northflank, or another Docker host and connect the repository.
 3. The included root `Dockerfile` is detected automatically.
 4. The app listens on `PORT` (default `8080`).
-5. Set secrets in the blitz.cloud **Environment** tab, not in GitHub.
+5. Set environment variables and secrets in your hosting dashboard. Follow [the deployment guide](docs/DEPLOYMENT.md).
 
 Recommended environment variables:
 
@@ -37,7 +37,7 @@ EARTH_ENGINE_PROJECT=
 GOOGLE_SERVICE_ACCOUNT_JSON=
 GOOGLE_MAPS_SOLAR_API_KEY=
 HTTP_TIMEOUT_SECONDS=25
-MCP_ALLOWED_HOSTS=vida-pvsolar.vida.blitz.cloud,vida-pvsolar.vida.blitz.cloud:*
+MCP_ALLOWED_HOSTS=solar.example.com,solar.example.com:*
 MCP_ALLOWED_ORIGINS=https://chatgpt.com,https://chat.openai.com
 ```
 
@@ -58,7 +58,7 @@ MCP_ALLOWED_ORIGINS=https://chatgpt.com,https://chat.openai.com
 python -m venv .venv
 source .venv/bin/activate  # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-uvicorn app.main:app --host 0.0.0.0 --port 8080
+python -m app.run
 ```
 
 ## Main API groups

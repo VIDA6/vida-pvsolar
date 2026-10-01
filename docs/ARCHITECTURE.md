@@ -5,7 +5,7 @@ Vida PVSolar Expert
         |
         | HTTPS + Bearer token
         v
-Vida PVSolar Cloud Backend (FastAPI on blitz.cloud)
+Vida PVSolar Cloud Backend (FastAPI on Docker hosts)
         |
         +-- PVsyst native-text intelligence
         +-- Roof plane / true-scale layout engine

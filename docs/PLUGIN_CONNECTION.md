@@ -3,7 +3,7 @@
 After deployment, use the backend's live OpenAPI document:
 
 ```text
-https://YOUR-APP.YOURNAME.blitz.cloud/openapi.json
+https://solar.example.com/openapi.json
 ```
 
 Recommended tool actions for the plugin:

@@ -21,6 +21,8 @@ from .mcp_server import mcp, mcp_http_app
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    # Mounted ASGI lifespans are not run by FastAPI. Start the already-created
+    # manager here exactly once and let it drain/close during server shutdown.
     async with mcp.session_manager.run():
         yield
 

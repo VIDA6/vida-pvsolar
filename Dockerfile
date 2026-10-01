@@ -17,4 +17,4 @@ COPY README.md ./README.md
 USER vida
 EXPOSE 8080
 
-CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8080} --proxy-headers --forwarded-allow-ips=* "]
+CMD ["python", "-m", "app.run"]
