@@ -7,7 +7,32 @@ from mcp.server.transport_security import TransportSecuritySettings
 
 from . import __version__
 from .config import settings
-from .services import earth_engine, forecast, google_solar, kml, pvsyst, roof, telemetry
+from .engineering_models import (
+    BessSizingInput,
+    DesignValidationInput,
+    FinancialInput,
+    InverterCompatibilityInput,
+    PVGISInput,
+    StringSizingInput,
+    SystemSizingInput,
+    YieldInput,
+)
+from .services import (
+    bess,
+    design_qa,
+    earth_engine,
+    forecast,
+    google_solar,
+    kml,
+    pv_electrical,
+    pv_finance,
+    pv_sizing,
+    pv_yield,
+    pvgis,
+    pvsyst,
+    roof,
+    telemetry,
+)
 
 
 mcp = MCPServer("vida-pvsolar")
@@ -36,6 +61,17 @@ def get_capabilities() -> dict[str, Any]:
         "kml_export": True,
         "forecast_ridge": True,
         "telemetry_normalization_read_only": True,
+        "engineering_tools": [
+            "pv_system_sizing",
+            "pv_string_sizing",
+            "inverter_compatibility",
+            "bess_sizing",
+            "pvgis_solar_resource",
+            "pv_yield_estimate",
+            "pv_financial_model",
+            "validate_pv_design",
+        ],
+        "engineering_result_statuses": ["PASS", "WARNING", "FAIL", "NOT_CHECKED"],
         "earth_engine": earth_engine.status(),
         "google_solar": google_solar.status(),
         "engineering_boundaries": [
@@ -187,6 +223,54 @@ async def google_solar_data_layers(
         raise ValueError("radius_meters must be between 10 and 100")
     data = await google_solar.data_layers(latitude, longitude, radius_meters, required_quality)
     return {"state": "GOOGLE_SOLAR_LIVE", "data": data}
+
+
+@mcp.tool()
+def pv_system_sizing(data: SystemSizingInput) -> dict[str, Any]:
+    """Preliminarily size PV DC capacity and module count from explicit caller inputs."""
+    return pv_sizing.size_system(data)
+
+
+@mcp.tool()
+def pv_string_sizing(data: StringSizingInput) -> dict[str, Any]:
+    """Check PV string voltage/current sizing using explicit module, inverter and temperature data."""
+    return pv_electrical.size_strings(data)
+
+
+@mcp.tool()
+def inverter_compatibility(data: InverterCompatibilityInput) -> dict[str, Any]:
+    """Check inverter/string/current/DC-AC compatibility without inventing missing nameplate limits."""
+    return pv_electrical.inverter_compatibility(data)
+
+
+@mcp.tool()
+def bess_sizing(data: BessSizingInput) -> dict[str, Any]:
+    """Size preliminary BESS energy and power from explicit autonomy, efficiency and module constraints."""
+    return bess.size_bess(data)
+
+
+@mcp.tool()
+async def pvgis_solar_resource(data: PVGISInput) -> dict[str, Any]:
+    """Fetch and validate PVGIS 5.3 fixed-tilt simulated solar-resource/production data."""
+    return await pvgis.solar_resource(data)
+
+
+@mcp.tool()
+def pv_yield_estimate(data: YieldInput) -> dict[str, Any]:
+    """Estimate PV energy yield from exactly one explicit yield basis or validated PVGIS result."""
+    return pv_yield.estimate_yield(data)
+
+
+@mcp.tool()
+def pv_financial_model(data: FinancialInput) -> dict[str, Any]:
+    """Run a deterministic unlevered PV cash-flow model using only caller-supplied financial assumptions."""
+    return pv_finance.financial_model(data)
+
+
+@mcp.tool()
+def validate_pv_design(data: DesignValidationInput) -> dict[str, Any]:
+    """Aggregate structured PV design checks while preserving missing items as NOT_CHECKED."""
+    return design_qa.validate_design(data)
 
 
 transport_security = TransportSecuritySettings(

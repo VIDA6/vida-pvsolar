@@ -1,5 +1,8 @@
 # Vida PVSolar Cloud Backend
 
+Current backend version: **0.3.0**. The release version is exposed through
+`/health`, `/openapi.json`, `/v1/plugin/context`, and the MCP `get_backend_status` tool.
+
 A deployable FastAPI + MCP backend for **Vida PVSolar Expert**. Deploy on Render, Railway, Northflank, or similar Docker hosts using the included `Dockerfile`.
 
 This repository was assembled from the user's uploaded solar-engineering source collection. Only source material that is useful to the architecture and safe to redistribute under an identified permissive license is copied into `upstream_reference/`. Unlicensed, GPL/AGPL, oversized datasets, and obsolete demo code are **not** copied into the runtime. Their ideas and interfaces are documented in `docs/SOURCE_REGISTER.md` instead.
