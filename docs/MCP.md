@@ -39,7 +39,7 @@ The MCP endpoint remains unauthenticated, preserving the existing access contrac
 
 ## Verification order
 
-1. `GET /health` returns backend version `0.2.0`.
+1. `GET /health` returns backend version `0.3.0`.
 2. Configure ChatGPT MCP URL as `https://solar.example.com/mcp` with `No authentication`.
 3. Start a new ChatGPT conversation after enabling the MCP server.
 4. Verify tool discovery.

@@ -4,7 +4,7 @@ Build the root `Dockerfile` on Render, Railway, Northflank, or another Docker ho
 
 1. Connect this repository and select Docker deployment.
 2. Keep the image's default command (`python -m app.run`). It binds to `0.0.0.0` and reads `PORT` (default `8080`). Configure the host's target port to match; Docker's `EXPOSE 8080` is only metadata.
-3. Configure the health check as `GET /health` (HTTP 200, version `0.2.0`).
+3. Configure the health check as `GET /health` (HTTP 200, version `0.3.0`).
 4. Set `MCP_ALLOWED_HOSTS` to the actual Host header values reaching the container, including custom domains. Use comma-separated hostnames, without schemes or paths, for example `solar.example.com,solar.example.com:*`. Defaults permit loopback hosts only. An explicitly empty list denies all MCP hosts. Do not use a bare `*`; the SDK supports exact hosts and `hostname:*` port patterns.
 5. Configure browser origins and proxy trust below, then restart after environment changes.
 6. Verify `/health`, `/capabilities`, `/openapi.json`, and an MCP initialize / tools-list / tool-call exchange at `/mcp` (no trailing slash required).
