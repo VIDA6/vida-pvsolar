@@ -1,0 +1,11 @@
+.git
+.github
+.venv
+__pycache__
+.pytest_cache
+tests
+upstream_reference
+plugin_overlay
+dist
+*.zip
+*.log
