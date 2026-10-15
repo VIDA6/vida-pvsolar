@@ -67,6 +67,31 @@ async def whop_webhook(request: Request):
         event = verify_whop_webhook(raw, dict(request.headers), secret)
     except WhopWebhookRejected:
         raise HTTPException(status_code=400, detail="Invalid Whop webhook") from None
+    # PostgreSQL takes precedence when configured. Never fall back to ephemeral
+    # SQLite after a PostgreSQL connection failure.
+    if os.environ.get("DATABASE_URL", "").strip():
+        from .services.whop_postgres import (
+            WhopPostgresError, process_postgres_delivery,
+        )
+        from .services.whop_api_reconciliation import WhopReconciliationError
+        import psycopg
+        try:
+            outcome = process_postgres_delivery(
+                event=event,
+                event_id=request.headers.get("webhook-id", ""),
+                raw_body=raw,
+                reconcile=os.environ.get("VIDA_WHOP_RECONCILE_ENABLED", "").lower() == "true",
+                api_key=os.environ.get("VIDA_WHOP_API_KEY", ""),
+                plan_id=os.environ.get("VIDA_WHOP_PLAN_ID", ""),
+                company_id=os.environ.get("VIDA_WHOP_COMPANY_ID", ""),
+            )
+        except WhopPostgresError as exc:
+            if str(exc) == "EVENT_ID_CONFLICT":
+                raise HTTPException(status_code=409, detail="Whop delivery conflict") from None
+            raise HTTPException(status_code=503, detail="Whop PostgreSQL unavailable") from None
+        except (WhopReconciliationError, psycopg.Error, OSError, ValueError):
+            raise HTTPException(status_code=503, detail="Whop PostgreSQL reconciliation failed") from None
+        return {"received": True, "reconciliation": outcome, "premium_granted": False}
     # Signature-verified delivery only. Never create entitlements from this payload.
     # Opt-in while event schema and membership reconciliation remain unverified.
     inbox_path = os.environ.get("VIDA_WHOP_INBOX_DB_PATH", "").strip()
