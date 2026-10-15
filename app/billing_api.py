@@ -76,14 +76,19 @@ async def whop_webhook(request: Request):
         from .services.whop_api_reconciliation import WhopReconciliationError
         import psycopg
         try:
+            reconcile = os.environ.get("VIDA_WHOP_RECONCILE_ENABLED", "").lower() == "true"
+            company_id = os.environ.get("VIDA_WHOP_COMPANY_ID", "")
+            if reconcile and not company_id:
+                from .services.whop_live_access import configured_product_company
+                company_id = configured_product_company()
             outcome = process_postgres_delivery(
                 event=event,
                 event_id=request.headers.get("webhook-id", ""),
                 raw_body=raw,
-                reconcile=os.environ.get("VIDA_WHOP_RECONCILE_ENABLED", "").lower() == "true",
+                reconcile=reconcile,
                 api_key=os.environ.get("VIDA_WHOP_API_KEY", ""),
                 plan_id=os.environ.get("VIDA_WHOP_PLAN_ID", ""),
-                company_id=os.environ.get("VIDA_WHOP_COMPANY_ID", ""),
+                company_id=company_id,
             )
         except WhopPostgresError as exc:
             if str(exc) == "EVENT_ID_CONFLICT":
@@ -136,3 +141,4 @@ async def whop_webhook(request: Request):
         status_code=503,
         detail="Whop event reconciliation is not yet enabled",
     )
+

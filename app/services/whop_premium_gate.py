@@ -39,6 +39,8 @@ def require_premium(issuer: str, subject: str, authenticated: bool,
         return
     if not config.plan_id and not config.product_id:
         raise PremiumRequired("WHOP_PLAN_NOT_CONFIGURED")
+    if (config.product_id or os.getenv("DATABASE_URL", "").strip()) and not config.api_key:
+        raise PremiumRequired("SUBSCRIPTION_CHECK_UNAVAILABLE")
     identity = AuthenticatedVidaUser(issuer, subject, verified=True)
     try:
         whop_user = get_linked_whop_user(config.db_path, identity)

@@ -129,8 +129,9 @@ def health():
 
 @app.get("/diagnostics/subscription")
 def subscription_diagnostic():
-    from .services.whop_postgres import subscription_runtime_status
-    return JSONResponse(subscription_runtime_status(probe_database=True),
+    from .services.whop_postgres import subscription_runtime_status, billing_storage_diagnostic
+    return JSONResponse({**subscription_runtime_status(probe_database=True),
+                         "storage": billing_storage_diagnostic()},
                         headers={"Cache-Control": "no-store"})
 
 

@@ -183,7 +183,63 @@ def subscription_runtime_status(*, probe_database: bool = False) -> dict:
             "https://vida-pvsolar.onrender.com/v1/auth/whop/callback",
         "webhook_configured": bool(os.getenv("VIDA_WHOP_WEBHOOK_SECRET")),
         "reconciliation_enabled": os.getenv("VIDA_WHOP_RECONCILE_ENABLED", "").lower() == "true",
+        "provider": _provider_readiness() if probe_database else {"probed": False},
     }
+
+
+def _provider_readiness() -> dict:
+    from .whop_live_access import configured_product_company
+    try:
+        configured_product_company()
+        return {"probed": True, "product_api_ready": True}
+    except (OSError, ValueError, RuntimeError):
+        return {"probed": True, "product_api_ready": False}
+
+
+def billing_storage_diagnostic() -> dict:
+    """Exercise identity/PKCE storage with a transaction that ALWAYS rolls back.
+
+    No membership is created and no access is granted. The probe also verifies
+    that the runtime role can write/read/delete these tables after deployment.
+    """
+    import secrets
+    marker = secrets.token_hex(24)
+    try:
+        with _connect() as conn:
+            try:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        """INSERT INTO vida_billing.whop_identity_links
+                           (issuer,subject,whop_user_id) VALUES (%s,%s,%s)""",
+                        ("https://diagnostic.vida.invalid", marker, "user_" + marker),
+                    )
+                    cur.execute(
+                        """INSERT INTO vida_billing.whop_oauth_handoffs
+                           VALUES (%s,%s,%s,now()+interval '5 minutes')""",
+                        (marker, "https://diagnostic.vida.invalid", marker),
+                    )
+                    cur.execute(
+                        """DELETE FROM vida_billing.whop_oauth_handoffs WHERE ticket_digest=%s
+                           RETURNING subject""", (marker,),
+                    )
+                    handoff_ok = cur.fetchone() == (marker,)
+                    cur.execute(
+                        """INSERT INTO vida_billing.whop_oauth_flows VALUES
+                           (%s,%s,%s,%s,%s,%s,now()+interval '5 minutes')""",
+                        (marker, marker, "https://diagnostic.vida.invalid", marker, marker, marker),
+                    )
+                    cur.execute(
+                        """DELETE FROM vida_billing.whop_oauth_flows WHERE state_digest=%s
+                           RETURNING subject""", (marker,),
+                    )
+                    flow_ok = cur.fetchone() == (marker,)
+                return {"identity_write_ok": True, "oauth_write_ok": flow_ok,
+                        "handoff_write_ok": handoff_ok, "rolled_back": True}
+            finally:
+                conn.rollback()
+    except (psycopg.Error, OSError, ValueError):
+        return {"identity_write_ok": False, "oauth_write_ok": False,
+                "handoff_write_ok": False, "rolled_back": True}
 
 
 def _record(cur, *, event_id: str, event: dict, raw_body: bytes) -> str:
@@ -289,11 +345,9 @@ def tls_diagnostic() -> dict:
             with conn.cursor() as cur:
                 cur.execute("SELECT 1")
                 query_ok = cur.fetchone() == (1,)
-                cur.execute(
-                    "SELECT ssl, version IS NOT NULL FROM pg_stat_ssl WHERE pid = pg_backend_pid()"
-                )
-                ssl_row = cur.fetchone()
-                tls = bool(ssl_row and ssl_row[0])
+                # A pooler terminates TLS before opening its own DB session.
+                # pg_stat_ssl describes that other hop, not this client socket.
+                tls = bool(conn.pgconn.ssl_in_use)
                 return {
                     "configured": True, "connected": True,
                     "tls": tls, "query_ok": query_ok,

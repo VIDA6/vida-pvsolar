@@ -125,3 +125,33 @@ def test_mcp_denial_is_actionable_jsonrpc(monkeypatch):
     result = json.loads(messages[1]["body"])
     assert result["id"] == 7 and result["result"]["isError"]
     assert result["result"]["structuredContent"]["code"] == "SUBSCRIPTION_REQUIRED"
+
+
+def test_real_signed_webhook_reaches_durable_pipeline(monkeypatch):
+    from datetime import datetime, timezone
+    import base64
+    from standardwebhooks.webhooks import Webhook
+    from app.billing_api import router as billing_router
+    monkeypatch.setenv("DATABASE_URL", "postgresql://invalid/db")
+    secret = "ws_local_journey_signing_key"
+    monkeypatch.setenv("VIDA_WHOP_WEBHOOK_SECRET", secret)
+    monkeypatch.setenv("VIDA_WHOP_RECONCILE_ENABLED", "true")
+    monkeypatch.setenv("VIDA_WHOP_COMPANY_ID", "biz_test")
+    app = FastAPI(); app.include_router(billing_router)
+    body = json.dumps({"api_version":"v1", "type":"membership.activated",
+                       "data":{"id":"mem_test"}}, separators=(",", ":")).encode()
+    now = datetime.now(timezone.utc)
+    signature = Webhook(base64.b64encode(secret.encode()).decode()).sign("evt_test", now, body.decode())
+    headers = {"webhook-id":"evt_test", "webhook-timestamp":str(int(now.timestamp())),
+               "webhook-signature":signature, "content-type":"application/json"}
+    with patch("app.services.whop_postgres.process_postgres_delivery", return_value="eligible_snapshot") as persist:
+        response = TestClient(app).post("/v1/billing/whop/webhook", content=body, headers=headers)
+        assert response.status_code == 200
+        assert response.json()["reconciliation"] == "eligible_snapshot"
+        assert persist.call_args.kwargs["raw_body"] == body
+        assert persist.call_args.kwargs["reconcile"] is True
+        # Changing a single byte must be rejected before persistence.
+        bad = TestClient(app).post("/v1/billing/whop/webhook",
+            content=body.replace(b"mem_test", b"mem_fake"), headers=headers)
+        assert bad.status_code == 400
+        persist.assert_called_once()
