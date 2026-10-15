@@ -24,7 +24,8 @@ def configured_product_company() -> str:
         payload = json.loads(raw)
     if not isinstance(payload, dict) or payload.get("id") != product_id:
         raise ValueError("WHOP_PRODUCT_MISMATCH")
-    company = payload.get("company")
+    # Legacy Whop calls this company; the current resource calls it account.
+    company = payload.get("company") or payload.get("account")
     company_id = company.get("id") if isinstance(company, dict) else None
     if not isinstance(company_id, str) or not re.fullmatch(r"biz_[A-Za-z0-9_]{1,128}", company_id):
         raise ValueError("WHOP_COMPANY_MISSING")

@@ -41,3 +41,18 @@ def test_storage_probe_rolls_back_on_error():
     with patch("app.services.whop_postgres._connect", return_value=conn):
         assert not billing_storage_diagnostic()["identity_write_ok"]
     conn.rollback.assert_called_once()
+
+
+def test_current_membership_schema_preserves_identity_and_plan_checks():
+    from datetime import datetime, timezone, timedelta
+    import pytest
+    from app.services.whop_postgres import _validated_snapshot
+    from app.services.whop_api_reconciliation import WhopReconciliationError
+    membership = {"id":"mem_current", "plan_id":"plan_paid", "account":{"id":"biz_main"},
+        "user_id":"user_buyer", "status":"active", "cancel_at_period_end":False,
+        "current_period_end":(datetime.now(timezone.utc)+timedelta(days=1)).isoformat()}
+    assert _validated_snapshot("mem_current", membership, "plan_paid", "biz_main")[-1]
+    with pytest.raises(WhopReconciliationError):
+        _validated_snapshot("mem_current", membership, "plan_wrong", "biz_main")
+    membership["status"] = "past_due"
+    assert not _validated_snapshot("mem_current", membership, "plan_paid", "biz_main")[-1]

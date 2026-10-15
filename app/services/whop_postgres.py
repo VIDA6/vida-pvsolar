@@ -276,7 +276,9 @@ def _record(cur, *, event_id: str, event: dict, raw_body: bytes) -> str:
 def _validated_snapshot(membership_id: str, membership: dict, plan_id: str, company_id: str):
     if membership.get("id") != membership_id:
         raise WhopReconciliationError("MEMBERSHIP_MISMATCH")
-    plan, company, user = (membership.get(k) for k in ("plan", "company", "user"))
+    plan = membership.get("plan") or membership.get("variant") or {"id": membership.get("plan_id")}
+    company = membership.get("company") or membership.get("account")
+    user = membership.get("user") or {"id": membership.get("user_id")}
     if not all(isinstance(v, dict) for v in (plan, company, user)):
         raise WhopReconciliationError("MISSING_AUTHORITATIVE_FIELDS")
     if not plan_id or plan.get("id") != plan_id or not company_id or company.get("id") != company_id:
@@ -285,9 +287,10 @@ def _validated_snapshot(membership_id: str, membership: dict, plan_id: str, comp
     if not isinstance(uid, str) or not uid.startswith("user_"):
         raise WhopReconciliationError("INVALID_USER")
     status = membership.get("status")
-    if status not in {"active", "trialing", "canceled", "expired", "past_due", "inactive"}:
+    if status not in {"active", "trialing", "canceled", "expired", "past_due", "inactive",
+                      "completed", "unresolved", "drafted", "canceling"}:
         raise WhopReconciliationError("UNKNOWN_STATUS")
-    expiry = _date(membership.get("renewal_period_end"))
+    expiry = _date(membership.get("renewal_period_end") or membership.get("current_period_end"))
     cancel = membership.get("cancel_at_period_end")
     if not isinstance(cancel, bool):
         raise WhopReconciliationError("INVALID_CANCEL_FLAG")

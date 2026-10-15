@@ -61,3 +61,11 @@ def test_product_company_is_authoritative(monkeypatch):
         with pytest.raises(ValueError,match='WHOP_COMPANY_MISMATCH'):
             configured_product_company()
 
+def test_current_product_account_schema(monkeypatch):
+    from app.services.whop_live_access import configured_product_company
+    monkeypatch.setenv('VIDA_WHOP_PRODUCT_ID','prod_main')
+    monkeypatch.setenv('VIDA_WHOP_API_KEY','secret')
+    monkeypatch.delenv('VIDA_WHOP_COMPANY_ID',raising=False)
+    with patch('app.services.whop_live_access.urlopen',return_value=response({'id':'prod_main','account':{'id':'biz_main'}})):
+        assert configured_product_company() == 'biz_main'
+

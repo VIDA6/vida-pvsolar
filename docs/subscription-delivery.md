@@ -37,7 +37,7 @@ this change migrates billing identity/OAuth state only.
   It returns no API keys, passwords, tokens or user identities.
 - GET /v1/auth/whop/status reports access to the authenticated user.
 
-126 focused tests passed before the readiness/storage probe deployment, including
+128 focused tests passed before the readiness/storage probe deployment, including
 the actual MCP HTTP guard, free→linked→paid→revoked provider simulation, signed
 webhook verification, tampering, cookie/PKCE, handoff replay and TLS reporting.
 This is not a real card payment or a live end-user OAuth acceptance test. Those
