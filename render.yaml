@@ -1,0 +1,27 @@
+services:
+  - type: web
+    name: vida-pvsolar
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeployTrigger: commit
+    envVars:
+      - key: MCP_ALLOWED_HOSTS
+        value: vida-pvsolar.onrender.com
+      - key: MCP_ALLOWED_ORIGINS
+        value: https://chatgpt.com,https://chat.openai.com
+      - key: CORS_ORIGINS
+        value: https://chatgpt.com,https://chat.openai.com
+      - key: MCP_STATELESS_HTTP
+        value: "true"
+      - key: HTTP_TIMEOUT_SECONDS
+        value: "25"
+      - key: VIDA_API_TOKEN
+        sync: false
+      - key: EARTH_ENGINE_PROJECT
+        sync: false
+      - key: GOOGLE_SERVICE_ACCOUNT_JSON
+        sync: false
+      - key: GOOGLE_MAPS_SOLAR_API_KEY
+        sync: false

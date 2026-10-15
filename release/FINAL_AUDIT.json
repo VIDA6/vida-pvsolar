@@ -1,0 +1,417 @@
+{
+  "software_version": "1.1.0-rc2",
+  "principle": "Every IMPLEMENTED capability carries a burden of proof.",
+  "feature_freeze": true,
+  "code_audit": {
+    "status": "PASS",
+    "python_files": 98,
+    "functions": 690,
+    "syntax_failures": [],
+    "import_cycles": [],
+    "dangerous_calls": [],
+    "hardcoded_secret_assignments": [],
+    "exact_duplicate_implementation_groups": [],
+    "unexpected_pass_statements": [],
+    "maintainability_observations": {
+      "long_functions_ge_120_lines": [
+        {
+          "file": "app/platform/simulation.py",
+          "function": "simulate",
+          "lines": 139,
+          "line": 51
+        },
+        {
+          "file": "app/platform/solar_physics.py",
+          "function": "simulate_pv_profile",
+          "lines": 196,
+          "line": 153
+        },
+        {
+          "file": "app/platform/workflow.py",
+          "function": "compile_design",
+          "lines": 406,
+          "line": 42
+        },
+        {
+          "file": "app/services/bill_parser.py",
+          "function": "parse_bill",
+          "lines": 145,
+          "line": 233
+        },
+        {
+          "file": "app/services/bill_validation.py",
+          "function": "validate_bill",
+          "lines": 202,
+          "line": 29
+        },
+        {
+          "file": "app/services/compatibility_service.py",
+          "function": "module_inverter_compatibility",
+          "lines": 354,
+          "line": 340
+        },
+        {
+          "file": "app/services/compatibility_service.py",
+          "function": "battery_inverter_compatibility",
+          "lines": 374,
+          "line": 709
+        },
+        {
+          "file": "app/services/compatibility_service.py",
+          "function": "motor_start_compatibility",
+          "lines": 245,
+          "line": 1116
+        },
+        {
+          "file": "app/services/equipment_catalog.py",
+          "function": "insert_revisions_bulk",
+          "lines": 120,
+          "line": 509
+        },
+        {
+          "file": "app/services/site_intelligence.py",
+          "function": "evaluate_suitability",
+          "lines": 148,
+          "line": 195
+        }
+      ],
+      "note": "Long orchestration functions are maintainability debt, not correctness failures; feature freeze avoids risky cosmetic refactors."
+    }
+  },
+  "formula_audit": {
+    "status": "PASS",
+    "checks": [
+      {
+        "check": "horizontal_overhead_sun_poa",
+        "status": "PASS",
+        "actual": 900.0,
+        "expected": 900.0,
+        "note": null
+      },
+      {
+        "check": "noct_identity",
+        "status": "PASS",
+        "actual": 45.0,
+        "expected": 45.0,
+        "note": null
+      },
+      {
+        "check": "dc_stc_identity",
+        "status": "PASS",
+        "actual": 100.0,
+        "expected": 100.0,
+        "note": null
+      },
+      {
+        "check": "inverter_efficiency_and_clipping",
+        "status": "PASS",
+        "actual": {
+          "ac_kw": 90.0,
+          "conversion_loss_kw": 2.0,
+          "clipping_kw": 8.0,
+          "voltage_status": "NOT_CHECKED",
+          "enabled": true
+        },
+        "expected": {
+          "ac_kw": 90.0,
+          "clipping_kw": 8.0
+        },
+        "note": null
+      },
+      {
+        "check": "temperature_corrected_voc",
+        "status": "PASS",
+        "actual": 44.2,
+        "expected": 44.2,
+        "note": null
+      },
+      {
+        "check": "sequential_loss_waterfall",
+        "status": "PASS",
+        "actual": 855.0,
+        "expected": 855.0,
+        "note": "1000*(1-0.10)*(1-0.05)"
+      },
+      {
+        "check": "exceedance_percentile_order",
+        "status": "PASS",
+        "actual": {
+          "p50_energy_kwh": 1000.0,
+          "p75_energy_kwh": 932.5510249803918,
+          "p90_energy_kwh": 871.8448434455399
+        },
+        "expected": "P90 < P75 < P50",
+        "note": null
+      },
+      {
+        "check": "mcp_is_thin_adapter_no_math_engine",
+        "status": "PASS",
+        "actual": false,
+        "expected": false,
+        "note": null
+      },
+      {
+        "check": "engineering_package_no_math_engine",
+        "status": "PASS",
+        "actual": false,
+        "expected": false,
+        "note": "BOM/BOQ quantity aggregation is packaging, not an independent engineering solver."
+      }
+    ],
+    "authoritative_formula_modules": [
+      "app/platform/solar_physics.py",
+      "app/services/pv_electrical.py",
+      "app/platform/simulation.py",
+      "app/platform/analytics.py",
+      "app/platform/bos.py",
+      "app/services/bess.py",
+      "app/services/pv_finance.py",
+      "app/services/pv_yield.py",
+      "app/platform/optimization.py"
+    ],
+    "boundary": "MCP/report/package consume or copy core results; advanced grid/structural/shading domains remain non-operational."
+  },
+  "test_audit": {
+    "status": "PASS",
+    "junit": {
+      "tests": 470,
+      "passed": 470
+    },
+    "declared_test_files_seen_in_junit": [
+      "tests/test_api.py",
+      "tests/test_battery_inverter_compatibility.py",
+      "tests/test_bill_ingestion.py",
+      "tests/test_bill_parser_validation.py",
+      "tests/test_bill_storage.py",
+      "tests/test_catalog_search_selection.py",
+      "tests/test_compatibility_api.py",
+      "tests/test_consumption_intelligence.py",
+      "tests/test_datasheet_pipeline.py",
+      "tests/test_deployment.py",
+      "tests/test_engineering_services.py",
+      "tests/test_equipment_catalog.py",
+      "tests/test_equipment_ingestion.py",
+      "tests/test_feature_registry_semantics.py",
+      "tests/test_lifecycle_records.py",
+      "tests/test_load_catalog.py",
+      "tests/test_load_profile.py",
+      "tests/test_master_catalog_import.py",
+      "tests/test_maturity_catalog.py",
+      "tests/test_mcp_wiring.py",
+      "tests/test_module_inverter_compatibility.py",
+      "tests/test_motor_starting.py",
+      "tests/test_pars_energy_integration.py",
+      "tests/test_pars_tida_integration.py",
+      "tests/test_phase7_api.py",
+      "tests/test_phase8_api.py",
+      "tests/test_phase9_site_intelligence.py",
+      "tests/test_platform_core.py",
+      "tests/test_platform_foundations.py",
+      "tests/test_platform_mcp.py",
+      "tests/test_platform_security.py",
+      "tests/test_platform_simulation.py",
+      "tests/test_platform_workflow.py",
+      "tests/test_professional_maturity.py",
+      "tests/test_pvsyst_catalog_roundtrip.py",
+      "tests/test_services.py",
+      "tests/test_solar_physics.py",
+      "tests/test_solarsanj_integration.py",
+      "tests/test_stage_g_mcp_sync.py",
+      "tests/test_stage_k_end_to_end.py",
+      "tests/test_tsetmc_market.py"
+    ],
+    "missing_test_files": [],
+    "implemented_without_declared_tests": [],
+    "declared_but_not_executed": [],
+    "implemented_with_incomplete_proof": []
+  },
+  "cross_discipline_audit": {
+    "status": "PASS",
+    "feature_counts": {
+      "IMPLEMENTED": 64,
+      "FOUNDATION_ONLY": 26,
+      "NOT_IMPLEMENTED": 8
+    },
+    "catalog_counts": {
+      "master": 145,
+      "professional": 256,
+      "total": 401
+    },
+    "checks": [
+      {
+        "check": "network_studies",
+        "status": "PASS",
+        "actual": "FOUNDATION_ONLY",
+        "expected": "FOUNDATION_ONLY"
+      },
+      {
+        "check": "grid_interconnection_studies",
+        "status": "PASS",
+        "actual": "FOUNDATION_ONLY",
+        "expected": "FOUNDATION_ONLY"
+      },
+      {
+        "check": "structural",
+        "status": "PASS",
+        "actual": "FOUNDATION_ONLY",
+        "expected": "FOUNDATION_ONLY"
+      },
+      {
+        "check": "shading_bifacial_tracker",
+        "status": "PASS",
+        "actual": "FOUNDATION_ONLY",
+        "expected": "FOUNDATION_ONLY"
+      },
+      {
+        "check": "scada_monitoring_architecture",
+        "status": "PASS",
+        "actual": "FOUNDATION_ONLY",
+        "expected": "FOUNDATION_ONLY"
+      },
+      {
+        "check": "ot_cybersecurity_architecture",
+        "status": "PASS",
+        "actual": "FOUNDATION_ONLY",
+        "expected": "FOUNDATION_ONLY"
+      },
+      {
+        "check": "ram_fmea_spares",
+        "status": "PASS",
+        "actual": "FOUNDATION_ONLY",
+        "expected": "FOUNDATION_ONLY"
+      },
+      {
+        "check": "contract_guarantee_engineering",
+        "status": "PASS",
+        "actual": "FOUNDATION_ONLY",
+        "expected": "FOUNDATION_ONLY"
+      },
+      {
+        "check": "bankability",
+        "status": "PASS",
+        "actual": "FOUNDATION_ONLY",
+        "expected": "FOUNDATION_ONLY"
+      },
+      {
+        "check": "advanced_battery_degradation_lcos",
+        "status": "PASS",
+        "actual": "NOT_IMPLEMENTED",
+        "expected": "NOT_IMPLEMENTED"
+      },
+      {
+        "check": "advanced_weather_loss_models",
+        "status": "PASS",
+        "actual": "NOT_IMPLEMENTED",
+        "expected": "NOT_IMPLEMENTED"
+      },
+      {
+        "check": "reinforcement_learning_surrogates",
+        "status": "PASS",
+        "actual": "NOT_IMPLEMENTED",
+        "expected": "NOT_IMPLEMENTED"
+      },
+      {
+        "check": "master_145_exact",
+        "status": "PASS",
+        "actual_count": 145,
+        "expected_count": 145
+      },
+      {
+        "check": "professional_256_exact",
+        "status": "PASS",
+        "actual_count": 256,
+        "expected_count": 256
+      },
+      {
+        "check": "professional_engineering_governance",
+        "status": "PASS",
+        "actual": "IMPLEMENTED",
+        "expected": "IMPLEMENTED"
+      },
+      {
+        "check": "independent_engineering_verification",
+        "status": "PASS",
+        "actual": "IMPLEMENTED",
+        "expected": "IMPLEMENTED"
+      },
+      {
+        "check": "requirements_interface_change_control",
+        "status": "PASS",
+        "actual": "IMPLEMENTED",
+        "expected": "IMPLEMENTED"
+      },
+      {
+        "check": "quality_construction_commissioning_workflows",
+        "status": "PASS",
+        "actual": "IMPLEMENTED",
+        "expected": "IMPLEMENTED"
+      },
+      {
+        "check": "configuration_baseline_management",
+        "status": "PASS",
+        "actual": "IMPLEMENTED",
+        "expected": "IMPLEMENTED"
+      },
+      {
+        "check": "model_validation_registry",
+        "status": "PASS",
+        "actual": "IMPLEMENTED",
+        "expected": "IMPLEMENTED"
+      },
+      {
+        "check": "project_controls_deliverables",
+        "status": "PASS",
+        "actual": "IMPLEMENTED",
+        "expected": "IMPLEMENTED"
+      },
+      {
+        "check": "lifecycle_tco",
+        "status": "PASS",
+        "actual": "IMPLEMENTED",
+        "expected": "IMPLEMENTED"
+      },
+      {
+        "check": "energy_uncertainty_correlated",
+        "status": "PASS",
+        "actual": "IMPLEMENTED",
+        "expected": "IMPLEMENTED"
+      },
+      {
+        "check": "energy_meter_reconciliation",
+        "status": "PASS",
+        "actual": "IMPLEMENTED",
+        "expected": "IMPLEMENTED"
+      },
+      {
+        "check": "portfolio_kpi_benchmarking",
+        "status": "PASS",
+        "actual": "IMPLEMENTED",
+        "expected": "IMPLEMENTED"
+      },
+      {
+        "check": "engineering_document_asset_lifecycle",
+        "status": "PASS",
+        "actual": "IMPLEMENTED",
+        "expected": "IMPLEMENTED"
+      }
+    ],
+    "principle": "Workflow/data-control implementations do not imply external engineering approval or unavailable solvers."
+  },
+  "red_team_audit": {
+    "status": "PASS",
+    "issues": [],
+    "observations": {
+      "worktree_transient_forbidden_paths_count": 40214,
+      "package_script_excludes_transient_paths": true,
+      "runtime_donor_references": [],
+      "plant_control_terms": [],
+      "env_example_secret_entries": [],
+      "security_regression_evidence": "release/test-results.xml + tests/test_platform_security.py + tests/test_deployment.py"
+    },
+    "limitations": [
+      "This is a source/release red-team pass, not a penetration test of a deployed plant network.",
+      "Live provider credentials and live Render/container validation are outside this local package audit."
+    ]
+  },
+  "status": "PASS"
+}

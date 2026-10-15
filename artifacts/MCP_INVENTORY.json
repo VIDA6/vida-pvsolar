@@ -1,0 +1,53 @@
+{
+  "_baseline_status": "OBSOLETE_PRE_MERGE_BASELINE",
+  "_note": "Historical inventory of the pre-merge 0.3.0 GitHub checkout; not the active Professional RC1 inventory.",
+  "tool_count": 21,
+  "legacy_tools": [
+    "get_backend_status",
+    "get_capabilities",
+    "parse_pvsyst",
+    "fit_roof_plane",
+    "pack_pv_modules",
+    "export_kml",
+    "forecast_pv_ridge",
+    "normalize_telemetry",
+    "earth_engine_status",
+    "earth_engine_initialize",
+    "google_solar_status",
+    "google_solar_building_insights",
+    "google_solar_data_layers"
+  ],
+  "engineering_tools": [
+    "pv_system_sizing",
+    "pv_string_sizing",
+    "inverter_compatibility",
+    "bess_sizing",
+    "pvgis_solar_resource",
+    "pv_yield_estimate",
+    "pv_financial_model",
+    "validate_pv_design"
+  ],
+  "inventory": [
+    {"name": "get_backend_status", "category": "legacy", "handler": "app.mcp_server.get_backend_status", "service_dependency": "app.services.earth_engine, app.services.google_solar", "status": "implemented"},
+    {"name": "get_capabilities", "category": "legacy", "handler": "app.mcp_server.get_capabilities", "service_dependency": "app.services.earth_engine, app.services.google_solar", "status": "implemented"},
+    {"name": "parse_pvsyst", "category": "legacy", "handler": "app.mcp_server.parse_pvsyst", "service_dependency": "app.services.pvsyst", "status": "implemented"},
+    {"name": "fit_roof_plane", "category": "legacy", "handler": "app.mcp_server.fit_roof_plane", "service_dependency": "app.services.roof", "status": "implemented"},
+    {"name": "pack_pv_modules", "category": "legacy", "handler": "app.mcp_server.pack_pv_modules", "service_dependency": "app.services.roof", "status": "implemented"},
+    {"name": "export_kml", "category": "legacy", "handler": "app.mcp_server.export_kml", "service_dependency": "app.services.kml", "status": "implemented"},
+    {"name": "forecast_pv_ridge", "category": "legacy", "handler": "app.mcp_server.forecast_pv_ridge", "service_dependency": "app.services.forecast", "status": "implemented"},
+    {"name": "normalize_telemetry", "category": "legacy", "handler": "app.mcp_server.normalize_telemetry", "service_dependency": "app.services.telemetry", "status": "implemented"},
+    {"name": "earth_engine_status", "category": "legacy", "handler": "app.mcp_server.earth_engine_status", "service_dependency": "app.services.earth_engine", "status": "implemented"},
+    {"name": "earth_engine_initialize", "category": "legacy", "handler": "app.mcp_server.earth_engine_initialize", "service_dependency": "app.services.earth_engine", "status": "implemented"},
+    {"name": "google_solar_status", "category": "legacy", "handler": "app.mcp_server.google_solar_status", "service_dependency": "app.services.google_solar", "status": "implemented"},
+    {"name": "google_solar_building_insights", "category": "legacy", "handler": "app.mcp_server.google_solar_building_insights", "service_dependency": "app.services.google_solar", "status": "implemented"},
+    {"name": "google_solar_data_layers", "category": "legacy", "handler": "app.mcp_server.google_solar_data_layers", "service_dependency": "app.services.google_solar", "status": "implemented"},
+    {"name": "pv_system_sizing", "category": "engineering", "handler": "app.mcp_server.pv_system_sizing", "service_dependency": "app.services.pv_sizing", "status": "implemented"},
+    {"name": "pv_string_sizing", "category": "engineering", "handler": "app.mcp_server.pv_string_sizing", "service_dependency": "app.services.pv_electrical", "status": "implemented"},
+    {"name": "inverter_compatibility", "category": "engineering", "handler": "app.mcp_server.inverter_compatibility", "service_dependency": "app.services.pv_electrical", "status": "implemented"},
+    {"name": "bess_sizing", "category": "engineering", "handler": "app.mcp_server.bess_sizing", "service_dependency": "app.services.bess", "status": "implemented"},
+    {"name": "pvgis_solar_resource", "category": "engineering", "handler": "app.mcp_server.pvgis_solar_resource", "service_dependency": "app.services.pvgis", "status": "implemented"},
+    {"name": "pv_yield_estimate", "category": "engineering", "handler": "app.mcp_server.pv_yield_estimate", "service_dependency": "app.services.pv_yield", "status": "implemented"},
+    {"name": "pv_financial_model", "category": "engineering", "handler": "app.mcp_server.pv_financial_model", "service_dependency": "app.services.pv_finance", "status": "implemented"},
+    {"name": "validate_pv_design", "category": "engineering", "handler": "app.mcp_server.validate_pv_design", "service_dependency": "app.services.design_qa", "status": "implemented"}
+  ]
+}

@@ -1,0 +1,1495 @@
+{
+  "software_version": "1.1.0-rc2",
+  "principle": "Every IMPLEMENTED capability carries a burden of proof.",
+  "features": [
+    {
+      "feature": "existing_engineering_services",
+      "status": "IMPLEMENTED",
+      "proof_obligations": {
+        "module_declared": true,
+        "method_declared": true,
+        "tests_declared": true,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": true,
+      "tests": [
+        "tests/test_engineering_services.py",
+        "tests/test_services.py"
+      ],
+      "limitations": "Preliminary calculations; original contracts retained."
+    },
+    {
+      "feature": "equipment_master_catalog",
+      "status": "IMPLEMENTED",
+      "proof_obligations": {
+        "module_declared": true,
+        "method_declared": true,
+        "tests_declared": true,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": true,
+      "tests": [
+        "tests/test_equipment_catalog.py",
+        "tests/test_equipment_ingestion.py",
+        "tests/test_master_catalog_import.py",
+        "tests/test_catalog_search_selection.py",
+        "tests/test_api.py"
+      ],
+      "limitations": "Local development catalog is populated with 24,792 equipment records (21,536 PV modules, 3,245 inverters, 11 batteries). Legacy/reference status is kept distinct from current VERIFIED status. No claim is made that the catalog is globally complete or an enterprise MDM system."
+    },
+    {
+      "feature": "datasheet_intelligence_foundation",
+      "status": "FOUNDATION_ONLY",
+      "proof_obligations": {
+        "module_declared": true,
+        "method_declared": true,
+        "tests_declared": true,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": null,
+      "tests": [
+        "tests/test_equipment_ingestion.py",
+        "tests/test_datasheet_pipeline.py"
+      ],
+      "limitations": "Adapter orchestration and structured-extraction provenance are tested, but no concrete PDF fetcher, table engine or OCR runtime is bundled in Core yet."
+    },
+    {
+      "feature": "controlled_equipment_ingestion",
+      "status": "IMPLEMENTED",
+      "proof_obligations": {
+        "module_declared": true,
+        "method_declared": true,
+        "tests_declared": true,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": true,
+      "tests": [
+        "tests/test_equipment_ingestion.py",
+        "tests/test_master_catalog_import.py"
+      ],
+      "limitations": "Internal controlled ingestion is operational and preserves NULL/UNKNOWN rather than inventing specifications. Arbitrary external datasets still require explicit caller-supplied field mapping; there is intentionally no unauthenticated public mutation endpoint."
+    },
+    {
+      "feature": "pvsyst_pan_ond_catalog_validation",
+      "status": "IMPLEMENTED",
+      "proof_obligations": {
+        "module_declared": true,
+        "method_declared": true,
+        "tests_declared": true,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": true,
+      "tests": [
+        "tests/test_pvsyst_catalog_roundtrip.py",
+        "tests/test_master_catalog_import.py",
+        "tests/test_equipment_ingestion.py"
+      ],
+      "limitations": "PVsyst 8.1.4.48838 is installed locally, but Vida only parses supported text fields and does not claim native PVsyst execution/equivalence. Ambiguous temperature-coefficient dialects are not auto-normalized; source conflicts remain OPEN/CONFLICTING until explicit resolution."
+    },
+    {
+      "feature": "module_inverter_compatibility",
+      "status": "IMPLEMENTED",
+      "proof_obligations": {
+        "module_declared": true,
+        "method_declared": true,
+        "tests_declared": true,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": true,
+      "tests": [
+        "tests/test_module_inverter_compatibility.py",
+        "tests/test_compatibility_api.py"
+      ],
+      "limitations": "Covers absolute/cold Voc, hot/cold MPPT, startup, string range, per-MPPT operating/Isc current, input/MPPT counts, orientation/string consistency, absolute DC power and configurable DC/AC preference. Uses datasheet linear voltage coefficients through the existing pv_electrical.corrected function; no CEC/PVsyst diode model is inferred when parameters are absent."
+    },
+    {
+      "feature": "battery_inverter_compatibility",
+      "status": "IMPLEMENTED",
+      "proof_obligations": {
+        "module_declared": true,
+        "method_declared": true,
+        "tests_declared": true,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": true,
+      "tests": [
+        "tests/test_battery_inverter_compatibility.py",
+        "tests/test_compatibility_api.py"
+      ],
+      "limitations": "Covers stack voltage, charge/discharge current, continuous/peak/charge power, peak duration, C-rate, series/parallel limits, chemistry, physical communication interfaces and manufacturer approved/incompatible lists. Firmware semantic-version compatibility remains foundation-only."
+    },
+    {
+      "feature": "grid_ac_compatibility",
+      "status": "FOUNDATION_ONLY",
+      "proof_obligations": {
+        "module_declared": true,
+        "method_declared": true,
+        "tests_declared": true,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": null,
+      "tests": [
+        "tests/test_module_inverter_compatibility.py"
+      ],
+      "limitations": "Typed foundation only; no project grid connection record, jurisdictional code profile or AC/grid compatibility solver is operational yet."
+    },
+    {
+      "feature": "motor_starting_compatibility",
+      "status": "IMPLEMENTED",
+      "proof_obligations": {
+        "module_declared": true,
+        "method_declared": true,
+        "tests_declared": true,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": true,
+      "tests": [
+        "tests/test_motor_starting.py",
+        "tests/test_phase7_api.py"
+      ],
+      "limitations": "DOL/star-delta/soft-starter/VFD behavior requires explicit motor start data; no method-specific reduction factor is invented. kVA and kW remain separate unless starting PF is supplied."
+    },
+    {
+      "feature": "universal_load_catalog",
+      "status": "IMPLEMENTED",
+      "proof_obligations": {
+        "module_declared": true,
+        "method_declared": true,
+        "tests_declared": true,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": true,
+      "tests": [
+        "tests/test_load_catalog.py",
+        "tests/test_master_catalog_import.py",
+        "tests/test_catalog_search_selection.py",
+        "tests/test_phase7_api.py"
+      ],
+      "limitations": "Local development catalog contains 230 load templates across 27 sectors. Generic ENGINEERING_DEFAULT entries remain explicitly UNVERIFIED/LOW confidence until stronger evidence exists; taxonomy breadth does not imply authoritative manufacturer specifications."
+    },
+    {
+      "feature": "catalog_search_selection",
+      "status": "IMPLEMENTED",
+      "proof_obligations": {
+        "module_declared": true,
+        "method_declared": true,
+        "tests_declared": true,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": true,
+      "tests": [
+        "tests/test_catalog_search_selection.py"
+      ],
+      "limitations": "Search supports registered aliases only and does not invent alias mappings. verified_only excludes LEGACY_VERIFIED_SOURCE by design. No fuzzy ML ranking/FTS claim is made; large PV-module text searches are optimized with SQLite indexes but remain local SQLite queries."
+    },
+    {
+      "feature": "deterministic_load_profile_engine",
+      "status": "IMPLEMENTED",
+      "proof_obligations": {
+        "module_declared": true,
+        "method_declared": true,
+        "tests_declared": true,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": true,
+      "tests": [
+        "tests/test_load_profile.py",
+        "tests/test_phase7_api.py"
+      ],
+      "limitations": "Supports exact calendar-year 8760/8784 axes, DST-safe UTC stepping, day/night and critical/noncritical energy, aggregation and project summary. Motor starting surge is intentionally separate from energy profile."
+    },
+    {
+      "feature": "measured_load_profile_input",
+      "status": "IMPLEMENTED",
+      "proof_obligations": {
+        "module_declared": true,
+        "method_declared": true,
+        "tests_declared": true,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": true,
+      "tests": [
+        "tests/test_load_profile.py"
+      ],
+      "limitations": "Missing intervals must be represented explicitly; they are never silently filled. Hourly measured data does not fabricate a 15-minute peak."
+    },
+    {
+      "feature": "bill_calibrated_load_profile",
+      "status": "IMPLEMENTED",
+      "proof_obligations": {
+        "module_declared": true,
+        "method_declared": true,
+        "tests_declared": true,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": true,
+      "tests": [
+        "tests/test_load_profile.py"
+      ],
+      "limitations": "Monthly energy targets scale the supplied template; result is ESTIMATED/LOW confidence. Critical/noncritical split is proportionally scaled and labeled as an estimate."
+    },
+    {
+      "feature": "bill_native_pdf_extraction",
+      "status": "IMPLEMENTED",
+      "proof_obligations": {
+        "module_declared": true,
+        "method_declared": true,
+        "tests_declared": true,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": true,
+      "tests": [
+        "tests/test_bill_ingestion.py"
+      ],
+      "limitations": "Uses pypdf native extraction first and only requests OCR when native text is insufficient. Geometric semantic table recognition is not claimed."
+    },
+    {
+      "feature": "bill_ocr",
+      "status": "FOUNDATION_ONLY",
+      "proof_obligations": {
+        "module_declared": true,
+        "method_declared": true,
+        "tests_declared": true,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": null,
+      "tests": [
+        "tests/test_bill_ingestion.py"
+      ],
+      "limitations": "OCR contracts, health and fallback are implemented, but no PaddleOCR runtime/model is bundled with Vida Core."
+    },
+    {
+      "feature": "persian_bill_normalization",
+      "status": "IMPLEMENTED",
+      "proof_obligations": {
+        "module_declared": true,
+        "method_declared": true,
+        "tests_declared": true,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": true,
+      "tests": [
+        "tests/test_bill_parser_validation.py"
+      ],
+      "limitations": "Normalization preserves raw evidence separately; utility-specific locale exceptions may require future adapters."
+    },
+    {
+      "feature": "bill_field_extraction",
+      "status": "IMPLEMENTED",
+      "proof_obligations": {
+        "module_declared": true,
+        "method_declared": true,
+        "tests_declared": true,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": true,
+      "tests": [
+        "tests/test_bill_parser_validation.py"
+      ],
+      "limitations": "Generic Persian/English label registry with OCR bounding-box provenance; not a production-certified parser for every Iranian utility format."
+    },
+    {
+      "feature": "bill_validation",
+      "status": "IMPLEMENTED",
+      "proof_obligations": {
+        "module_declared": true,
+        "method_declared": true,
+        "tests_declared": true,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": true,
+      "tests": [
+        "tests/test_bill_parser_validation.py"
+      ],
+      "limitations": "Checks periods, readings, multiplier/CT/PT, energy components, costs, currency and explicit tariff evidence; meter rollover is not modeled."
+    },
+    {
+      "feature": "bill_storage_audit",
+      "status": "IMPLEMENTED",
+      "proof_obligations": {
+        "module_declared": true,
+        "method_declared": true,
+        "tests_declared": true,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": true,
+      "tests": [
+        "tests/test_bill_storage.py",
+        "tests/test_phase8_api.py"
+      ],
+      "limitations": "Parse-only APIs do not persist. Binary source documents are not stored in SQLite; correction records are append-only."
+    },
+    {
+      "feature": "consumption_history",
+      "status": "IMPLEMENTED",
+      "proof_obligations": {
+        "module_declared": true,
+        "method_declared": true,
+        "tests_declared": true,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": true,
+      "tests": [
+        "tests/test_consumption_intelligence.py",
+        "tests/test_phase8_api.py"
+      ],
+      "limitations": "Monthly attribution uses normalized billing-period end month; excluded duplicate/overlap records remain visible and are not double-counted."
+    },
+    {
+      "feature": "bill_profile_calibration",
+      "status": "IMPLEMENTED",
+      "proof_obligations": {
+        "module_declared": true,
+        "method_declared": true,
+        "tests_declared": true,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": true,
+      "tests": [
+        "tests/test_consumption_intelligence.py"
+      ],
+      "limitations": "Calibrated profiles are ESTIMATED; short histories receive reduced confidence and synthetic templates are explicitly flagged."
+    },
+    {
+      "feature": "bill_tariff_evidence_extraction",
+      "status": "IMPLEMENTED",
+      "proof_obligations": {
+        "module_declared": true,
+        "method_declared": true,
+        "tests_declared": true,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": true,
+      "tests": [
+        "tests/test_phase8_api.py"
+      ],
+      "limitations": "No tariff schedule inference, no silent Rial/Toman conversion and no jurisdictional tariff database."
+    },
+    {
+      "feature": "smart_meter_interval_import",
+      "status": "FOUNDATION_ONLY",
+      "proof_obligations": {
+        "module_declared": true,
+        "method_declared": true,
+        "tests_declared": true,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": null,
+      "tests": [
+        "tests/test_bill_parser_validation.py"
+      ],
+      "limitations": "Typed interval foundation only; no smart-meter connector or production CSV/Excel importer is active."
+    },
+    {
+      "feature": "stochastic_load_profile_generation",
+      "status": "FOUNDATION_ONLY",
+      "proof_obligations": {
+        "module_declared": true,
+        "method_declared": true,
+        "tests_declared": true,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": null,
+      "tests": [
+        "tests/test_load_profile.py"
+      ],
+      "limitations": "No stochastic schedule generator is operational; ResStock stochastic scheduling is reference material only and is not copied into Core."
+    },
+    {
+      "feature": "building_stock_profile_adapters",
+      "status": "FOUNDATION_ONLY",
+      "proof_obligations": {
+        "module_declared": true,
+        "method_declared": true,
+        "tests_declared": true,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": null,
+      "tests": [
+        "tests/test_load_profile.py"
+      ],
+      "limitations": "No runtime ResStock/ComStock/EnergyPlus/OpenStudio adapter is active. Local ResStock source was reviewed only as REFERENCE_ONLY/future ADAPT."
+    },
+    {
+      "feature": "pvgis",
+      "status": "IMPLEMENTED",
+      "proof_obligations": {
+        "module_declared": true,
+        "method_declared": true,
+        "tests_declared": true,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": true,
+      "tests": [
+        "tests/test_engineering_services.py",
+        "tests/test_phase9_site_intelligence.py"
+      ],
+      "limitations": "PVGIS TMY provides hourly GHI/DNI/DHI, temperature and wind through the official v5.3 API. LIVE is declared only by a successful current request; no equivalence claim is made to PVGIS 6 or to a local weather model."
+    },
+    {
+      "feature": "google_solar",
+      "status": "IMPLEMENTED",
+      "proof_obligations": {
+        "module_declared": true,
+        "method_declared": true,
+        "tests_declared": true,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": true,
+      "tests": [
+        "tests/test_platform_security.py"
+      ],
+      "limitations": "LIVE only after successful request; credentials required."
+    },
+    {
+      "feature": "earth_engine",
+      "status": "IMPLEMENTED",
+      "proof_obligations": {
+        "module_declared": true,
+        "method_declared": true,
+        "tests_declared": true,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": true,
+      "tests": [
+        "tests/test_platform_security.py"
+      ],
+      "limitations": "Configured/project readiness differs from LIVE."
+    },
+    {
+      "feature": "units",
+      "status": "IMPLEMENTED",
+      "proof_obligations": {
+        "module_declared": true,
+        "method_declared": true,
+        "tests_declared": true,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": true,
+      "tests": [
+        "tests/test_platform_simulation.py"
+      ],
+      "limitations": "Supported dimensions only; no currency or absolute/relative coefficient inference."
+    },
+    {
+      "feature": "hourly_simulation",
+      "status": "IMPLEMENTED",
+      "proof_obligations": {
+        "module_declared": true,
+        "method_declared": true,
+        "tests_declared": true,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": true,
+      "tests": [
+        "tests/test_platform_simulation.py",
+        "tests/test_platform_workflow.py",
+        "tests/test_solar_physics.py"
+      ],
+      "limitations": "Explicit constant timestep dispatch over supplied net AC or authoritative local solar-physics AC profile; one AC storage bank; contiguous timestamps required."
+    },
+    {
+      "feature": "bess_dispatch",
+      "status": "IMPLEMENTED",
+      "proof_obligations": {
+        "module_declared": true,
+        "method_declared": true,
+        "tests_declared": true,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": true,
+      "tests": [
+        "tests/test_platform_simulation.py"
+      ],
+      "limitations": "Self consumption, reserve, zero export, off-grid load following and deterministic peak reduction; one AC storage bank; no grid charging."
+    },
+    {
+      "feature": "bess_sizing_compatibility",
+      "status": "IMPLEMENTED",
+      "proof_obligations": {
+        "module_declared": true,
+        "method_declared": true,
+        "tests_declared": true,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": true,
+      "tests": [
+        "tests/test_engineering_services.py"
+      ],
+      "limitations": "Preliminary energy/power sizing and only caller-evidenced connection/BMS limits; unknown manufacturer/PCS operating-window compatibility remains NOT_CHECKED."
+    },
+    {
+      "feature": "outage_resilience",
+      "status": "IMPLEMENTED",
+      "proof_obligations": {
+        "module_declared": true,
+        "method_declared": true,
+        "tests_declared": true,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": true,
+      "tests": [
+        "tests/test_platform_simulation.py"
+      ],
+      "limitations": "Evaluates explicit supplied outage windows, critical energy and survival duration; no outage probability/statistics are inferred."
+    },
+    {
+      "feature": "off_grid_reliability",
+      "status": "IMPLEMENTED",
+      "proof_obligations": {
+        "module_declared": true,
+        "method_declared": true,
+        "tests_declared": true,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": true,
+      "tests": [
+        "tests/test_platform_simulation.py"
+      ],
+      "limitations": "Metrics valid for supplied profile/window; no inferred outage statistics."
+    },
+    {
+      "feature": "cable_bos",
+      "status": "IMPLEMENTED",
+      "proof_obligations": {
+        "module_declared": true,
+        "method_declared": true,
+        "tests_declared": true,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": true,
+      "tests": [
+        "tests/test_platform_core.py"
+      ],
+      "limitations": "Resistive balanced circuits; supplied material/derating data, no construction compliance."
+    },
+    {
+      "feature": "loss_tree",
+      "status": "IMPLEMENTED",
+      "proof_obligations": {
+        "module_declared": true,
+        "method_declared": true,
+        "tests_declared": true,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": true,
+      "tests": [
+        "tests/test_platform_core.py",
+        "tests/test_solar_physics.py"
+      ],
+      "limitations": "Explicit fractional factors only; pre-inverter factors propagate through inverter clipping for AC-equivalent attribution. Unknown categories require an explicit boundary; dedicated physical shading/soiling/mismatch models remain separate future work."
+    },
+    {
+      "feature": "energy_uncertainty",
+      "status": "IMPLEMENTED",
+      "proof_obligations": {
+        "module_declared": true,
+        "method_declared": true,
+        "tests_declared": true,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": true,
+      "tests": [
+        "tests/test_platform_core.py"
+      ],
+      "limitations": "Explicit independent contributors; normal approximation, no bank approval."
+    },
+    {
+      "feature": "monte_carlo",
+      "status": "IMPLEMENTED",
+      "proof_obligations": {
+        "module_declared": true,
+        "method_declared": true,
+        "tests_declared": true,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": true,
+      "tests": [
+        "tests/test_platform_core.py"
+      ],
+      "limitations": "One supplied uniform multiplier, 100 to 10000 samples with seed."
+    },
+    {
+      "feature": "constraints",
+      "status": "IMPLEMENTED",
+      "proof_obligations": {
+        "module_declared": true,
+        "method_declared": true,
+        "tests_declared": true,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": true,
+      "tests": [
+        "tests/test_platform_core.py",
+        "tests/test_platform_workflow.py"
+      ],
+      "limitations": "No embedded jurisdictional standards; unknown hard constraint prevents feasibility."
+    },
+    {
+      "feature": "bess_constraint_library",
+      "status": "FOUNDATION_ONLY",
+      "proof_obligations": {
+        "module_declared": true,
+        "method_declared": true,
+        "tests_declared": true,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": null,
+      "tests": [
+        "tests/test_platform_simulation.py",
+        "tests/test_platform_core.py"
+      ],
+      "limitations": "SOC/order/power fields are validated and dispatch enforces limits, but no complete reusable BESS-specific constraint-object library is exposed."
+    },
+    {
+      "feature": "financial_reliability_constraint_libraries",
+      "status": "FOUNDATION_ONLY",
+      "proof_obligations": {
+        "module_declared": true,
+        "method_declared": true,
+        "tests_declared": true,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": null,
+      "tests": [
+        "tests/test_platform_core.py"
+      ],
+      "limitations": "Generic constraints can represent explicit caller limits, but finance/reliability domain libraries are not integrated into DesignRequirements."
+    },
+    {
+      "feature": "design_compiler",
+      "status": "IMPLEMENTED",
+      "proof_obligations": {
+        "module_declared": true,
+        "method_declared": true,
+        "tests_declared": true,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": true,
+      "tests": [
+        "tests/test_platform_workflow.py"
+      ],
+      "limitations": "One inverter per candidate, finite supplied design space, 200 candidates, 5000 panels/layout."
+    },
+    {
+      "feature": "optimization",
+      "status": "IMPLEMENTED",
+      "proof_obligations": {
+        "module_declared": true,
+        "method_declared": true,
+        "tests_declared": true,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": true,
+      "tests": [
+        "tests/test_platform_core.py",
+        "tests/test_platform_workflow.py"
+      ],
+      "limitations": "Global optimum only within supplied candidate set; ties require selection."
+    },
+    {
+      "feature": "dependency_graph",
+      "status": "IMPLEMENTED",
+      "proof_obligations": {
+        "module_declared": true,
+        "method_declared": true,
+        "tests_declared": true,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": true,
+      "tests": [
+        "tests/test_platform_core.py",
+        "tests/test_platform_workflow.py"
+      ],
+      "limitations": "Full recomputation required; no incremental cache."
+    },
+    {
+      "feature": "evidence_revisions",
+      "status": "IMPLEMENTED",
+      "proof_obligations": {
+        "module_declared": true,
+        "method_declared": true,
+        "tests_declared": true,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": true,
+      "tests": [
+        "tests/test_platform_core.py",
+        "tests/test_platform_workflow.py"
+      ],
+      "limitations": "Evidence is caller-supplied; no independent authenticity verification; no database persistence."
+    },
+    {
+      "feature": "engineering_package",
+      "status": "IMPLEMENTED",
+      "proof_obligations": {
+        "module_declared": true,
+        "method_declared": true,
+        "tests_declared": true,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": true,
+      "tests": [
+        "tests/test_platform_workflow.py",
+        "tests/test_platform_core.py"
+      ],
+      "limitations": "Only populated sections; no approval or document rendering."
+    },
+    {
+      "feature": "performance_analytics",
+      "status": "IMPLEMENTED",
+      "proof_obligations": {
+        "module_declared": true,
+        "method_declared": true,
+        "tests_declared": true,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": true,
+      "tests": [
+        "tests/test_platform_core.py"
+      ],
+      "limitations": "Aligned supplied measured/expected interval energy; anomalies are not diagnoses."
+    },
+    {
+      "feature": "finance",
+      "status": "IMPLEMENTED",
+      "proof_obligations": {
+        "module_declared": true,
+        "method_declared": true,
+        "tests_declared": true,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": true,
+      "tests": [
+        "tests/test_platform_core.py",
+        "tests/test_engineering_services.py"
+      ],
+      "limitations": "Single currency; caller maintains nominal/real consistency; simplified optional tax; one replacement cost/year."
+    },
+    {
+      "feature": "resource_weather_models",
+      "status": "IMPLEMENTED",
+      "proof_obligations": {
+        "module_declared": true,
+        "method_declared": true,
+        "tests_declared": true,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": true,
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_phase9_site_intelligence.py"
+      ],
+      "limitations": "Operational provider normalization covers PVGIS 5.3 TMY plus validated measured/user weather. No stochastic gap filling, long-term bias correction or automatic station selection is performed."
+    },
+    {
+      "feature": "gis_geometry_engine",
+      "status": "IMPLEMENTED",
+      "proof_obligations": {
+        "module_declared": true,
+        "method_declared": true,
+        "tests_declared": true,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": true,
+      "tests": [
+        "tests/test_phase9_site_intelligence.py"
+      ],
+      "limitations": "Metric operations never use raw degree geometry. Cross-UTM sites fall back to a local azimuthal-equidistant projection and are explicitly warned. Results are engineering/screening geometry, not cadastral or survey certification."
+    },
+    {
+      "feature": "site_intelligence",
+      "status": "IMPLEMENTED",
+      "proof_obligations": {
+        "module_declared": true,
+        "method_declared": true,
+        "tests_declared": true,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": true,
+      "tests": [
+        "tests/test_phase9_site_intelligence.py"
+      ],
+      "limitations": "No missing elevation/slope/resource layer is invented. Terrain metrics require supplied samples or future provider adapters; missing core metrics reduce completeness/confidence."
+    },
+    {
+      "feature": "site_suitability",
+      "status": "IMPLEMENTED",
+      "proof_obligations": {
+        "module_declared": true,
+        "method_declared": true,
+        "tests_declared": true,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": true,
+      "tests": [
+        "tests/test_phase9_site_intelligence.py"
+      ],
+      "limitations": "Suitability evaluates only supplied/evidenced metrics and explicit caller thresholds. Missing required metrics yield UNVERIFIED; this is screening support, not permitting or environmental approval."
+    },
+    {
+      "feature": "site_usable_area",
+      "status": "IMPLEMENTED",
+      "proof_obligations": {
+        "module_declared": true,
+        "method_declared": true,
+        "tests_declared": true,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": true,
+      "tests": [
+        "tests/test_phase9_site_intelligence.py"
+      ],
+      "limitations": "Soft exclusions are not silently subtracted. Setbacks and exclusion geometries must be explicitly supplied with CRS/source evidence."
+    },
+    {
+      "feature": "earth_engine_solar_resource",
+      "status": "FOUNDATION_ONLY",
+      "proof_obligations": {
+        "module_declared": true,
+        "method_declared": true,
+        "tests_declared": true,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": null,
+      "tests": [
+        "tests/test_platform_security.py",
+        "tests/test_phase9_site_intelligence.py"
+      ],
+      "limitations": "Earth Engine initialization may be configured, but no Phase 9 solar-resource query adapter is implemented; provider status never claims LIVE from configuration alone."
+    },
+    {
+      "feature": "integration_core",
+      "status": "IMPLEMENTED",
+      "proof_obligations": {
+        "module_declared": true,
+        "method_declared": true,
+        "tests_declared": true,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": true,
+      "tests": [
+        "tests/test_solarsanj_integration.py"
+      ],
+      "limitations": "Integration Core persists canonical request JSON and hashes in a separate SQLite store, enforces source/source_request_id idempotency and does not store webhook secrets. Project conversion produces a ProjectIntakeDraft, not a fabricated fully-engineered DesignRequirements object."
+    },
+    {
+      "feature": "solarsanj_integration",
+      "status": "IMPLEMENTED",
+      "proof_obligations": {
+        "module_declared": true,
+        "method_declared": true,
+        "tests_declared": true,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": true,
+      "tests": [
+        "tests/test_solarsanj_integration.py"
+      ],
+      "limitations": "Webhook uses HMAC-SHA256 over timestamp.raw-body with replay-skew protection. Retry is idempotent, source is pinned by route rather than caller payload, and incomplete engineering inputs remain NEEDS_INFORMATION with explicit blockers."
+    },
+    {
+      "feature": "pars_energy_integration",
+      "status": "IMPLEMENTED",
+      "proof_obligations": {
+        "module_declared": true,
+        "method_declared": true,
+        "tests_declared": true,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": true,
+      "tests": [
+        "tests/test_pars_energy_integration.py"
+      ],
+      "limitations": "Pars Energy uses the same HMAC, inbox, idempotency, correlation and ProjectIntakeDraft logic as SolarSanj. Source is route-pinned as PARS_ENERGY and correlation_id can link corporate lead, SolarSanj technical intake and Vida project without duplicating integration storage."
+    },
+    {
+      "feature": "crm_foundation",
+      "status": "FOUNDATION_ONLY",
+      "proof_obligations": {
+        "module_declared": true,
+        "method_declared": true,
+        "tests_declared": true,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": null,
+      "tests": [
+        "tests/test_pars_energy_integration.py"
+      ],
+      "limitations": "Typed CRM contracts only. No CRM persistence, pipeline automation, notification engine, assignment workflow or external CRM synchronization is operational yet."
+    },
+    {
+      "feature": "tsetmc_market_data",
+      "status": "IMPLEMENTED",
+      "proof_obligations": {
+        "module_declared": true,
+        "method_declared": true,
+        "tests_declared": true,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": true,
+      "tests": [
+        "tests/test_tsetmc_market.py"
+      ],
+      "limitations": "HAR was reviewed read-only and sanitized; cookies/session tokens/browser identifiers are not copied. Instruments are provider-scoped, currency-sensitive values round-trip through TEXT/Decimal without binary-float loss, history is append-only by provider/instrument/trading_date, stale dates are explicit, refresh requires configured bearer auth, and no investment recommendation or trading action is exposed."
+    },
+    {
+      "feature": "market_daily_scheduler",
+      "status": "FOUNDATION_ONLY",
+      "proof_obligations": {
+        "module_declared": true,
+        "method_declared": true,
+        "tests_declared": true,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": null,
+      "tests": [
+        "tests/test_tsetmc_market.py"
+      ],
+      "limitations": "Fetch/validate/store/report orchestration exists, but no production cron/worker/scheduler is deployed or enabled."
+    },
+    {
+      "feature": "shading_bifacial_tracker",
+      "status": "FOUNDATION_ONLY",
+      "proof_obligations": {
+        "module_declared": true,
+        "method_declared": true,
+        "tests_declared": true,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": null,
+      "tests": [
+        "tests/test_platform_foundations.py"
+      ],
+      "limitations": "No physical near-shading, terrain or rear-side irradiance solver."
+    },
+    {
+      "feature": "network_studies",
+      "status": "FOUNDATION_ONLY",
+      "proof_obligations": {
+        "module_declared": true,
+        "method_declared": true,
+        "tests_declared": true,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": null,
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_platform_core.py"
+      ],
+      "limitations": "No power flow, short circuit, protection, harmonic, grounding or lightning solver."
+    },
+    {
+      "feature": "structural",
+      "status": "FOUNDATION_ONLY",
+      "proof_obligations": {
+        "module_declared": true,
+        "method_declared": true,
+        "tests_declared": true,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": null,
+      "tests": [
+        "tests/test_platform_core.py"
+      ],
+      "limitations": "No screening calculation, wind/snow code checks or structural approval."
+    },
+    {
+      "feature": "financing_tax_fx",
+      "status": "FOUNDATION_ONLY",
+      "proof_obligations": {
+        "module_declared": true,
+        "method_declared": true,
+        "tests_declared": true,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": null,
+      "tests": [
+        "tests/test_platform_foundations.py"
+      ],
+      "limitations": "No debt/tax/FX provider calculations or legal determination."
+    },
+    {
+      "feature": "procurement_commissioning",
+      "status": "FOUNDATION_ONLY",
+      "proof_obligations": {
+        "module_declared": true,
+        "method_declared": true,
+        "tests_declared": true,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": null,
+      "tests": [
+        "tests/test_platform_foundations.py"
+      ],
+      "limitations": "No tender ranking, vendor ingestion or contractual acceptance."
+    },
+    {
+      "feature": "digital_twin_ml_reliability",
+      "status": "FOUNDATION_ONLY",
+      "proof_obligations": {
+        "module_declared": true,
+        "method_declared": true,
+        "tests_declared": true,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": null,
+      "tests": [
+        "tests/test_platform_foundations.py"
+      ],
+      "limitations": "Maturity declarations require evidence; no calibration solver or failure prediction."
+    },
+    {
+      "feature": "flexible_load_jobs_research",
+      "status": "FOUNDATION_ONLY",
+      "proof_obligations": {
+        "module_declared": true,
+        "method_declared": true,
+        "tests_declared": true,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": null,
+      "tests": [
+        "tests/test_platform_foundations.py"
+      ],
+      "limitations": "No scheduling, generator dispatch, job executor or research persistence."
+    },
+    {
+      "feature": "microgrid_ems",
+      "status": "NOT_IMPLEMENTED",
+      "proof_obligations": {
+        "module_declared": false,
+        "method_declared": false,
+        "tests_declared": false,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": null,
+      "tests": [],
+      "limitations": "No generic generator/microgrid dispatch or EMS command architecture beyond the explicit PV/BESS/grid strategies."
+    },
+    {
+      "feature": "interoperability",
+      "status": "FOUNDATION_ONLY",
+      "proof_obligations": {
+        "module_declared": true,
+        "method_declared": true,
+        "tests_declared": true,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": null,
+      "tests": [
+        "tests/test_platform_foundations.py"
+      ],
+      "limitations": "No SAM/HOMER/PVsyst execution or equivalence claim."
+    },
+    {
+      "feature": "document_localization",
+      "status": "FOUNDATION_ONLY",
+      "proof_obligations": {
+        "module_declared": true,
+        "method_declared": true,
+        "tests_declared": true,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": null,
+      "tests": [
+        "tests/test_platform_foundations.py"
+      ],
+      "limitations": "No DOCX/PDF/XLSX/KMZ rendering, Persian layout or Jalali conversion."
+    },
+    {
+      "feature": "solar_position_transposition",
+      "status": "IMPLEMENTED",
+      "proof_obligations": {
+        "module_declared": true,
+        "method_declared": true,
+        "tests_declared": true,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": true,
+      "tests": [
+        "tests/test_solar_physics.py"
+      ],
+      "limitations": "pvlib currently covers solar position/transposition only; cell temperature, DC and inverter remain Vida screening models; no IAM, horizon, 3D shading, tracker or bifacial solver."
+    },
+    {
+      "feature": "dc_coupled_multiple_banks",
+      "status": "NOT_IMPLEMENTED",
+      "proof_obligations": {
+        "module_declared": false,
+        "method_declared": false,
+        "tests_declared": false,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": null,
+      "tests": [],
+      "limitations": "Simulation rejects unsupported coupling; multiple-bank dispatch is deferred."
+    },
+    {
+      "feature": "peak_reduction",
+      "status": "IMPLEMENTED",
+      "proof_obligations": {
+        "module_declared": true,
+        "method_declared": true,
+        "tests_declared": true,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": true,
+      "tests": [
+        "tests/test_platform_simulation.py"
+      ],
+      "limitations": "Deterministic battery dispatch toward a caller-supplied import target; not tariff optimization and does not grid-charge."
+    },
+    {
+      "feature": "advanced_battery_degradation_lcos",
+      "status": "NOT_IMPLEMENTED",
+      "proof_obligations": {
+        "module_declared": false,
+        "method_declared": false,
+        "tests_declared": false,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": null,
+      "tests": [],
+      "limitations": "No electrochemical/cycle degradation or LCOS calculation."
+    },
+    {
+      "feature": "advanced_weather_loss_models",
+      "status": "NOT_IMPLEMENTED",
+      "proof_obligations": {
+        "module_declared": false,
+        "method_declared": false,
+        "tests_declared": false,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": null,
+      "tests": [],
+      "limitations": "No snow, spectral or site-specific soiling model; explicit loss factors supported."
+    },
+    {
+      "feature": "tariffs_multi_meter_community",
+      "status": "NOT_IMPLEMENTED",
+      "proof_obligations": {
+        "module_declared": false,
+        "method_declared": false,
+        "tests_declared": false,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": null,
+      "tests": [],
+      "limitations": "No TOU/demand charge/allocation engine; no jurisdictional defaults."
+    },
+    {
+      "feature": "automatic_datasheet_ingestion",
+      "status": "NOT_IMPLEMENTED",
+      "proof_obligations": {
+        "module_declared": false,
+        "method_declared": false,
+        "tests_declared": false,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": null,
+      "tests": [],
+      "limitations": "Typed datasheet and controlled-ingestion foundations exist, but no automatic official-source resolver, PDF fetch/parser, table extractor or OCR-backed ingestion is operational."
+    },
+    {
+      "feature": "reinforcement_learning_surrogates",
+      "status": "NOT_IMPLEMENTED",
+      "proof_obligations": {
+        "module_declared": false,
+        "method_declared": false,
+        "tests_declared": false,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": null,
+      "tests": [],
+      "limitations": "No RL or surrogate control/model in this release."
+    },
+    {
+      "feature": "environmental_metrics",
+      "status": "NOT_IMPLEMENTED",
+      "proof_obligations": {
+        "module_declared": false,
+        "method_declared": false,
+        "tests_declared": false,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": null,
+      "tests": [],
+      "limitations": "No emissions, embodied carbon, lifecycle water or ESG calculation."
+    },
+    {
+      "feature": "professional_engineering_governance",
+      "status": "IMPLEMENTED",
+      "proof_obligations": {
+        "module_declared": true,
+        "method_declared": true,
+        "tests_declared": true,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": true,
+      "tests": [
+        "tests/test_professional_maturity.py"
+      ],
+      "limitations": "Workflow controls only; not professional certification, IFC release, utility approval or legal sign-off."
+    },
+    {
+      "feature": "independent_engineering_verification",
+      "status": "IMPLEMENTED",
+      "proof_obligations": {
+        "module_declared": true,
+        "method_declared": true,
+        "tests_declared": true,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": true,
+      "tests": [
+        "tests/test_professional_maturity.py"
+      ],
+      "limitations": "Independent checks cover selected critical identities/boundaries, not a duplicate independent full engineering suite."
+    },
+    {
+      "feature": "requirements_interface_change_control",
+      "status": "IMPLEMENTED",
+      "proof_obligations": {
+        "module_declared": true,
+        "method_declared": true,
+        "tests_declared": true,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": true,
+      "tests": [
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Controlled local data workflows; no enterprise DMS/ERP persistence or external approval automation."
+    },
+    {
+      "feature": "quality_construction_commissioning_workflows",
+      "status": "IMPLEMENTED",
+      "proof_obligations": {
+        "module_declared": true,
+        "method_declared": true,
+        "tests_declared": true,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": true,
+      "tests": [
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Records and release blockers only; field inspection and acceptance remain human/external activities."
+    },
+    {
+      "feature": "configuration_baseline_management",
+      "status": "IMPLEMENTED",
+      "proof_obligations": {
+        "module_declared": true,
+        "method_declared": true,
+        "tests_declared": true,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": true,
+      "tests": [
+        "tests/test_professional_maturity.py"
+      ],
+      "limitations": "No external PLM/DMS integration or automatic migration of engineering content."
+    },
+    {
+      "feature": "model_validation_registry",
+      "status": "IMPLEMENTED",
+      "proof_obligations": {
+        "module_declared": true,
+        "method_declared": true,
+        "tests_declared": true,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": true,
+      "tests": [
+        "tests/test_professional_maturity.py"
+      ],
+      "limitations": "Registry proves only supplied/linked validation evidence; it cannot manufacture validation."
+    },
+    {
+      "feature": "project_controls_deliverables",
+      "status": "IMPLEMENTED",
+      "proof_obligations": {
+        "module_declared": true,
+        "method_declared": true,
+        "tests_declared": true,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": true,
+      "tests": [
+        "tests/test_professional_maturity.py"
+      ],
+      "limitations": "No CPM, resource leveling, earned-value engine or Primavera equivalence."
+    },
+    {
+      "feature": "lifecycle_tco",
+      "status": "IMPLEMENTED",
+      "proof_obligations": {
+        "module_declared": true,
+        "method_declared": true,
+        "tests_declared": true,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": true,
+      "tests": [
+        "tests/test_professional_maturity.py"
+      ],
+      "limitations": "All cost/timing/discount assumptions caller supplied; no market, tax or FX inference."
+    },
+    {
+      "feature": "energy_uncertainty_correlated",
+      "status": "IMPLEMENTED",
+      "proof_obligations": {
+        "module_declared": true,
+        "method_declared": true,
+        "tests_declared": true,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": true,
+      "tests": [
+        "tests/test_professional_maturity.py"
+      ],
+      "limitations": "Normal model only; contributor sigma/correlation/source caller supplied; not bankability approval."
+    },
+    {
+      "feature": "energy_meter_reconciliation",
+      "status": "IMPLEMENTED",
+      "proof_obligations": {
+        "module_declared": true,
+        "method_declared": true,
+        "tests_declared": true,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": true,
+      "tests": [
+        "tests/test_professional_maturity.py"
+      ],
+      "limitations": "Requires complete supplied boundaries; meter accuracy and settlement rules remain external."
+    },
+    {
+      "feature": "portfolio_kpi_benchmarking",
+      "status": "IMPLEMENTED",
+      "proof_obligations": {
+        "module_declared": true,
+        "method_declared": true,
+        "tests_declared": true,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": true,
+      "tests": [
+        "tests/test_professional_maturity.py"
+      ],
+      "limitations": "Only supplied measured/verified project records; no synthetic or market benchmark is invented."
+    },
+    {
+      "feature": "scada_monitoring_architecture",
+      "status": "FOUNDATION_ONLY",
+      "proof_obligations": {
+        "module_declared": true,
+        "method_declared": true,
+        "tests_declared": true,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": null,
+      "tests": [
+        "tests/test_professional_maturity.py"
+      ],
+      "limitations": "No live Modbus/RS485/Ethernet protocol driver or plant write/control path."
+    },
+    {
+      "feature": "ot_cybersecurity_architecture",
+      "status": "FOUNDATION_ONLY",
+      "proof_obligations": {
+        "module_declared": true,
+        "method_declared": true,
+        "tests_declared": true,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": null,
+      "tests": [
+        "tests/test_professional_maturity.py"
+      ],
+      "limitations": "Architecture requirements only; no claim of plant cybersecurity assessment/certification and no secrets are stored."
+    },
+    {
+      "feature": "grid_interconnection_studies",
+      "status": "FOUNDATION_ONLY",
+      "proof_obligations": {
+        "module_declared": true,
+        "method_declared": true,
+        "tests_declared": true,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": null,
+      "tests": [
+        "tests/test_professional_maturity.py",
+        "tests/test_platform_foundations.py"
+      ],
+      "limitations": "No validated network solver; study results stay NOT_CHECKED until an external validated solver is configured."
+    },
+    {
+      "feature": "ram_fmea_spares",
+      "status": "FOUNDATION_ONLY",
+      "proof_obligations": {
+        "module_declared": true,
+        "method_declared": true,
+        "tests_declared": true,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": null,
+      "tests": [
+        "tests/test_professional_maturity.py"
+      ],
+      "limitations": "No probabilistic RAM solver or inferred MTBF/MTTR/availability."
+    },
+    {
+      "feature": "contract_guarantee_engineering",
+      "status": "FOUNDATION_ONLY",
+      "proof_obligations": {
+        "module_declared": true,
+        "method_declared": true,
+        "tests_declared": true,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": null,
+      "tests": [
+        "tests/test_professional_maturity.py"
+      ],
+      "limitations": "No LD calculation, legal interpretation or contract term inference."
+    },
+    {
+      "feature": "engineering_document_asset_lifecycle",
+      "status": "IMPLEMENTED",
+      "proof_obligations": {
+        "module_declared": true,
+        "method_declared": true,
+        "tests_declared": true,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": true,
+      "tests": [
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Local typed workflow records only; no enterprise DMS/ERP/CMMS service."
+    },
+    {
+      "feature": "bankability",
+      "status": "FOUNDATION_ONLY",
+      "proof_obligations": {
+        "module_declared": true,
+        "method_declared": true,
+        "tests_declared": true,
+        "limitations_declared": true
+      },
+      "proof_complete_for_implemented": null,
+      "tests": [
+        "tests/test_platform_workflow.py"
+      ],
+      "limitations": "No bankability engine or universal score; bank approval remains NOT_CHECKED."
+    }
+  ]
+}

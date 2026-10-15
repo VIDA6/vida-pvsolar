@@ -1,0 +1,5 @@
+# Validation-only isolated environment for E-G6 distribution cross-check.
+# Keep out of the main Vida runtime unless a future adapter is explicitly promoted.
+altdss==0.2.4
+dss-python==0.15.7
+dss-python-backend==0.14.5

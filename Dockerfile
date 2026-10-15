@@ -1,0 +1,33 @@
+FROM python:3.12-slim
+
+ARG VIDA_GIT_SHA=""
+ARG VIDA_GIT_BRANCH=""
+ARG VIDA_BUILD_ID=""
+ARG VIDA_BUILD_TIMESTAMP=""
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PORT=8080 \
+    VIDA_GIT_SHA=${VIDA_GIT_SHA} \
+    VIDA_GIT_BRANCH=${VIDA_GIT_BRANCH} \
+    VIDA_BUILD_ID=${VIDA_BUILD_ID} \
+    VIDA_BUILD_TIMESTAMP=${VIDA_BUILD_TIMESTAMP}
+
+LABEL org.opencontainers.image.title="Vida PVSolar Engineering Platform" \
+      org.opencontainers.image.version="1.1.0-rc2" \
+      org.opencontainers.image.revision="${VIDA_GIT_SHA}"
+
+WORKDIR /app
+
+RUN useradd --create-home --uid 10001 vida
+
+COPY requirements.txt ./requirements.txt
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY app ./app
+COPY README.md ./README.md
+
+USER vida
+EXPOSE 8080
+
+CMD ["python", "-m", "app.run"]

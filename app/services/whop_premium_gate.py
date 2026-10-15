@@ -1,0 +1,46 @@
+"""Central premium gate for verified VIDA principals and persisted Whop membership.
+
+This module MUST be called at the MCP tool dispatch boundary and relevant HTTP
+routes before any premium operation. Until wired, it does not protect routes.
+"""
+from __future__ import annotations
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from pathlib import Path
+from .whop_identity_link_dev import AuthenticatedVidaUser, get_linked_whop_user
+from .whop_membership_dev import membership_access
+
+
+class PremiumRequired(PermissionError):
+    pass
+
+
+@dataclass(frozen=True)
+class PremiumGateConfig:
+    db_path: Path
+    owner_issuer: str
+    owner_subject: str
+    plan_id: str
+    enabled: bool = False
+
+
+def require_premium(issuer: str, subject: str, authenticated: bool,
+                    config: PremiumGateConfig, *, now: datetime | None = None) -> None:
+    """Fail closed unless verified owner or verified linked active subscriber."""
+    if not config.enabled or not authenticated or not issuer or not subject:
+        raise PremiumRequired("PREMIUM_NOT_CONFIGURED_OR_UNAUTHENTICATED")
+    if (config.owner_issuer and config.owner_subject and
+        issuer == config.owner_issuer and subject == config.owner_subject):
+        return
+    if not config.plan_id:
+        raise PremiumRequired("WHOP_PLAN_NOT_CONFIGURED")
+    identity = AuthenticatedVidaUser(issuer, subject, verified=True)
+    try:
+        whop_user = get_linked_whop_user(config.db_path, identity)
+        if whop_user and membership_access(config.db_path, whop_user_id=whop_user,
+                                          expected_plan_id=config.plan_id,
+                                          at=now or datetime.now(timezone.utc)):
+            return
+    except (OSError, ValueError, RuntimeError, __import__("sqlite3").DatabaseError):
+        pass
+    raise PremiumRequired("ACTIVE_WHOP_SUBSCRIPTION_REQUIRED")

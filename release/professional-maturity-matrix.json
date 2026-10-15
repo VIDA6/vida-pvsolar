@@ -1,0 +1,3485 @@
+{
+  "software_version": "1.1.0-rc2",
+  "requirements": [
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 1,
+      "title": "PROFESSIONAL ENGINEERING PRINCIPLE",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 2,
+      "title": "ENGINEERING SOURCE OF TRUTH",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 3,
+      "title": "PROJECT LIFECYCLE MODEL",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 4,
+      "title": "PROJECT TYPE MODEL",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 5,
+      "title": "DESIGN BASIS",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 6,
+      "title": "DESIGN BASIS FREEZE",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 7,
+      "title": "REQUIREMENTS TRACEABILITY",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 8,
+      "title": "SITE DATA REGISTER",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 9,
+      "title": "DATA QUALITY",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 10,
+      "title": "MISSING INFORMATION REGISTER",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 11,
+      "title": "ASSUMPTION REGISTER",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 12,
+      "title": "ENGINEERING RISK REGISTER",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 13,
+      "title": "HOLD POINTS",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 14,
+      "title": "DESIGN MATURITY",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 15,
+      "title": "SITE SURVEY WORKFLOW",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 16,
+      "title": "SURVEY QUALITY",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 17,
+      "title": "SOLAR RESOURCE QA",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 18,
+      "title": "RESOURCE COMPARISON",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 19,
+      "title": "SOLAR PHYSICS",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 20,
+      "title": "MODULE SELECTION ENGINE",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 21,
+      "title": "INVERTER SELECTION ENGINE",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 22,
+      "title": "DESIGN SPACE",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 23,
+      "title": "LAYOUT ENGINEERING",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 24,
+      "title": "ROW SPACING",
+      "status": "NOT_IMPLEMENTED",
+      "module": null,
+      "method": null,
+      "tests": [],
+      "limitations": "Intentionally not implemented in this release; no result or approval may be claimed."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 25,
+      "title": "STRING ENGINEERING",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 26,
+      "title": "MPPT ENGINEERING",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 27,
+      "title": "INVERTER LOADING",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 28,
+      "title": "DC BOS",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 29,
+      "title": "AC BOS",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 30,
+      "title": "CONNECTOR COMPATIBILITY",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 31,
+      "title": "CABLE DERATING ARCHITECTURE",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 32,
+      "title": "VOLTAGE DROP",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 33,
+      "title": "ELECTRICAL LOSS CONSISTENCY",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 34,
+      "title": "EARTHING ARCHITECTURE",
+      "status": "NOT_IMPLEMENTED",
+      "module": null,
+      "method": null,
+      "tests": [],
+      "limitations": "Intentionally not implemented in this release; no result or approval may be claimed."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 35,
+      "title": "SPD / LIGHTNING ARCHITECTURE",
+      "status": "NOT_IMPLEMENTED",
+      "module": null,
+      "method": null,
+      "tests": [],
+      "limitations": "Intentionally not implemented in this release; no result or approval may be claimed."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 36,
+      "title": "PROTECTION ENGINEERING",
+      "status": "NOT_IMPLEMENTED",
+      "module": null,
+      "method": null,
+      "tests": [],
+      "limitations": "Intentionally not implemented in this release; no result or approval may be claimed."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 37,
+      "title": "SINGLE LINE DIAGRAM DATA MODEL",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 38,
+      "title": "BESS ENGINEERING",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 39,
+      "title": "BESS USE CASES",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 40,
+      "title": "BESS COMPATIBILITY",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 41,
+      "title": "BESS AUTONOMY",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 42,
+      "title": "TIME SERIES",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 43,
+      "title": "ENERGY BALANCE",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 44,
+      "title": "RELIABILITY",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 45,
+      "title": "LOSS TREE",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 46,
+      "title": "YIELD",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 47,
+      "title": "UNCERTAINTY ARCHITECTURE",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 48,
+      "title": "DEGRADATION",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 49,
+      "title": "AVAILABILITY",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 50,
+      "title": "CIVIL ENGINEERING",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 51,
+      "title": "DRAINAGE",
+      "status": "NOT_IMPLEMENTED",
+      "module": null,
+      "method": null,
+      "tests": [],
+      "limitations": "Intentionally not implemented in this release; no result or approval may be claimed."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 52,
+      "title": "FLOOD RISK",
+      "status": "NOT_IMPLEMENTED",
+      "module": null,
+      "method": null,
+      "tests": [],
+      "limitations": "Intentionally not implemented in this release; no result or approval may be claimed."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 53,
+      "title": "ROAD / CRANE ACCESS",
+      "status": "NOT_IMPLEMENTED",
+      "module": null,
+      "method": null,
+      "tests": [],
+      "limitations": "Intentionally not implemented in this release; no result or approval may be claimed."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 54,
+      "title": "TRENCH / ROUTE COORDINATION",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 55,
+      "title": "STRUCTURAL ENGINEERING",
+      "status": "NOT_IMPLEMENTED",
+      "module": null,
+      "method": null,
+      "tests": [],
+      "limitations": "Intentionally not implemented in this release; no result or approval may be claimed."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 56,
+      "title": "ENVIRONMENTAL LOAD BASIS",
+      "status": "NOT_IMPLEMENTED",
+      "module": null,
+      "method": null,
+      "tests": [],
+      "limitations": "Intentionally not implemented in this release; no result or approval may be claimed."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 57,
+      "title": "ROOFTOP LOAD PATH",
+      "status": "NOT_IMPLEMENTED",
+      "module": null,
+      "method": null,
+      "tests": [],
+      "limitations": "Intentionally not implemented in this release; no result or approval may be claimed."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 58,
+      "title": "ROOF STRUCTURAL SCREENING",
+      "status": "NOT_IMPLEMENTED",
+      "module": null,
+      "method": null,
+      "tests": [],
+      "limitations": "Intentionally not implemented in this release; no result or approval may be claimed."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 59,
+      "title": "BALLASTED ROOFTOP",
+      "status": "NOT_IMPLEMENTED",
+      "module": null,
+      "method": null,
+      "tests": [],
+      "limitations": "Intentionally not implemented in this release; no result or approval may be claimed."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 60,
+      "title": "GROUND STRUCTURE",
+      "status": "NOT_IMPLEMENTED",
+      "module": null,
+      "method": null,
+      "tests": [],
+      "limitations": "Intentionally not implemented in this release; no result or approval may be claimed."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 61,
+      "title": "FOUNDATION REACTIONS",
+      "status": "NOT_IMPLEMENTED",
+      "module": null,
+      "method": null,
+      "tests": [],
+      "limitations": "Intentionally not implemented in this release; no result or approval may be claimed."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 62,
+      "title": "GEOTECHNICAL BASIS",
+      "status": "NOT_IMPLEMENTED",
+      "module": null,
+      "method": null,
+      "tests": [],
+      "limitations": "Intentionally not implemented in this release; no result or approval may be claimed."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 63,
+      "title": "MECHANICAL ENGINEERING",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 64,
+      "title": "MODULE CLAMP ZONES",
+      "status": "NOT_IMPLEMENTED",
+      "module": null,
+      "method": null,
+      "tests": [],
+      "limitations": "Intentionally not implemented in this release; no result or approval may be claimed."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 65,
+      "title": "THERMAL MOVEMENT",
+      "status": "NOT_IMPLEMENTED",
+      "module": null,
+      "method": null,
+      "tests": [],
+      "limitations": "Intentionally not implemented in this release; no result or approval may be claimed."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 66,
+      "title": "MATERIAL COMPATIBILITY",
+      "status": "NOT_IMPLEMENTED",
+      "module": null,
+      "method": null,
+      "tests": [],
+      "limitations": "Intentionally not implemented in this release; no result or approval may be claimed."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 67,
+      "title": "EQUIPMENT LAYOUT",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 68,
+      "title": "CONSTRUCTABILITY REVIEW",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 69,
+      "title": "MAINTAINABILITY REVIEW",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 70,
+      "title": "STANDARDIZATION REVIEW",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 71,
+      "title": "VALUE ENGINEERING",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 72,
+      "title": "BOM",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 73,
+      "title": "BOQ",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 74,
+      "title": "MATERIAL TAKEOFF",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 75,
+      "title": "PROCUREMENT ENGINEERING",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 76,
+      "title": "TECHNICAL BID EVALUATION",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 77,
+      "title": "VENDOR DEVIATION REGISTER",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 78,
+      "title": "DOCUMENT SUBMITTAL REGISTER",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 79,
+      "title": "DESIGN REVIEW GATES",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 80,
+      "title": "INTERDISCIPLINARY REVIEW",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 81,
+      "title": "DESIGN CHANGE CONTROL",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 82,
+      "title": "REVISION CONTROL",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 83,
+      "title": "FINANCIAL ENGINE",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 84,
+      "title": "CAPEX",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 85,
+      "title": "OPEX",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 86,
+      "title": "REPLACEMENT",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 87,
+      "title": "REVENUE / SAVINGS",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 88,
+      "title": "CASH FLOW",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 89,
+      "title": "PROJECT FINANCE",
+      "status": "NOT_IMPLEMENTED",
+      "module": null,
+      "method": null,
+      "tests": [],
+      "limitations": "Intentionally not implemented in this release; no result or approval may be claimed."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 90,
+      "title": "FINANCIAL RISK",
+      "status": "NOT_IMPLEMENTED",
+      "module": null,
+      "method": null,
+      "tests": [],
+      "limitations": "Intentionally not implemented in this release; no result or approval may be claimed."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 91,
+      "title": "EPC COMMERCIAL PRICING",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 92,
+      "title": "PROCUREMENT PRICE COMPARISON",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 93,
+      "title": "MULTI-CURRENCY",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 94,
+      "title": "RIAL / TOMAN",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 95,
+      "title": "COST DATABASE ARCHITECTURE",
+      "status": "NOT_IMPLEMENTED",
+      "module": null,
+      "method": null,
+      "tests": [],
+      "limitations": "Intentionally not implemented in this release; no result or approval may be claimed."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 96,
+      "title": "ESTIMATE CLASS",
+      "status": "NOT_IMPLEMENTED",
+      "module": null,
+      "method": null,
+      "tests": [],
+      "limitations": "Intentionally not implemented in this release; no result or approval may be claimed."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 97,
+      "title": "CONTINGENCY",
+      "status": "NOT_IMPLEMENTED",
+      "module": null,
+      "method": null,
+      "tests": [],
+      "limitations": "Intentionally not implemented in this release; no result or approval may be claimed."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 98,
+      "title": "O&M ENGINEERING",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 99,
+      "title": "SPARE PARTS",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 100,
+      "title": "ASSET REGISTER",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 101,
+      "title": "EQUIPMENT TAGGING",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 102,
+      "title": "COMMISSIONING PLAN",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 103,
+      "title": "PRE-COMMISSIONING",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 104,
+      "title": "PUNCH LIST",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 105,
+      "title": "HANDOVER",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 106,
+      "title": "PERFORMANCE ACCEPTANCE",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 107,
+      "title": "O&M PERFORMANCE MONITORING",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 108,
+      "title": "KPI ENGINE",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 109,
+      "title": "ALARM / EVENT MODEL",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 110,
+      "title": "FAULT DIAGNOSTIC FOUNDATION",
+      "status": "NOT_IMPLEMENTED",
+      "module": null,
+      "method": null,
+      "tests": [],
+      "limitations": "Intentionally not implemented in this release; no result or approval may be claimed."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 111,
+      "title": "PERFORMANCE LOSS WATERFALL",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 112,
+      "title": "WARRANTY TRACKING",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 113,
+      "title": "REPOWERING",
+      "status": "NOT_IMPLEMENTED",
+      "module": null,
+      "method": null,
+      "tests": [],
+      "limitations": "Intentionally not implemented in this release; no result or approval may be claimed."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 114,
+      "title": "EXISTING PLANT AUDIT",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 115,
+      "title": "ROOT CAUSE DISCIPLINE",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 116,
+      "title": "LESSONS LEARNED ARCHITECTURE",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 117,
+      "title": "ENGINEERING KNOWLEDGE BASE",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 118,
+      "title": "DESIGN RULES",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 119,
+      "title": "HUMAN REVIEW POINTS",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 120,
+      "title": "ENGINEERING SIGN-OFF BOUNDARY",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 121,
+      "title": "QA LEVELS",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 122,
+      "title": "QA SEVERITY",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 123,
+      "title": "CHECKLIST ENGINE",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 124,
+      "title": "COMPLETENESS MATRIX",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 125,
+      "title": "DESIGN RELEASE GATE",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 126,
+      "title": "ENGINEERING PACKAGE",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 127,
+      "title": "REPORT SET",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 128,
+      "title": "DOCUMENT INDEX",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 129,
+      "title": "DRAWING REGISTER",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 130,
+      "title": "DESIGN PACKAGE CONSISTENCY",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 131,
+      "title": "FINANCIAL-ENGINEERING CONSISTENCY",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 132,
+      "title": "CHANGE IMPACT",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 133,
+      "title": "DEPENDENCY INVALIDATION",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 134,
+      "title": "DESIGN HISTORY",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 135,
+      "title": "ALTERNATIVE ANALYSIS",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 136,
+      "title": "VALUE ENGINEERING LOG",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 137,
+      "title": "OPTIMIZATION",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 138,
+      "title": "OBJECTIVES",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 139,
+      "title": "PARETO",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 140,
+      "title": "PROCUREMENT VS DESIGN",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 141,
+      "title": "CONSTRUCTION CHANGE",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 142,
+      "title": "AS-BUILT RECONCILIATION",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 143,
+      "title": "COMMISSIONING DATA FEEDBACK",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 144,
+      "title": "O&M FEEDBACK",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 145,
+      "title": "AI BOUNDARY",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 146,
+      "title": "EXPLAIN DESIGN DECISION",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 147,
+      "title": "CAPABILITIES",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 148,
+      "title": "NO MARKETING OVERCLAIM",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 149,
+      "title": "FEATURE MATRIX",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 150,
+      "title": "TEST PHILOSOPHY",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 151,
+      "title": "ROOFTOP GOLDEN PROJECT",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 152,
+      "title": "GROUND-MOUNT GOLDEN PROJECT",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 153,
+      "title": "PV+BESS GOLDEN PROJECT",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 154,
+      "title": "OFF-GRID GOLDEN PROJECT",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 155,
+      "title": "FAILURE GOLDEN PROJECT",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 156,
+      "title": "MISSING INFORMATION GOLDEN PROJECT",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 157,
+      "title": "CROSS-DISCIPLINE CONSISTENCY TEST",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 158,
+      "title": "PROCUREMENT TEST",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 159,
+      "title": "COMMISSIONING TEST",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 160,
+      "title": "PERFORMANCE TEST",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 161,
+      "title": "CHANGE CONTROL TEST",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 162,
+      "title": "FINANCE-ONLY CHANGE TEST",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 163,
+      "title": "SECURITY",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 164,
+      "title": "PERFORMANCE ENGINEERING",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 165,
+      "title": "REPRODUCIBILITY",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 166,
+      "title": "UNITS",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 167,
+      "title": "NUMERICAL SAFETY",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 168,
+      "title": "EXTERNAL DATA POLICY",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 169,
+      "title": "STANDARDS POLICY",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 170,
+      "title": "MANUFACTURER POLICY",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 171,
+      "title": "BANKABILITY BOUNDARY",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 172,
+      "title": "CONSTRUCTION-READY BOUNDARY",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 173,
+      "title": "MCP STRATEGY",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 174,
+      "title": "POSSIBLE HIGH-LEVEL WORKFLOW",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 175,
+      "title": "PROJECT REVIEW WORKFLOW",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 176,
+      "title": "BACKWARD COMPATIBILITY",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 177,
+      "title": "DOCUMENTATION",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 178,
+      "title": "PROFESSIONAL TEMPLATES",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 179,
+      "title": "DO NOT CREATE EMPTY PAPERWORK",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 180,
+      "title": "PRIORITY: COMPLETENESS OVER NOVELTY",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 181,
+      "title": "PRIORITY P0",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 182,
+      "title": "PRIORITY P1",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 183,
+      "title": "PRIORITY P2",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 184,
+      "title": "PRIORITY P3",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 185,
+      "title": "PRIORITY P4",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 186,
+      "title": "FULL REGRESSION",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 187,
+      "title": "COMPILE",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 188,
+      "title": "DEPENDENCY HEALTH",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 189,
+      "title": "REAL MCP TEST",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 190,
+      "title": "HTTP TEST",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 191,
+      "title": "DOCKER TEST",
+      "status": "NOT_IMPLEMENTED",
+      "module": null,
+      "method": null,
+      "tests": [],
+      "limitations": "Intentionally not implemented in this release; no result or approval may be claimed."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 192,
+      "title": "RELEASE GATE",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 193,
+      "title": "ENVIRONMENTAL BLOCKERS",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 194,
+      "title": "NO PRODUCTION ACTIONS",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 195,
+      "title": "CLEAN PACKAGE",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 196,
+      "title": "RELEASE EVIDENCE",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 197,
+      "title": "IMPLEMENTATION DEPTH REPORT",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 198,
+      "title": "FINAL PROFESSIONAL REVIEW",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 199,
+      "title": "RED TEAM REVIEW",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 200,
+      "title": "FINAL ENGINEERING QUESTION",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 201,
+      "title": "FINAL OUTPUT REPORT",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 202,
+      "title": "FINAL RULE",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 203,
+      "title": "EXECUTION MODE",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 204,
+      "title": "ENGINEERING AUTHORITY MATRIX",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 205,
+      "title": "DESIGN RESPONSIBILITY MATRIX",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 206,
+      "title": "GRID STUDIES ARCHITECTURE",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 207,
+      "title": "SCADA AND MONITORING ENGINEERING",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 208,
+      "title": "MONITORING POINT LIST",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 209,
+      "title": "ENERGY METERING BOUNDARY",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 210,
+      "title": "ENERGY UNCERTAINTY BUDGET",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 211,
+      "title": "P50 / P75 / P90",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 212,
+      "title": "CONTRACTUAL PERFORMANCE MODEL",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 213,
+      "title": "GUARANTEE VS PREDICTION",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 214,
+      "title": "PROJECT CONTROLS FOUNDATION",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 215,
+      "title": "ENGINEERING DELIVERABLE SCHEDULE",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 216,
+      "title": "LONG-LEAD EQUIPMENT",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 217,
+      "title": "LIFECYCLE COST / TCO",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 218,
+      "title": "FMEA FOUNDATION",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 219,
+      "title": "CONFIGURATION MANAGEMENT",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 220,
+      "title": "DESIGN VS AS-BUILT",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 221,
+      "title": "DIGITAL TWIN FOUNDATION",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 222,
+      "title": "DECOMMISSIONING",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 223,
+      "title": "PROJECT BENCHMARKING",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 224,
+      "title": "BENCHMARK DATA QUALITY",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 225,
+      "title": "ENGINEERING STOP RULE",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 226,
+      "title": "PROFESSIONAL EXCEPTION HANDLING",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 227,
+      "title": "FINAL TRACEABILITY TEST",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 228,
+      "title": "FINAL CONSISTENCY RULE",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 229,
+      "title": "FINAL MATURITY TARGET",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 230,
+      "title": "EXECUTE",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 231,
+      "title": "INDEPENDENT ENGINEERING VERIFICATION",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 232,
+      "title": "CALCULATION VALIDATION REGISTRY",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 233,
+      "title": "REQUIREMENTS COMPLIANCE MATRIX",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 234,
+      "title": "INTERFACE MANAGEMENT",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 235,
+      "title": "TECHNICAL QUERY / RFI",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 236,
+      "title": "NCR MANAGEMENT",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 237,
+      "title": "TECHNICAL DECISION REGISTER",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 238,
+      "title": "TECHNICAL DEBT REGISTER",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 239,
+      "title": "CONTRACT SCOPE MATRIX",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 240,
+      "title": "INSPECTION AND TEST PLAN",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 241,
+      "title": "FAT",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 242,
+      "title": "SAT",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 243,
+      "title": "INSTALLATION QA",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 244,
+      "title": "AS-BUILT VERIFICATION",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 245,
+      "title": "ENERGY RECONCILIATION",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 246,
+      "title": "METER HIERARCHY",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 247,
+      "title": "RAM ENGINEERING FOUNDATION",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 248,
+      "title": "CRITICALITY ANALYSIS",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 249,
+      "title": "REDUNDANCY REVIEW",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 250,
+      "title": "SPARE PARTS STRATEGY",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 251,
+      "title": "MODEL VERSION CONTROL",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 252,
+      "title": "MODEL MIGRATION SAFETY",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 253,
+      "title": "BASELINE MANAGEMENT",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 254,
+      "title": "PROJECT KPI DATA MODEL",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 255,
+      "title": "RELEASE READINESS MATRIX",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "PROFESSIONAL_MATURITY_256",
+      "requirement_id": 256,
+      "title": "FINAL INDEPENDENT REVIEW GATE",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+"""Server-side premium authorization policy. Never infer premium from roles."""
+from __future__ import annotations
+import os
+from pathlib import Path
+from .whop_premium_gate import PremiumGateConfig, PremiumRequired, require_premium
+
+# Only public discovery/status endpoints are free. Everything else is premium.
+FREE_MCP_TOOLS = frozenset({
+    "get_backend_status", "get_capabilities", "earth_engine_status",
+    "google_solar_status", "catalog_health", "catalog_search_modules",
+    "catalog_search_inverters", "catalog_search_batteries",
+    "catalog_search_loads", "catalog_load_taxonomy", "market_store_status",
+})
+FREE_REST_GET_PATHS = frozenset({
+    "/v1/plugin/context", "/v1/equipment/status", "/v1/loads/status",
+    "/v1/earth-engine/status", "/v1/google-solar/status",
+})
+FREE_REST_GET_PREFIXES = ("/v1/equipment/search",)
+WEBHOOK_PATHS = frozenset({"/v1/billing/webhook", "/v1/billing/whop/webhook"})
+
+def premium_enforced(environment: str) -> bool:
+    return environment.strip().lower() == "production" or os.getenv("VIDA_PREMIUM_ENFORCE_DEV", "").lower() == "true"
+
+def premium_config() -> PremiumGateConfig:
+    return PremiumGateConfig(
+        db_path=Path(os.getenv("VIDA_WHOP_DB_PATH", "") or "/nonexistent/vida-whop-membership.sqlite3"),
+        owner_issuer=os.getenv("VIDA_OWNER_OIDC_ISSUER", ""),
+        owner_subject=os.getenv("VIDA_OWNER_OIDC_SUBJECT", ""),
+        plan_id=os.getenv("VIDA_WHOP_PLAN_ID", ""),
+        enabled=True,
+    )
+
+def is_premium_mcp(tool_name: str) -> bool:
+    return tool_name not in FREE_MCP_TOOLS
+
+def is_premium_rest(method: str, path: str) -> bool:
+    if path in WEBHOOK_PATHS or path in {"/v1/auth/whop/start", "/v1/auth/whop/callback"}:
+        return False
+    if method.upper() in {"OPTIONS", "HEAD"}:
+        return False
+    if method.upper() == "GET" and (path in FREE_REST_GET_PATHS or path in FREE_REST_GET_PREFIXES):
+        return False
+    return path.startswith("/v1/")
+
+def enforce_premium_for_principal(principal) -> None:
+    require_premium(
+        principal.issuer if principal else "",
+        principal.subject if principal else "",
+        bool(principal and principal.auth_type == "oidc"),
+        premium_config(),
+    )

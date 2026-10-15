@@ -1,0 +1,17 @@
+# VIDA Original Batch D — D1 Contract Gap Register
+2026-10-10 | All recommendations are NOT approved changes to A01-A10.
+
+| ID | Existing evidence | Missing information | Risk | Alternatives | Recommendation and approval requirement |
+|---|---|---|---|---|---|
+| G01 A01 owner | Principal resource grants; Project Delivery composite rows | Canonical tenant→project owner authority and verified proof issuer | Cross-tenant historical enumeration | Reuse proven canonical owner service / approved additive owner table in Project Delivery | Prefer proven canonical; fallback additive with independent approval and collision scan |
+| G02 A02/A03 history | No sharing or transfer permitted in approved v1; historical attestation required | Effective-time proof and legacy attestation evidence | Retroactive unauthorized history | Fail closed / implement approved signed historical ledger | Fail closed, PARTIAL/UNAVAILABLE; explicit approval for any historical relaxation |
+| G03 A04 writer | D1 approval explicitly leaves writer unknown | Named writer, roles, audit chain, immutable proof record | Forged ownership | Open registration / designated privileged auditable writer | Privileged writer only; explicit signer approval |
+| G04 A05/A06 storage | Existing Study Orchestrator table holds different domain revision | Final table migration and collision policy | Missing historical snapshot and identity collisions | Existing SQLite additive table / separate DB | Approved direction existing store; exact schema approval required |
+| G05 A07 mutation | D0.4 requires repository immutability, conditional SQLite triggers | Direct-writer trust boundary, cursor signing/versioning, scan consistency | Mutable history or cross-scope cursor | Application-only rules / SQLite trigger plus protected cursor | At minimum app-level and SHA; approve triggers if file writable beyond service |
+| G06 A08 retention | No automatic deletion in approval | Legal retention owner/deadline | Unsafe indefinite retention or accidental purge | No-delete with review / auto-delete | No-delete interim with named legal owner approval |
+| G07 A09 discovery | D0 source readers often need object ID, D01–D25 scope fixed | Authorized project-scoped source-ID enumerator; typed event/index contracts | Fabricated completeness / tenant leak | Explicit PARTIAL/UNAVAILABLE / authorized canonical enumerators | Partial until enumerators proven; separate source contract approval |
+| G08 A10 migration | Prior actual user test showed 999→1 and 999→7 | Failure-injection transaction boundary, rollback and compatibility matrix | Downgrade on old binaries | Reject future DB / approved read-only mode | Reject safer pending explicit compatibility policy |
+| G09 SEC20 | Existing grant error messages generic | Future listing DTO/log redaction policy | Secret/raw payload leakage | Allowlisted references / sanitize arbitrary payload | Reference-only allowlist; approval for output/log contract |
+| G10 continuity | Live original test path initially absent, historical 51 failures, root copy present | Source-to-copy checksum/diff and complete original trace | Misstated test coverage | Archive historical scaffold / pretend replacement equal | Archive; current 14-case replacement explicitly incomplete, design approval needed |
+
+STOP each unbound behavioral test instead of fabricating its module path. No Production, schema or live data changes permitted in D1.

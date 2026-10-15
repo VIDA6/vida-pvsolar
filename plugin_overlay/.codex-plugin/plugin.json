@@ -1,0 +1,27 @@
+{
+  "interface": {
+    "displayName": "Vida PVSolar Expert",
+    "shortDescription": "مهندسی جامع نیروگاه خورشیدی",
+    "longDescription": "Vida PVSolar Expert v5.8 لایه Google Geospatial & Precision Roof Intelligence را اضافه می‌کند: Google Solar API integration-ready برای Building Insights و Data Layers، coverage/imagery-quality probing، DSM/RGB/Mask/annual-monthly flux/hourly shade ingestion، بازسازی roof plane و pitch/azimuth، georeferenced true-scale layout، spatial accuracy/confidence، KML/KMZ engineering export برای Google Earth، و Google Earth Engine interoperability برای تحلیل‌های GIS گسترده‌تر. اتصال زنده فقط پس از probe موفق و credential/server-side authorization واقعی اعلام می‌شود؛ هیچ API key در فایل پلاگین یا چت ذخیره نمی‌شود.",
+    "developerName": "Plugin owner",
+    "category": "Productivity",
+    "capabilities": [
+      "Interactive"
+    ],
+    "defaultPrompt": [
+      "پروژه خورشیدی من را از جانمایی در SketchUp و Skelion تا شبیه‌سازی PVsyst و تحلیل مالی SAM پیش ببر.",
+      "گزارش یا فایل‌های PVsyst، SAM یا HOMER من را بررسی کن و خطاها، فرض‌ها و راه‌های بهبود را نشان بده.",
+      "برای نیروگاه خورشیدی من مدل مالی ۲۰ ساله با NPV، IRR، LCOE، جریان نقدی، تحلیل حساسیت و منابع روز آماده کن."
+    ],
+    "composerIcon": "./assets/vida-pvsolar-logo-v502.png",
+    "logo": "./assets/vida-pvsolar-logo-v502.png"
+  },
+  "name": "solar-engineer-advisor",
+  "version": "5.9.0",
+  "description": "Cloud backend integration, PVsyst native-file intelligence, roof geometry/layout, forecast baseline, telemetry normalization and provider adapters.",
+  "author": {
+    "name": "Plugin owner"
+  },
+  "keywords": [],
+  "skills": "./skills"
+}

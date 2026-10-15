@@ -1,18 +1,45 @@
-# Build and Release Folders
-bin-debug/
-bin-release/
-[Oo]bj/
-[Bb]in/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+.env
+*.log
+.DS_Store
+.idea/
+.vscode/
+data/
+models/
 
-# Other files and folders
-.settings/
+# Local research/source caches; retained on disk but not part of runtime source
+/downloads/
+/references/
+/vida/
+/vida-pvsolar/
+/artifacts/source-review-*/
 
-# Executables
-*.swf
-*.air
-*.ipa
-*.apk
+# Local pytest/regression work directories and generated audit scratch data
+/.pytest_tmp_*/
+/artifacts/*/
+/artifacts/*.sqlite3
+/artifacts/*.py
 
-# Project files, i.e. `.project`, `.actionScriptProperties` and `.flexProperties`
-# should NOT be excluded as they contain compiler settings and other important
-# information for Eclipse / Flash Builder.
+# Raw source-review inventories stay local; curated Markdown reports are committed
+/docs/source_review/*.json
+/docs/source_review/*.csv
+
+# Non-canonical local worktree/plugin extraction residues; keep out of release commits
+/vida-pvsolar-pars-bridge/
+/vida-pvsolar-plugin-1.0.4-websites/
+.venv-pandapipes/
+
+# Local environments, backups and synchronization scratch
+.venv*/
+.venv_*/
+.pytest*/
+.hypothesis/
+.vida-git-preflight/
+*.bak
+*.bak_*
+*.backup*
+/dist/
+/vida_sync_*.ps1

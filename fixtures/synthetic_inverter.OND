@@ -1,0 +1,21 @@
+PVObject_=pvGInverter
+  Version=7.4
+  PVObject_Commercial=pvCommercial
+    Manufacturer=Vida Test Manufacturer
+    Model=VIDA-125K
+  End of PVObject pvCommercial
+  Converter=TConverter
+    PNomConv=125.0
+    PMaxOUT=137.5
+    VMppMin=200
+    VMPPMax=1000
+    VAbsMax=1100
+    PNomDC=150.0
+    PMaxDC=187.5
+    IMaxDC=240
+    INomAC=180
+    IMaxAC=200
+  End of TConverter
+  NbInputs=12
+  NbMPPT=6
+End of PVObject pvGInverter
