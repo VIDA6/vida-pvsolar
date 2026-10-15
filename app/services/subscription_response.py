@@ -3,6 +3,12 @@ from __future__ import annotations
 import os
 
 PURCHASE_URL = "https://vida-energy-expert.whop.site"
+PLUGIN_URL = "https://chatgpt.com/plugins/plugins_6ad0f00e7fc48191ba222da6bd93613f"
+CHECKOUT_URLS = {
+    "monthly": "https://whop.com/checkout/ch_zbzHWweDLuWKSCS/",
+    "annual": "https://whop.com/checkout/ch_1GJf6ZB18YrZ7tq/",
+    "one_time": "https://whop.com/checkout/ch_uIn5FW1NEyLHdlf/",
+}
 
 
 def subscription_required() -> dict:
@@ -11,10 +17,16 @@ def subscription_required() -> dict:
         "message": (
             "برای استفاده از امکانات پیشرفتهٔ ویدا، اشتراک فعال لازم است. "
             "برای خرید یا تمدید اشتراک به " + PURCHASE_URL + " مراجعه کنید. "
-            "پس از خرید، حساب Whop خود را به حساب ویدا متصل کنید و درخواست را دوباره بفرستید."
+            "\n[خرید ماهانه](" + CHECKOUT_URLS["monthly"] + ") | "
+            "[خرید سالانه](" + CHECKOUT_URLS["annual"] + ") | "
+            "[خرید یک‌باره](" + CHECKOUT_URLS["one_time"] + ")\n"
+            "پس از خرید به [صفحهٔ پلاگین](" + PLUGIN_URL + ") برگردید. "
+            "حساب Whop خود را به حساب ویدا متصل کنید و درخواست را دوباره بفرستید."
         ),
         "purchase_url": PURCHASE_URL,
         "renewal_url": PURCHASE_URL,
+        "checkout_urls": dict(CHECKOUT_URLS),
+        "post_purchase_url": PLUGIN_URL,
         "account_link_start_path": "/v1/auth/whop/start",
         "billing_model": "subscription",
         "retry_after_purchase": True,
