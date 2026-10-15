@@ -189,11 +189,21 @@ def subscription_runtime_status(*, probe_database: bool = False) -> dict:
 
 def _provider_readiness() -> dict:
     from .whop_live_access import configured_product_company
+    from urllib.error import HTTPError
     try:
         configured_product_company()
         return {"probed": True, "product_api_ready": True}
-    except (OSError, ValueError, RuntimeError):
-        return {"probed": True, "product_api_ready": False}
+    except HTTPError as exc:
+        return {"probed": True, "product_api_ready": False,
+                "error_code": "WHOP_HTTP_ERROR", "http_status": exc.code}
+    except ValueError as exc:
+        allowed = {"WHOP_PRODUCT_NOT_CONFIGURED", "WHOP_PRODUCT_UNAVAILABLE",
+                   "WHOP_PRODUCT_MISMATCH", "WHOP_COMPANY_MISSING", "WHOP_COMPANY_MISMATCH"}
+        return {"probed": True, "product_api_ready": False,
+                "error_code": str(exc) if str(exc) in allowed else "WHOP_RESPONSE_INVALID"}
+    except (OSError, RuntimeError):
+        return {"probed": True, "product_api_ready": False,
+                "error_code": "WHOP_CONNECTION_UNAVAILABLE"}
 
 
 def billing_storage_diagnostic() -> dict:
