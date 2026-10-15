@@ -28,6 +28,8 @@ def premium_config() -> PremiumGateConfig:
         owner_subject=os.getenv("VIDA_OWNER_OIDC_SUBJECT", ""),
         plan_id=os.getenv("VIDA_WHOP_PLAN_ID", ""),
         enabled=True,
+        product_id=os.getenv("VIDA_WHOP_PRODUCT_ID", ""),
+        api_key=os.getenv("VIDA_WHOP_API_KEY", "") or os.getenv("WHOP_API_KEY", ""),
     )
 
 def is_premium_mcp(tool_name: str) -> bool:

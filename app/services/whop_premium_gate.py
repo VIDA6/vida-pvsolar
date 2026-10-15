@@ -22,6 +22,8 @@ class PremiumGateConfig:
     owner_subject: str
     plan_id: str
     enabled: bool = False
+    product_id: str = ""
+    api_key: str = ""
 
 
 def require_premium(issuer: str, subject: str, authenticated: bool,
@@ -32,11 +34,16 @@ def require_premium(issuer: str, subject: str, authenticated: bool,
     if (config.owner_issuer and config.owner_subject and
         issuer == config.owner_issuer and subject == config.owner_subject):
         return
-    if not config.plan_id:
+    if not config.plan_id and not config.product_id:
         raise PremiumRequired("WHOP_PLAN_NOT_CONFIGURED")
     identity = AuthenticatedVidaUser(issuer, subject, verified=True)
     try:
         whop_user = get_linked_whop_user(config.db_path, identity)
+        if config.product_id:
+            from .whop_live_access import check_product_access
+            if whop_user and check_product_access(whop_user, config.product_id, config.api_key):
+                return
+            raise PremiumRequired("ACTIVE_WHOP_SUBSCRIPTION_REQUIRED")
         if whop_user and membership_access(config.db_path, whop_user_id=whop_user,
                                           expected_plan_id=config.plan_id,
                                           at=now or datetime.now(timezone.utc)):
