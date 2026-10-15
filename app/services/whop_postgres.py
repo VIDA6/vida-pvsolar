@@ -139,3 +139,27 @@ def process_postgres_delivery(*, event: dict, event_id: str, raw_body: bytes,
                 ("reconciled_" + outcome, event_id),
             )
     return outcome
+
+
+def tls_diagnostic() -> dict:
+    """Read-only live DB probe. Return no host, credentials or exception text."""
+    if not os.environ.get("DATABASE_URL", "").strip():
+        return {"configured": False, "connected": False, "tls": False, "query_ok": False}
+    try:
+        with _connect() as conn:
+            with conn.cursor() as cur:
+                cur.execute("SELECT 1")
+                query_ok = cur.fetchone() == (1,)
+                cur.execute(
+                    "SELECT ssl, version IS NOT NULL FROM pg_stat_ssl WHERE pid = pg_backend_pid()"
+                )
+                ssl_row = cur.fetchone()
+                tls = bool(ssl_row and ssl_row[0])
+                return {
+                    "configured": True, "connected": True,
+                    "tls": tls, "query_ok": query_ok,
+                    "ok": bool(tls and query_ok),
+                }
+    except (psycopg.Error, OSError, ValueError, WhopPostgresError):
+        return {"configured": True, "connected": False, "tls": False,
+                "query_ok": False, "ok": False}
