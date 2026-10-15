@@ -125,6 +125,16 @@ def health():
     }
 
 
+@app.get("/v1/diagnostics/database")
+def database_diagnostic():
+    # Public read-only status with no credentials, host, SQL errors or identities.
+    # No cache: each request checks the actual Render-to-Supabase connection.
+    from .services.whop_postgres import tls_diagnostic
+    result = tls_diagnostic()
+    return JSONResponse(result, status_code=200 if result.get("ok") else 503,
+                        headers={"Cache-Control": "no-store"})
+
+
 @app.get("/ready")
 def readiness():
     persistence = persistence_status_payload()
