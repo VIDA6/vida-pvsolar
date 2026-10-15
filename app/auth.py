@@ -266,6 +266,8 @@ def resources_from_claims(claims: dict, resources_claim: str) -> frozenset[str]:
 
 def required_rest_scope(method: str, path: str) -> str:
     method = method.upper()
+    if method == "POST" and path == "/v1/auth/whop/start":
+        return SCOPE_READ
     if method in {"GET", "HEAD", "OPTIONS"}:
         return SCOPE_READ
     if method == "DELETE":
@@ -522,8 +524,10 @@ class MCPToolScopeMiddleware:
                 raise MCPError(code=-32003, message="Premium authentication required")
             try:
                 enforce_premium_for_principal(principal_from_access_token(token))
-            except PremiumRequired:
-                raise MCPError(code=-32003, message="Active subscription required") from None
+            except PremiumRequired as exc:
+                from mcp.types import CallToolResult
+                from .services.subscription_response import subscription_tool_result
+                return CallToolResult(**subscription_tool_result(principal_from_access_token(token), str(exc)))
         if token is None:
             return await call_next(ctx)
 
@@ -718,12 +722,13 @@ class MCPHTTPAuthorizationMiddleware:
         if premium_enforced(self.settings.environment) and is_premium_mcp(tool_name):
             try:
                 enforce_premium_for_principal(principal)
-            except PremiumRequired:
-                await self._forbidden(
-                    send,
-                    required_scope=policy.required_scope,
-                    description="Active subscription required",
-                )
+            except PremiumRequired as exc:
+                from .services.subscription_response import subscription_tool_result
+                # A billing denial is a tool result, never an OAuth scope challenge.
+                await self._response(send, 200, {
+                    "jsonrpc": "2.0", "id": payload.get("id"),
+                    "result": subscription_tool_result(principal, str(exc)),
+                }, [(b"cache-control", b"no-store")])
                 return
 
         await self.app(scope, replay_receive, send)
@@ -761,3 +766,4 @@ class MCPHTTPAuthorizationMiddleware:
             }
         )
         await send({"type": "http.response.body", "body": body})
+

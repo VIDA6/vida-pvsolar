@@ -107,7 +107,7 @@ async def _mcp_request(app, tool="design_pv_system"):
 def test_mcp_http_premium_denied_before_dispatch():
     with patch("app.services.whop_access_policy.enforce_premium_for_principal", side_effect=PremiumRequired("NO")):
         status, calls = asyncio.run(_mcp_request(None))
-    assert status == 403 and calls == []
+    assert status == 200 and calls == []
 
 
 def test_mcp_http_premium_allowed_after_gate():
@@ -121,4 +121,5 @@ def test_mcp_http_free_tool():
     with patch("app.services.whop_access_policy.enforce_premium_for_principal", side_effect=AssertionError("must not call")):
         status, calls = asyncio.run(_mcp_request(None, tool="get_capabilities"))
     assert status == 200 and calls == ["executed"]
+
 

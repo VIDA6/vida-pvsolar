@@ -115,14 +115,23 @@ app.add_middleware(
 
 @app.get("/health")
 def health():
+    from .services.whop_postgres import subscription_runtime_status
     return {
         "ok": True,
+        "subscription": subscription_runtime_status(),
         "service": "vida-pvsolar-cloud-backend",
         "version": __version__,
         "build": current_build_info().as_dict(),
         "persistence": persistence_status_payload(),
         "security": security_status(),
     }
+
+
+@app.get("/diagnostics/subscription")
+def subscription_diagnostic():
+    from .services.whop_postgres import subscription_runtime_status
+    return JSONResponse(subscription_runtime_status(probe_database=True),
+                        headers={"Cache-Control": "no-store"})
 
 
 @app.get("/v1/diagnostics/database")
@@ -605,3 +614,4 @@ app.include_router(engineering_router)
 # Keep this mount last. Mount("/") matches every path, so all REST/OpenAPI
 # routes above must be registered before it. The mounted MCP app exposes /mcp.
 app.mount("/", mcp_http_app)
+

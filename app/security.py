@@ -184,7 +184,7 @@ async def bearer_guard(request: Request, call_next):
         request.method == "POST"
         and request.url.path in _SIGNED_WEBHOOK_POST_PATHS
     )
-    if signed_webhook or (request.method == "GET" and request.url.path == "/v1/auth/whop/callback") or not request.url.path.startswith("/v1/"):
+    if signed_webhook or (request.method == "GET" and request.url.path == "/v1/auth/whop/callback") or (request.method in {"GET", "POST"} and request.url.path == "/v1/auth/whop/open") or not request.url.path.startswith("/v1/"):
         return await call_next(request)
 
     # CORS preflight is policy metadata, not an authenticated application call.
@@ -219,8 +219,10 @@ async def bearer_guard(request: Request, call_next):
     if premium_enforced(settings.environment) and is_premium_rest(request.method, request.url.path):
         try:
             enforce_premium_for_principal(principal)
-        except PremiumRequired:
-            return _auth_error(403, "insufficient_authorization", "Active subscription required")
+        except PremiumRequired as exc:
+            from .services.subscription_response import subscription_tool_result
+            return JSONResponse(status_code=403, content=subscription_tool_result(principal, str(exc))["structuredContent"],
+                                headers={"Cache-Control": "no-store"})
 
     # Development mode with no configured token deliberately preserves local tests.
     if principal is None:
@@ -262,3 +264,4 @@ async def bearer_guard(request: Request, call_next):
         resource=resource,
     )
     return await call_next(request)
+

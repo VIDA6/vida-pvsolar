@@ -6,6 +6,7 @@ These are trusted-internal boundary objects, not HTTP request schemas.
 """
 from __future__ import annotations
 from dataclasses import dataclass
+import os
 import sqlite3
 from pathlib import Path
 
@@ -28,6 +29,8 @@ class VerifiedWhopUser:
 
 
 def initialize(path: str | Path) -> None:
+    if os.getenv("DATABASE_URL", "").strip():
+        return  # Production schema is installed by a migration, never by HTTP.
     with sqlite3.connect(path) as db:
         db.executescript("""
             CREATE TABLE IF NOT EXISTS whop_identity_link_dev (
@@ -44,6 +47,9 @@ def link_verified_accounts(path: str | Path, vida: AuthenticatedVidaUser,
     if not (vida.verified and vida.issuer and vida.subject and
             whop.verified and whop.user_id.startswith("user_")):
         raise IdentityLinkRejected("IDENTITIES_NOT_VERIFIED")
+    if os.getenv("DATABASE_URL", "").strip():
+        from .whop_postgres import link_accounts
+        return link_accounts(vida, whop)
     with sqlite3.connect(path, timeout=10, isolation_level=None) as db:
         db.execute("BEGIN IMMEDIATE")
         try:
@@ -72,9 +78,13 @@ def link_verified_accounts(path: str | Path, vida: AuthenticatedVidaUser,
 def get_linked_whop_user(path: str | Path, vida: AuthenticatedVidaUser) -> str | None:
     if not vida.verified or not vida.issuer or not vida.subject:
         return None
+    if os.getenv("DATABASE_URL", "").strip():
+        from .whop_postgres import linked_user
+        return linked_user(vida.issuer, vida.subject)
     with sqlite3.connect(path) as db:
         row=db.execute(
             "SELECT whop_user_id FROM whop_identity_link_dev WHERE issuer=? AND subject=?",
             (vida.issuer,vida.subject)
         ).fetchone()
     return row[0] if row else None
+

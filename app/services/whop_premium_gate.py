@@ -7,6 +7,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
+import os
+import psycopg
 from .whop_identity_link_dev import AuthenticatedVidaUser, get_linked_whop_user
 from .whop_membership_dev import membership_access
 
@@ -24,6 +26,7 @@ class PremiumGateConfig:
     enabled: bool = False
     product_id: str = ""
     api_key: str = ""
+    company_id: str = ""
 
 
 def require_premium(issuer: str, subject: str, authenticated: bool,
@@ -44,10 +47,18 @@ def require_premium(issuer: str, subject: str, authenticated: bool,
             if whop_user and check_product_access(whop_user, config.product_id, config.api_key):
                 return
             raise PremiumRequired("ACTIVE_WHOP_SUBSCRIPTION_REQUIRED")
+        if os.getenv("DATABASE_URL", "").strip():
+            from .whop_postgres import membership_access as postgres_access
+            if whop_user and postgres_access(user_id=whop_user, plan_id=config.plan_id,
+                    company_id=config.company_id, at=now or datetime.now(timezone.utc),
+                    api_key=config.api_key):
+                return
+            raise PremiumRequired("ACTIVE_WHOP_SUBSCRIPTION_REQUIRED")
         if whop_user and membership_access(config.db_path, whop_user_id=whop_user,
                                           expected_plan_id=config.plan_id,
                                           at=now or datetime.now(timezone.utc)):
             return
-    except (OSError, ValueError, RuntimeError, __import__("sqlite3").DatabaseError):
-        pass
+    except (OSError, ValueError, RuntimeError, psycopg.Error, __import__("sqlite3").DatabaseError):
+        raise PremiumRequired("SUBSCRIPTION_CHECK_UNAVAILABLE") from None
     raise PremiumRequired("ACTIVE_WHOP_SUBSCRIPTION_REQUIRED")
+

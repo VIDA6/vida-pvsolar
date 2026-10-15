@@ -12,7 +12,7 @@ FREE_MCP_TOOLS = frozenset({
     "catalog_search_loads", "catalog_load_taxonomy", "market_store_status",
 })
 FREE_REST_GET_PATHS = frozenset({
-    "/v1/plugin/context", "/v1/equipment/status", "/v1/loads/status",
+    "/v1/auth/whop/status", "/v1/plugin/context", "/v1/equipment/status", "/v1/loads/status",
     "/v1/earth-engine/status", "/v1/google-solar/status",
 })
 FREE_REST_GET_PREFIXES = ("/v1/equipment/search",)
@@ -28,6 +28,7 @@ def premium_config() -> PremiumGateConfig:
         owner_subject=os.getenv("VIDA_OWNER_OIDC_SUBJECT", ""),
         plan_id=os.getenv("VIDA_WHOP_PLAN_ID", ""),
         enabled=True,
+        company_id=os.getenv("VIDA_WHOP_COMPANY_ID", ""),
         product_id=os.getenv("VIDA_WHOP_PRODUCT_ID", ""),
         api_key=os.getenv("VIDA_WHOP_API_KEY", "") or os.getenv("WHOP_API_KEY", ""),
     )
@@ -51,3 +52,4 @@ def enforce_premium_for_principal(principal) -> None:
         bool(principal and principal.auth_type == "oidc"),
         premium_config(),
     )
+

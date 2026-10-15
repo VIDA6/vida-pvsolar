@@ -5,6 +5,7 @@ be persistent and shared by all app instances.
 """
 from __future__ import annotations
 
+import os
 import hashlib
 import secrets
 import sqlite3
@@ -52,6 +53,9 @@ def _initialize(db: sqlite3.Connection) -> None:
 
 
 def issue_flow(path: str | Path, *, issuer: str, subject: str, ttl: int = 300) -> PendingOAuthFlow:
+    if os.getenv("DATABASE_URL", "").strip():
+        from .whop_postgres import issue_oauth_flow
+        return issue_oauth_flow(issuer=issuer, subject=subject, ttl=ttl)
     if not issuer or not subject or not 0 < ttl <= 600:
         raise OAuthFlowRejected("INVALID_PRINCIPAL")
     flow = PendingOAuthFlow(
@@ -71,6 +75,9 @@ def issue_flow(path: str | Path, *, issuer: str, subject: str, ttl: int = 300) -
 
 
 def consume_flow(path: str | Path, *, state: str, browser_binding: str) -> ConsumedOAuthFlow:
+    if os.getenv("DATABASE_URL", "").strip():
+        from .whop_postgres import consume_oauth_flow
+        return consume_oauth_flow(state=state, browser_binding=browser_binding)
     if not state or not browser_binding or len(state) > 512 or len(browser_binding) > 512:
         raise OAuthFlowRejected("INVALID_FLOW")
     with sqlite3.connect(path, timeout=10, isolation_level=None) as db:
@@ -91,3 +98,4 @@ def consume_flow(path: str | Path, *, state: str, browser_binding: str) -> Consu
     if row is None or not secrets.compare_digest(row[0], _digest(browser_binding)) or row[5] <= int(time.time()):
         raise OAuthFlowRejected("FLOW_REJECTED")
     return ConsumedOAuthFlow(issuer=row[1], subject=row[2], code_verifier=row[3], nonce=row[4])
+

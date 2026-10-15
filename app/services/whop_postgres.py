@@ -47,6 +47,145 @@ def database_health() -> bool:
             return cur.fetchone() == (1,)
 
 
+def linked_user(issuer: str, subject: str) -> str | None:
+    with _connect() as conn, conn.cursor() as cur:
+        cur.execute(
+            "SELECT whop_user_id FROM vida_billing.whop_identity_links WHERE issuer=%s AND subject=%s",
+            (issuer, subject),
+        )
+        row = cur.fetchone()
+    return row[0] if row else None
+
+
+def issue_handoff(issuer: str, subject: str) -> str:
+    import secrets
+    from .whop_oauth_flow import _digest
+    if not issuer or not subject:
+        raise WhopPostgresError("INVALID_PRINCIPAL")
+    ticket = secrets.token_urlsafe(32)
+    with _connect() as conn, conn.cursor() as cur:
+        cur.execute("DELETE FROM vida_billing.whop_oauth_handoffs WHERE expires_at<=now()")
+        cur.execute(
+            """INSERT INTO vida_billing.whop_oauth_handoffs VALUES
+               (%s,%s,%s,now()+interval '5 minutes')""",
+            (_digest(ticket), issuer, subject),
+        )
+    return ticket
+
+
+def consume_handoff(ticket: str) -> tuple[str, str]:
+    from .whop_oauth_flow import OAuthFlowRejected, _digest
+    if not ticket or len(ticket) > 512:
+        raise OAuthFlowRejected("INVALID_HANDOFF")
+    with _connect() as conn, conn.cursor() as cur:
+        cur.execute(
+            """DELETE FROM vida_billing.whop_oauth_handoffs WHERE ticket_digest=%s
+               RETURNING issuer,subject,expires_at""", (_digest(ticket),),
+        )
+        row = cur.fetchone()
+    if not row or row[2] <= datetime.now(timezone.utc):
+        raise OAuthFlowRejected("HANDOFF_REJECTED")
+    return row[0], row[1]
+
+
+def link_accounts(vida, whop) -> None:
+    from .whop_identity_link_dev import IdentityLinkRejected
+    if not (vida.verified and vida.issuer and vida.subject and
+            whop.verified and whop.user_id.startswith("user_")):
+        raise IdentityLinkRejected("IDENTITIES_NOT_VERIFIED")
+    with _connect() as conn, conn.cursor() as cur:
+        cur.execute(
+            """INSERT INTO vida_billing.whop_identity_links (issuer,subject,whop_user_id)
+               VALUES (%s,%s,%s) ON CONFLICT DO NOTHING""",
+            (vida.issuer, vida.subject, whop.user_id),
+        )
+        cur.execute(
+            "SELECT whop_user_id FROM vida_billing.whop_identity_links WHERE issuer=%s AND subject=%s",
+            (vida.issuer, vida.subject),
+        )
+        if cur.fetchone() != (whop.user_id,):
+            raise IdentityLinkRejected("ACCOUNT_ALREADY_LINKED")
+
+
+def issue_oauth_flow(*, issuer: str, subject: str, ttl: int = 300):
+    import secrets
+    from .whop_oauth_client import generate_pkce_verifier
+    from .whop_oauth_flow import PendingOAuthFlow, OAuthFlowRejected, _digest
+    if not issuer or not subject or not 0 < ttl <= 600:
+        raise OAuthFlowRejected("INVALID_PRINCIPAL")
+    flow = PendingOAuthFlow(secrets.token_urlsafe(32), secrets.token_urlsafe(32),
+                            generate_pkce_verifier(), secrets.token_urlsafe(32))
+    with _connect() as conn, conn.cursor() as cur:
+        cur.execute("DELETE FROM vida_billing.whop_oauth_flows WHERE expires_at <= now()")
+        cur.execute(
+            """INSERT INTO vida_billing.whop_oauth_flows
+               (state_digest,browser_digest,issuer,subject,code_verifier,nonce,expires_at)
+               VALUES (%s,%s,%s,%s,%s,%s,now() + %s * interval '1 second')""",
+            (_digest(flow.state), _digest(flow.browser_binding), issuer, subject,
+             flow.code_verifier, flow.nonce, ttl),
+        )
+    return flow
+
+
+def consume_oauth_flow(*, state: str, browser_binding: str):
+    import secrets
+    from .whop_oauth_flow import ConsumedOAuthFlow, OAuthFlowRejected, _digest
+    if not state or not browser_binding or len(state) > 512 or len(browser_binding) > 512:
+        raise OAuthFlowRejected("INVALID_FLOW")
+    # Atomic DELETE RETURNING consumes the state across processes, including on
+    # bad browser binding. Validate only after the deletion has committed.
+    with _connect() as conn, conn.cursor() as cur:
+        cur.execute(
+            """DELETE FROM vida_billing.whop_oauth_flows WHERE state_digest=%s
+               RETURNING browser_digest,issuer,subject,code_verifier,nonce,expires_at""",
+            (_digest(state),),
+        )
+        row = cur.fetchone()
+    if (row is None or not secrets.compare_digest(row[0], _digest(browser_binding))
+            or row[5] <= datetime.now(timezone.utc)):
+        raise OAuthFlowRejected("FLOW_REJECTED")
+    return ConsumedOAuthFlow(row[1], row[2], row[3], row[4])
+
+
+def membership_access(*, user_id: str, plan_id: str, company_id: str,
+                      at: datetime, api_key: str = "") -> bool:
+    if not user_id or not plan_id or not company_id or not api_key:
+        return False
+    # Re-check Whop for every authorization. Persisted events discover membership
+    # IDs; stale or missed cancellation webhooks cannot authorize a paid action.
+    with _connect() as conn, conn.cursor() as cur:
+        cur.execute(
+            """SELECT membership_id FROM vida_billing.whop_memberships
+               WHERE whop_user_id=%s AND plan_id=%s AND company_id=%s
+               ORDER BY checked_at DESC LIMIT 10""", (user_id, plan_id, company_id),
+        )
+        membership_ids = [row[0] for row in cur.fetchall()]
+    for membership_id in membership_ids:
+        membership = fetch_membership(membership_id, api_key)
+        uid, status, expiry, cancel, eligible = _validated_snapshot(
+            membership_id, membership, plan_id, company_id)
+        if uid == user_id and eligible and expiry > at:
+            return True
+    return False
+
+
+def subscription_runtime_status(*, probe_database: bool = False) -> dict:
+    """Safe readiness information only; no credentials or account identifiers."""
+    return {
+        "billing_model": "subscription",
+        "database": tls_diagnostic() if probe_database else {"configured": bool(os.getenv("DATABASE_URL"))},
+        "api_key_configured": bool(os.getenv("VIDA_WHOP_API_KEY") or os.getenv("WHOP_API_KEY")),
+        "product_configured": bool(os.getenv("VIDA_WHOP_PRODUCT_ID")),
+        "plan_configured": bool(os.getenv("VIDA_WHOP_PLAN_ID")),
+        "company_configured": bool(os.getenv("VIDA_WHOP_COMPANY_ID")),
+        "oauth_client_configured": os.getenv("VIDA_WHOP_OAUTH_CLIENT_ID", "").startswith("app_"),
+        "oauth_redirect_configured": os.getenv("VIDA_WHOP_OAUTH_REDIRECT_URI", "") ==
+            "https://vida-pvsolar.onrender.com/v1/auth/whop/callback",
+        "webhook_configured": bool(os.getenv("VIDA_WHOP_WEBHOOK_SECRET")),
+        "reconciliation_enabled": os.getenv("VIDA_WHOP_RECONCILE_ENABLED", "").lower() == "true",
+    }
+
+
 def _record(cur, *, event_id: str, event: dict, raw_body: bytes) -> str:
     if not event_id or len(event_id) > 256 or len(raw_body) > 1024 * 1024:
         raise WhopPostgresError("INVALID_EVENT_METADATA")
@@ -163,3 +302,4 @@ def tls_diagnostic() -> dict:
     except (psycopg.Error, OSError, ValueError, WhopPostgresError):
         return {"configured": True, "connected": False, "tls": False,
                 "query_ok": False, "ok": False}
+
