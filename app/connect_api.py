@@ -7,6 +7,8 @@ ChatGPT callback; this router only suspends/resumes its post-login Action.
 from __future__ import annotations
 
 import html
+import base64
+import hashlib
 import os
 import secrets
 import sqlite3
@@ -119,6 +121,26 @@ def _config():
     return secret, issuer, parsed.hostname, client, state_db, links_db
 
 
+# Keep the stylesheet static and authorize only its exact hash in the CSP.
+CONNECT_CSS = """
+:root{color-scheme:dark;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 15% 8%,#164b3b 0,transparent 40%),radial-gradient(ellipse at 85% 95%,#153a42 0,transparent 38%),#071412;color:#eaf7f1;display:grid;place-items:center;padding:30px 16px}
+main{width:min(100%,530px);border:1px solid #2d5147;background:linear-gradient(155deg,#112b27,#0b201e);border-radius:24px;padding:36px;box-shadow:0 24px 80px #0008}
+.brand{display:flex;align-items:center;gap:13px;margin-bottom:32px}.mark{width:48px;height:48px;display:grid;place-items:center;border-radius:14px;background:linear-gradient(145deg,#39d998,#138c68);color:#05291d;font-weight:900;font-size:19px;letter-spacing:-1px}.brand-name{font-size:16px;font-weight:800;letter-spacing:.045em}.brand-sub{font-size:12px;color:#9abcb0;margin-top:3px}
+.eyebrow{color:#72e5b3;font-size:11px;font-weight:800;letter-spacing:.17em;text-transform:uppercase;margin:0 0 12px}
+h1{font-size:clamp(24px,5vw,32px);line-height:1.2;letter-spacing:-.035em;margin:0 0 15px;font-weight:800}
+p{color:#b8d0c8;font-size:14px;line-height:1.75;margin:0 0 22px}
+form{margin:22px 0 0}button{width:100%;border:0;border-radius:12px;padding:16px 20px;background:linear-gradient(105deg,#53e6aa,#2cc78c);color:#073025;font-weight:800;font-size:15px;cursor:pointer;transition:filter .15s,transform .15s}button:hover{filter:brightness(1.08);transform:translateY(-1px)}button:focus-visible,a:focus-visible{outline:3px solid #b4f9dc;outline-offset:3px}
+a{color:#76edba;text-underline-offset:4px}a:hover{color:#c2ffe2}
+form+p{border-top:1px solid #2b4a41;padding-top:23px;margin-top:27px}
+.footer{font-size:12px;color:#83a99b;border-top:1px solid #29483f;padding-top:20px;margin-top:30px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+@media(max-width:480px){body{padding:16px}main{padding:25px 21px;border-radius:18px}.brand{margin-bottom:26px}}
+@media(prefers-reduced-motion:reduce){button{transition:none}}
+"""
+CONNECT_CSS_HASH = base64.b64encode(hashlib.sha256(CONNECT_CSS.encode("utf-8")).digest()).decode("ascii")
+
+
 def _page(
     body: str,
     *,
@@ -128,17 +150,26 @@ def _page(
     return HTMLResponse(
         '<!doctype html>'
         '<html lang="en" dir="ltr">'
-        '<meta charset="utf-8">'
+        '<head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width,initial-scale=1">'
-        '<title>Connect VIDA</title>'
+        '<meta name="theme-color" content="#071412">'
+        '<title>Connect | VIDA EnergySystems Expert</title>'
+        '<style>' + CONNECT_CSS + '</style></head>'
         '<body><main>'
+        '<header class="brand"><span class="mark" aria-hidden="true">V</span>'
+        '<div><div class="brand-name">VIDA ENERGY</div>'
+        '<div class="brand-sub">EnergySystems Expert</div></div></header>'
+        '<p class="eyebrow">Secure account connection</p>'
         + body
+        + '<footer class="footer"><span>Protected account linking</span>'
+        '<span>VIDA EnergySystems Expert</span></footer>'
         + '</main></body></html>',
         status_code=status,
         headers={
             **HEADERS,
             "Content-Security-Policy": (
                 "default-src 'none'; "
+                "style-src 'sha256-" + CONNECT_CSS_HASH + "'; "
                 "base-uri 'none'; "
                 "frame-ancestors 'none'; "
                 "form-action " + action_origin
