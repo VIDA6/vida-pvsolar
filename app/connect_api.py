@@ -51,9 +51,9 @@ COOKIE = "__Host-vida_connect"
 WHOP_COOKIE = "__Host-vida_connect_whop"
 
 CONNECT_CHECKOUTS = {
-    "ماهانه": "https://whop.com/checkout/ch_ZbwXeDqsLJ5FuqS/",
-    "سالانه": "https://whop.com/checkout/ch_vh8ijC9lK5VpMoK/",
-    "یک‌باره": "https://whop.com/checkout/ch_QHTZzhbssCzX0lH/",
+    "Monthly": "https://whop.com/checkout/ch_ZbwXeDqsLJ5FuqS/",
+    "Annual": "https://whop.com/checkout/ch_vh8ijC9lK5VpMoK/",
+    "One-time": "https://whop.com/checkout/ch_QHTZzhbssCzX0lH/",
 }
 
 HEADERS = {
@@ -127,10 +127,10 @@ def _page(
 ):
     return HTMLResponse(
         '<!doctype html>'
-        '<html lang="fa" dir="rtl">'
+        '<html lang="en" dir="ltr">'
         '<meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width,initial-scale=1">'
-        '<title>اتصال ویدا</title>'
+        '<title>Connect VIDA</title>'
         '<body><main>'
         + body
         + '</main></body></html>',
@@ -246,7 +246,7 @@ async def _confirmed(request: Request):
 
 def _form(session, path, label):
     return (
-        '<form method="post" action="'
+        '<form method="post" target="_top" action="'
         + path
         + '">'
         + '<input type="hidden" name="csrf" value="'
@@ -262,9 +262,9 @@ def _checkout_links():
     return (
         "<p>"
         + " | ".join(
-            '<a rel="noopener noreferrer" href="'
+            '<a target="_top" rel="noopener noreferrer" href="'
             + url
-            + '">خرید '
+            + '">Purchase '
             + label
             + "</a>"
             for label, url in CONNECT_CHECKOUTS.items()
@@ -369,18 +369,18 @@ async def continue_page(request: Request):
     session = _session(request)
 
     return _page(
-        '<h1>ادامهٔ اتصال ویدا</h1>'
-        '<p>اگر از Connect حساب خودتان در ChatGPT آمده‌اید، '
-        'برای تأیید حساب Whop و بررسی دسترسی ادامه دهید. '
-        'فقط حساب Whop خودتان را متصل کنید.</p>'
+        '<h1>Continue connecting VIDA</h1>'
+        '<p>If you started Connect from ChatGPT, '
+        'continue to verify your Whop account and subscription. '
+        'Only connect a Whop account you own.</p>'
         + _form(
             session,
             "/connect/whop/start",
-            "تأیید و اتصال حساب Whop من",
+            "Verify and connect my Whop account",
         )
-        + '<p>اگر هنوز اشتراک ندارید، پلن را انتخاب کنید. '
-        'پس از خرید به همین مسیر برمی‌گردید. '
-        'اگر قبلاً خریده‌اید، نیازی به خرید دوباره نیست.</p>'
+        + '<p>If you do not have a subscription, choose a plan. '
+        'Return here after purchase. '
+        'If you have already purchased, do not pay again.</p>'
         + _checkout_links()
     )
 
@@ -568,25 +568,25 @@ async def _finish(session):
 
         if unavailable:
             return _page(
-                '<h1>بررسی دسترسی موقتاً ممکن نیست</h1>'
-                '<p>نیازی به پرداخت مجدد نیست.</p>'
+                '<h1>Subscription verification is temporarily unavailable</h1>'
+                '<p>You do not need to pay again.</p>'
                 + _form(
                     session,
                     "/connect/finish",
-                    "بررسی دوباره",
+                    "Check again",
                 ),
                 status=503,
             )
 
         return _page(
-            '<h1>اشتراک فعال تأیید نشد</h1>'
-            '<p>خرید را با همان حساب Whop متصل‌شده انجام دهید، '
-            'سپس برای بررسی دوباره ادامه دهید.</p>'
+            '<h1>Active subscription not verified</h1>'
+            '<p>Use the same linked Whop account to purchase, '
+            'then check your subscription again.</p>'
             + _checkout_links()
             + _form(
                 session,
                 "/connect/finish",
-                "پرداخت کردم؛ بررسی دوباره",
+                "I have paid; check again",
             ),
             status=403,
         )
@@ -618,15 +618,15 @@ async def _finish(session):
     )
 
     response = _page(
-        '<h1>دسترسی تأیید شد</h1>'
-        '<form method="post" action="'
+        '<h1>Access verified</h1>'
+        '<form method="post" target="_top" action="'
         + html.escape(target, quote=True)
         + '">'
         + '<input type="hidden" name="session_token" value="'
         + html.escape(token, quote=True)
         + '">'
         + '<button type="submit">'
-        'تکمیل اتصال به ChatGPT'
+        'Complete connection to ChatGPT'
         '</button></form>',
         action_origin="https://" + hostname,
     )
