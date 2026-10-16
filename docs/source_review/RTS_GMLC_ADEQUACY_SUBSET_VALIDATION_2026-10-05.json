@@ -1,0 +1,52 @@
+{
+  "status": "PASS",
+  "source": "RTS-GMLC",
+  "commit": "3ece0d3725c844056132393ee252b3083dd4eab4",
+  "usage": "VALIDATION_ONLY",
+  "license_note": "read in place; not vendored",
+  "units": [
+    "101_CT_1",
+    "101_CT_2",
+    "101_STEAM_3",
+    "101_STEAM_4",
+    "102_CT_1",
+    "102_CT_2",
+    "102_STEAM_3",
+    "102_STEAM_4",
+    "107_CC_1",
+    "113_CT_1",
+    "113_CT_2",
+    "113_CT_3"
+  ],
+  "hours": 24,
+  "installed_mw": 904.0,
+  "peak_load_mw": 1347.086838,
+  "deterministic": {
+    "peak_deficit_mw": 443.08683799999994,
+    "eue_mwh": 5777.7320632
+  },
+  "comparisons": {
+    "lole": [
+      24.0,
+      24.000000000000007
+    ],
+    "eue": [
+      6519.572063199999,
+      6519.572063200001
+    ],
+    "max_lolp": [
+      1.0,
+      1.0000000000000002
+    ],
+    "max_eue": [
+      473.9968379999999,
+      473.996838
+    ]
+  },
+  "diffs": {
+    "lole": 7.105427357601002e-15,
+    "eue": 1.8189894035458565e-12,
+    "max_lolp": 2.220446049250313e-16,
+    "max_eue": 1.1368683772161603e-13
+  }
+}

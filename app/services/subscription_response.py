@@ -3,11 +3,11 @@ from __future__ import annotations
 import os
 
 PURCHASE_URL = "https://vida-energy-expert.whop.site"
-PLUGIN_URL = "https://chatgpt.com/plugins/plugins_6ad0f00e7fc48191ba222da6bd93613f"
+PLUGIN_URL = "https://chatgpt.com/plugins/plugin_asdk_app_6ad1f2da8e108191bd40627fe05b22d2"
 CHECKOUT_URLS = {
-    "monthly": "https://whop.com/checkout/ch_zbzHWweDLuWKSCS/",
-    "annual": "https://whop.com/checkout/ch_1GJf6ZB18YrZ7tq/",
-    "one_time": "https://whop.com/checkout/ch_uIn5FW1NEyLHdlf/",
+    "monthly": "https://whop.com/checkout/ch_QjHAIZEoRCVhp2L/",
+    "annual": "https://whop.com/checkout/ch_VVPLflDJbT4YBat/",
+    "one_time": "https://whop.com/checkout/ch_ZBgo1trZ0BPCWAK/",
 }
 
 

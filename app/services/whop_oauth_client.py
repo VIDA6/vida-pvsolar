@@ -8,6 +8,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import secrets
+import os
 from dataclasses import dataclass
 from urllib.parse import urlencode
 
@@ -38,12 +39,12 @@ def pkce_challenge(verifier: str) -> str:
     return base64.urlsafe_b64encode(hashlib.sha256(verifier.encode("ascii")).digest()).rstrip(b"=").decode("ascii")
 
 
-def authorization_url(*, client_id: str, redirect_uri: str, state: str, nonce: str, code_verifier: str) -> str:
+def authorization_url(*, client_id: str, redirect_uri: str, state: str, nonce: str, code_verifier: str, scopes: str | None = None) -> str:
     if not all((client_id.startswith("app_"), redirect_uri.startswith("https://"), state, nonce)):
         raise WhopOAuthError("Invalid OAuth configuration")
     params = {
         "response_type": "code", "client_id": client_id,
-        "redirect_uri": redirect_uri, "scope": "openid profile",
+        "redirect_uri": redirect_uri, "scope": scopes or os.getenv("VIDA_WHOP_OAUTH_SCOPES", "openid profile"),
         "state": state, "nonce": nonce,
         "code_challenge": pkce_challenge(code_verifier),
         "code_challenge_method": "S256",
@@ -63,15 +64,30 @@ async def exchange_code_and_get_identity(
     if not client_id.startswith("app_") or not redirect_uri.startswith("https://") or not code or len(code) > 4096:
         raise WhopOAuthError("Invalid OAuth exchange inputs")
     pkce_challenge(code_verifier)
+    method = os.getenv("VIDA_WHOP_OAUTH_TOKEN_AUTH_METHOD", "none")
+    secret = os.getenv("VIDA_WHOP_OAUTH_CLIENT_SECRET", "")
+    if method not in {"none", "client_secret_basic", "client_secret_post"}:
+        raise WhopOAuthError("Unsupported Whop token authentication method")
+    if method != "none" and not secret:
+        raise WhopOAuthError("Whop confidential client secret is not configured")
     try:
         async with httpx.AsyncClient(timeout=8.0, follow_redirects=False, transport=transport) as client:
-            response = await client.post(TOKEN_URL, json={
+            token_body = {
                 "grant_type": "authorization_code",
                 "code": code,
                 "redirect_uri": redirect_uri,
                 "client_id": client_id,
                 "code_verifier": code_verifier,
-            })
+            }
+            # Preserve existing public PKCE clients. Confidential clients must
+            # explicitly select the method advertised by their provider.
+            auth = None
+            if method in {"client_secret_basic", "client_secret_post"}:
+                if method == "client_secret_basic":
+                    auth = httpx.BasicAuth(client_id, secret)
+                else:
+                    token_body["client_secret"] = secret
+            response = await client.post(TOKEN_URL, json=token_body, auth=auth)
             if response.status_code != 200:
                 raise WhopOAuthError("Whop token exchange rejected")
             payload = response.json()
@@ -92,3 +108,4 @@ async def exchange_code_and_get_identity(
         if isinstance(exc, WhopOAuthError):
             raise
         raise WhopOAuthError("Whop OAuth verification failed") from None
+
