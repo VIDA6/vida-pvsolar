@@ -91,7 +91,9 @@ def test_invalid_action_tokens_rejected(client, changes):
 
 
 def test_missing_or_tampered_browser_session(client):
-    assert client.get("/connect/continue").status_code == 400
+    # A post-checkout visitor uses public Whop OAuth without an Auth0 Action.
+    # This fixture uses a non-production Whop app, so public config fails closed.
+    assert client.get("/connect/continue").status_code == 503
     client.cookies.set(c.COOKIE, "tampered", domain="vida-pvsolar.onrender.com", path="/")
     assert client.get("/connect/continue").status_code == 400
 

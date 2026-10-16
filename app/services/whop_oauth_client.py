@@ -64,6 +64,12 @@ async def exchange_code_and_get_identity(
     if not client_id.startswith("app_") or not redirect_uri.startswith("https://") or not code or len(code) > 4096:
         raise WhopOAuthError("Invalid OAuth exchange inputs")
     pkce_challenge(code_verifier)
+    method = os.getenv("VIDA_WHOP_OAUTH_TOKEN_AUTH_METHOD", "none")
+    secret = os.getenv("VIDA_WHOP_OAUTH_CLIENT_SECRET", "")
+    if method not in {"none", "client_secret_basic", "client_secret_post"}:
+        raise WhopOAuthError("Unsupported Whop token authentication method")
+    if method != "none" and not secret:
+        raise WhopOAuthError("Whop confidential client secret is not configured")
     try:
         async with httpx.AsyncClient(timeout=8.0, follow_redirects=False, transport=transport) as client:
             token_body = {
@@ -75,18 +81,12 @@ async def exchange_code_and_get_identity(
             }
             # Preserve existing public PKCE clients. Confidential clients must
             # explicitly select the method advertised by their provider.
-            method = os.getenv("VIDA_WHOP_OAUTH_TOKEN_AUTH_METHOD", "none")
-            secret = os.getenv("VIDA_WHOP_OAUTH_CLIENT_SECRET", "")
             auth = None
             if method in {"client_secret_basic", "client_secret_post"}:
-                if not secret:
-                    raise WhopOAuthError("Whop confidential client secret is not configured")
                 if method == "client_secret_basic":
                     auth = httpx.BasicAuth(client_id, secret)
                 else:
                     token_body["client_secret"] = secret
-            elif method != "none":
-                raise WhopOAuthError("Unsupported Whop token authentication method")
             response = await client.post(TOKEN_URL, json=token_body, auth=auth)
             if response.status_code != 200:
                 raise WhopOAuthError("Whop token exchange rejected")

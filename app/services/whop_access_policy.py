@@ -12,7 +12,7 @@ FREE_MCP_TOOLS = frozenset({
     "catalog_search_loads", "catalog_load_taxonomy", "market_store_status",
 })
 FREE_REST_GET_PATHS = frozenset({
-    "/v1/auth/whop/status", "/v1/plugin/context", "/v1/equipment/status", "/v1/loads/status",
+    "/v1/auth/whop/status", "/v1/equipment/status", "/v1/loads/status",
     "/v1/earth-engine/status", "/v1/google-solar/status",
 })
 FREE_REST_GET_PREFIXES = ("/v1/equipment/search",)

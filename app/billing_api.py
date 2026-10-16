@@ -53,8 +53,8 @@ async def stripe_webhook(request: Request):
 async def whop_webhook(request: Request):
     """Verify raw Whop signature; never grant access from an unrecognized payload.
 
-    Event-to-membership mapping is deliberately disabled until the exact Whop
-    event contract and authoritative membership API reconciliation are verified.
+    Full Expert product events update the signed event inbox. Premium calls
+    still require a verified account link and a current Whop access check.
     """
     from .services.whop_webhook_verify import (
         WhopWebhookRejected, verify_whop_webhook,
@@ -76,6 +76,13 @@ async def whop_webhook(request: Request):
         from .services.whop_api_reconciliation import WhopReconciliationError
         import psycopg
         try:
+            from .services.whop_connect_events import expert_event_state, process_expert_delivery
+            expert_state, _ = expert_event_state(event)
+            if expert_state in {"expert_active", "expert_inactive", "ignored_other_product"}:
+                outcome = process_expert_delivery(event=event,
+                    event_id=request.headers.get("webhook-id", ""), raw_body=raw)
+                return {"received": True, "reconciliation": outcome,
+                        "premium_granted": False, "access_authority": "whop_product_api"}
             reconcile = os.environ.get("VIDA_WHOP_RECONCILE_ENABLED", "").lower() == "true"
             company_id = os.environ.get("VIDA_WHOP_COMPANY_ID", "")
             if reconcile and not company_id:

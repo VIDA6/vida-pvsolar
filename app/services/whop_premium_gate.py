@@ -45,6 +45,11 @@ def require_premium(issuer: str, subject: str, authenticated: bool,
     try:
         whop_user = get_linked_whop_user(config.db_path, identity)
         if config.product_id:
+            if (whop_user and config.product_id == "prod_XmqLVW2UqjUuL"
+                    and os.getenv("DATABASE_URL", "").strip()):
+                from .whop_connect_events import expert_revoked
+                if expert_revoked(whop_user):
+                    raise PremiumRequired("ACTIVE_WHOP_SUBSCRIPTION_REQUIRED")
             from .whop_live_access import check_product_access
             if whop_user and check_product_access(whop_user, config.product_id, config.api_key):
                 return

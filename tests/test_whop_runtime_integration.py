@@ -32,6 +32,9 @@ def _rest_client(monkeypatch, principal):
     def paid():
         return {"executed": True}
     @app.get("/v1/plugin/context")
+    def context():
+        return {"executed": True}
+    @app.get("/v1/equipment/status")
     def free():
         return {"executed": True}
     monkeypatch.setattr(security, "settings", SimpleNamespace(auth_mode="oidc", environment="production"))
@@ -61,8 +64,16 @@ def test_rest_premium_allowed_after_gate(monkeypatch):
 def test_rest_free_path_no_premium_check(monkeypatch):
     client = _rest_client(monkeypatch, _principal())
     with patch("app.services.whop_access_policy.enforce_premium_for_principal", side_effect=AssertionError("must not call")):
-        response = client.get("/v1/plugin/context")
+        response = client.get("/v1/equipment/status")
     assert response.status_code == 200
+
+
+def test_plugin_context_requires_expert(monkeypatch):
+    client = _rest_client(monkeypatch, _principal())
+    with patch("app.services.whop_access_policy.enforce_premium_for_principal", side_effect=PremiumRequired("NO")):
+        response = client.get("/v1/plugin/context")
+    assert response.status_code == 403
+    assert response.json().get("executed") is not True
 
 
 def test_rest_unauthenticated_is_401(monkeypatch):

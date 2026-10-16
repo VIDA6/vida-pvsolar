@@ -138,7 +138,10 @@ def start(state: str = "", session_token: str = ""):
 
 
 @router.get("/continue")
-def continue_page(request: Request):
+async def continue_page(request: Request):
+    if not request.cookies.get(COOKIE) or request.query_params.get("ticket"):
+        from .connect_whop import connect_continue
+        return await connect_continue(request)
     session = _session(request)
     return _page('<h1>ادامهٔ اتصال ویدا</h1><p>اگر از Connect حساب خودتان در ChatGPT آمده‌اید، '
         'برای تأیید حساب Whop و بررسی دسترسی ادامه دهید. فقط حساب Whop خودتان را متصل کنید.</p>'
@@ -166,6 +169,9 @@ async def start_whop(request: Request):
 
 @router.get("/whop/callback")
 async def whop_callback(request: Request):
+    from .connect_whop import _COOKIE as public_cookie, connect_callback
+    if request.cookies.get(public_cookie) or not request.cookies.get(COOKIE):
+        return await connect_callback(request)
     session = _session(request)
     _, issuer, _, client, state_db, links_db = _config()
     state, code = request.query_params.get("state", ""), request.query_params.get("code", "")
