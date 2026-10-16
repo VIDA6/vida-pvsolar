@@ -1,0 +1,198 @@
+{
+  "prepared_date": "2026-10-10",
+  "github_repositories": [
+    {
+      "repository": "pvlib/solarfactors",
+      "url": "https://github.com/pvlib/solarfactors",
+      "area": "PV solar factors / modeling utilities",
+      "observed_branch": "main",
+      "reuse_decision": "REFERENCE ONLY pending license and code review",
+      "license_status": "Not verified in this pass",
+      "maintenance_status": "Needs current activity review",
+      "relevant_use": "Potential reference for solar/PV modeling patterns; not a compliance engine",
+      "risks_limitations": "Must inspect actual implementation, tests, dependency tree, license, and applicability before reuse."
+    },
+    {
+      "repository": "just-a-rookie-2001/Photovoltaic-System-Designer",
+      "url": "https://github.com/just-a-rookie-2001/Photovoltaic-System-Designer",
+      "area": "Photovoltaic system design calculator",
+      "observed_branch": "master",
+      "reuse_decision": "REFERENCE ONLY pending license and code review",
+      "license_status": "Not verified in this pass",
+      "maintenance_status": "Needs current activity review",
+      "relevant_use": "Candidate for PV design workflow and input/output patterns",
+      "risks_limitations": "README claims are not evidence of standards compliance; verify equations, units, edge cases, and tests."
+    },
+    {
+      "repository": "usyal/Xantrex-SolarCharge-Calculator",
+      "url": "https://github.com/usyal/Xantrex-SolarCharge-Calculator",
+      "area": "Solar charge calculation",
+      "observed_branch": "main",
+      "reuse_decision": "REFERENCE ONLY pending license and code review",
+      "license_status": "Not verified in this pass",
+      "maintenance_status": "Needs current activity review",
+      "relevant_use": "Potential reference for charge-controller sizing workflow",
+      "risks_limitations": "Narrow scope; do not treat as installation compliance or protection coordination."
+    },
+    {
+      "repository": "kandipapp/GCPV-Solar-Sizing-Calculator",
+      "url": "https://github.com/kandipapp/GCPV-Solar-Sizing-Calculator",
+      "area": "Grid-connected PV sizing",
+      "observed_branch": "main",
+      "reuse_decision": "REFERENCE ONLY pending license and code review",
+      "license_status": "Not verified in this pass",
+      "maintenance_status": "Needs current activity review",
+      "relevant_use": "Potential reference for grid-connected PV sizing UI and calculation flow",
+      "risks_limitations": "Verify formulas and applicable jurisdiction; no automatic compliance claim."
+    },
+    {
+      "repository": "KillerMeth/PV-Hybrid-Calculator",
+      "url": "https://github.com/KillerMeth/PV-Hybrid-Calculator",
+      "area": "Hybrid PV system calculator",
+      "observed_branch": "main",
+      "reuse_decision": "REFERENCE ONLY pending license and code review",
+      "license_status": "Not verified in this pass",
+      "maintenance_status": "Needs current activity review",
+      "relevant_use": "Potential reference for PV-hybrid system calculation flows",
+      "risks_limitations": "Check whether battery, inverter, and electrical constraints are technically validated."
+    },
+    {
+      "repository": "gridbuilders/energy-system-builder",
+      "url": "https://github.com/gridbuilders/energy-system-builder",
+      "area": "Energy system modeling / system builder",
+      "observed_branch": "main",
+      "reuse_decision": "REFERENCE ONLY pending license and code review",
+      "license_status": "Not verified in this pass",
+      "maintenance_status": "Needs current activity review",
+      "relevant_use": "Potential architecture reference for energy-system components",
+      "risks_limitations": "Scope may not include installation-level electrical rules or commissioning checks."
+    },
+    {
+      "repository": "mlaysam/bess-optimizer",
+      "url": "https://github.com/mlaysam/bess-optimizer",
+      "area": "Battery energy storage optimization",
+      "observed_branch": "main",
+      "reuse_decision": "REFERENCE ONLY pending license and code review",
+      "license_status": "Not verified in this pass",
+      "maintenance_status": "Needs current activity review",
+      "relevant_use": "Potential reference for BESS modeling/optimization patterns",
+      "risks_limitations": "Optimization is not battery safety certification; verify assumptions, degradation, limits, and test coverage."
+    },
+    {
+      "repository": "aqsajamil03/lightning-protection-calculator",
+      "url": "https://github.com/aqsajamil03/lightning-protection-calculator",
+      "area": "Lightning protection calculator",
+      "observed_branch": "main",
+      "reuse_decision": "REFERENCE ONLY pending license and engineering review",
+      "license_status": "Not verified in this pass",
+      "maintenance_status": "Needs current activity review",
+      "relevant_use": "Potential exploratory reference for lightning-protection calculations",
+      "risks_limitations": "No IEC 62305 conformity should be inferred; inspect method, inputs, assumptions, and validation."
+    },
+    {
+      "repository": "nrcharles/solpy",
+      "url": "https://github.com/nrcharles/solpy",
+      "area": "Solar energy Python tools",
+      "observed_branch": "master",
+      "reuse_decision": "REFERENCE ONLY pending license and code review",
+      "license_status": "Not verified in this pass",
+      "maintenance_status": "Needs current activity review",
+      "relevant_use": "Potential reference for Python solar calculation organization",
+      "risks_limitations": "Check age of code, dependency compatibility, and engineering validity."
+    },
+    {
+      "repository": "luzpaz/NREL-SAM",
+      "url": "https://github.com/luzpaz/NREL-SAM",
+      "area": "System Advisor Model (SAM) mirror/fork",
+      "observed_branch": "develop",
+      "reuse_decision": "REFERENCE ONLY; prefer canonical NREL source",
+      "license_status": "Not verified for this mirror; inspect upstream licensing",
+      "maintenance_status": "Mirror/fork; compare with official upstream",
+      "relevant_use": "Research reference for broader energy-system and PV performance modeling",
+      "risks_limitations": "Very large repository; not a focused install standards engine. Prefer official NREL SAM project for authoritative distribution."
+    }
+  ],
+  "standards_and_guidance": [
+    {
+      "identifier": "IEC 62548-1:2023 + AMD1:2025",
+      "title": "Photovoltaic (PV) arrays — Part 1: Design requirements",
+      "publisher": "IEC",
+      "official_url": "https://webstore.iec.ch/en/publication/110893",
+      "status": "Official catalog entry located; consolidated version shown as 2023+AMD1:2025",
+      "relevance": "PV array DC wiring, electrical protection, switching, earthing, and related design requirements",
+      "license_access": "Copyrighted standard; do not redistribute full text without authorization"
+    },
+    {
+      "identifier": "IEC 62446-1:2016 + AMD1:2018",
+      "title": "PV systems — Testing, documentation and maintenance — Part 1: Grid-connected systems",
+      "publisher": "IEC",
+      "official_url": "https://webstore.iec.ch/en/publication/63726",
+      "status": "Official consolidated catalog entry located; re-check lifecycle status before rules are authored",
+      "relevance": "Handover documentation, commissioning tests, and inspection",
+      "license_access": "Copyrighted standard; do not redistribute full text without authorization"
+    },
+    {
+      "identifier": "IEC 60364-7-712",
+      "title": "Low-voltage electrical installations — Solar photovoltaic (PV) power supply systems",
+      "publisher": "IEC",
+      "official_url": "https://webstore.iec.ch/",
+      "status": "Exact current edition/amendments not verified in this pass",
+      "relevance": "PV installation within low-voltage electrical installation framework",
+      "license_access": "Verify edition and permitted access from IEC catalog; do not redistribute full text"
+    },
+    {
+      "identifier": "IEC 62305 series",
+      "title": "Protection against lightning",
+      "publisher": "IEC",
+      "official_url": "https://webstore.iec.ch/",
+      "status": "Exact current parts/editions not verified in this pass",
+      "relevance": "Lightning risk, external protection, bonding, and surge-related coordination",
+      "license_access": "Verify each applicable part and edition; do not redistribute full text"
+    },
+    {
+      "identifier": "IEC 62109 series",
+      "title": "Safety of power converters for use in photovoltaic power systems",
+      "publisher": "IEC",
+      "official_url": "https://webstore.iec.ch/",
+      "status": "Exact current parts/editions not verified in this pass",
+      "relevance": "PV power conversion equipment safety context",
+      "license_access": "Verify exact part/edition; do not redistribute full text"
+    },
+    {
+      "identifier": "NFPA 70 (NEC), 2026 edition",
+      "title": "National Electrical Code",
+      "publisher": "NFPA",
+      "official_url": "https://www.nfpa.org/product/nfpa-70-national-electrical-code-nec/p0070code/70-nec-spl-2026/7026spl",
+      "status": "Official product page located; applicability depends on adopted jurisdiction and effective date",
+      "relevance": "PV, wiring, grounding/bonding, overcurrent protection, and storage provisions where adopted",
+      "license_access": "Copyrighted code; do not redistribute full text without authorization"
+    },
+    {
+      "identifier": "NREL Facility-Scale Solar report",
+      "title": "Facility-Scale Solar Photovoltaic System Installation Best Practices and Commissioning Checklist",
+      "publisher": "NREL",
+      "official_url": "https://www.nrel.gov/docs/fy16osti/67122.pdf",
+      "status": "Public report located; review its publication date and project applicability",
+      "relevance": "Practical installation and commissioning checklist reference",
+      "license_access": "Review report's own notices before redistributing; retain source attribution"
+    },
+    {
+      "identifier": "Sandia ESS Safety / compliance resources",
+      "title": "Energy Storage System Safety and compliance guidance",
+      "publisher": "Sandia National Laboratories",
+      "official_url": "https://www.sandia.gov/energystoragesafety/",
+      "status": "Official resource hub located",
+      "relevance": "BESS safety codes, standards, inspection and conformity assessment guidance",
+      "license_access": "Check each individual document's reuse terms"
+    },
+    {
+      "identifier": "Sandia ESS inspection checklist resource",
+      "title": "Energy Storage System Safety: Plan Review and Inspection Checklist",
+      "publisher": "Sandia National Laboratories",
+      "official_url": "https://www.sandia.gov/energystoragesafety/codes-standards/conformity-assessment/",
+      "status": "Official checklist resource page located",
+      "relevance": "BESS plan review and inspection workflow",
+      "license_access": "Check individual document's reuse terms"
+    }
+  ]
+}
