@@ -23,6 +23,10 @@ jobs:
         run: python -m pip check
       - name: Test Auth0 Connect Action
         run: node --test tests/test_connect_action.cjs
+      - name: Generate source compatibility release record
+        run: |
+          mkdir -p release
+          python scripts/verify_plugin_backend_sync.py --write-release-record
       - name: Run tests
         run: python -m pytest -q -p no:cacheprovider
       - name: Verify frozen MCP contracts
