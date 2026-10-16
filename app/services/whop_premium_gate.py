@@ -60,7 +60,12 @@ def require_premium(issuer: str, subject: str, authenticated: bool,
                                           expected_plan_id=config.plan_id,
                                           at=now or datetime.now(timezone.utc)):
             return
+    except PremiumRequired:
+        # PermissionError subclasses OSError. Preserve a normal inactive-access
+        # denial instead of misclassifying it as a provider/storage outage.
+        raise
     except (OSError, ValueError, RuntimeError, psycopg.Error, __import__("sqlite3").DatabaseError):
         raise PremiumRequired("SUBSCRIPTION_CHECK_UNAVAILABLE") from None
     raise PremiumRequired("ACTIVE_WHOP_SUBSCRIPTION_REQUIRED")
+
 
