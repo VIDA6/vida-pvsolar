@@ -1,0 +1,3 @@
+# Validation-only isolated environment for Structural S-G2.
+# Do not add to main Vida runtime until explicit promotion/audit.
+PyNiteFEA==3.2.0

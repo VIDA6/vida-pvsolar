@@ -1,0 +1,4 @@
+# Optional CAD/DXF runtime dependency.
+# Kept separate from the core backend dependency set.
+# Stable release verified for Python >=3.10 and CPython 3.12.
+ezdxf==1.4.4

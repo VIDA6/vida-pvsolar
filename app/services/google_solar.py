@@ -17,14 +17,19 @@ async def _get(path: str, params: dict) -> dict:
     if not settings.google_solar_api_key:
         raise RuntimeError("GOOGLE_MAPS_SOLAR_API_KEY is not configured")
     safe_params = {**params, "key": settings.google_solar_api_key}
-    async with httpx.AsyncClient(timeout=settings.http_timeout_seconds) as client:
-        r = await client.get(f"{BASE}/{path}", params=safe_params)
+    try:
+        async with httpx.AsyncClient(timeout=settings.http_timeout_seconds, follow_redirects=False) as client:
+            r = await client.get(f"{BASE}/{path}", params=safe_params)
+    except httpx.RequestError:
+        raise RuntimeError('Google Solar network request failed; retry later') from None
     try:
         data = r.json()
     except Exception:
-        data = {"raw": r.text}
+        raise RuntimeError('Google Solar returned an invalid JSON response') from None
     if r.status_code != 200:
-        raise RuntimeError(f"Google Solar API returned HTTP {r.status_code}: {data}")
+        raise RuntimeError(f"Google Solar API returned HTTP {r.status_code}; provider data unavailable")
+    if not isinstance(data, dict):
+        raise RuntimeError('Google Solar returned an unsupported response')
     return data
 
 

@@ -1,0 +1,5 @@
+# Isolated gas-network solver runtime.
+# Kept separate from requirements.txt because pandapipes 0.15.0 pins
+# pandapower 3.3.3 while Vida electrical-grid runtime uses pandapower 3.5.5.
+pandapipes==0.15.0
+pandapower==3.3.3

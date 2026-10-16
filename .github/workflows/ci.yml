@@ -1,0 +1,326 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - name: Install dependencies
+        run: python -m pip install -r requirements-dev.txt
+      - name: Check dependency consistency
+        run: python -m pip check
+      - name: Test Auth0 Connect Action
+        run: node --test tests/test_connect_action.cjs
+      - name: Generate source compatibility release record
+        run: |
+          mkdir -p release
+          python scripts/verify_plugin_backend_sync.py --write-release-record
+      - name: Run tests
+        run: python -m pytest -q -p no:cacheprovider
+      - name: Verify frozen MCP contracts
+        run: python -m pytest -q -p no:cacheprovider tests/test_platform_mcp.py::test_exact_tool_contracts_against_baseline_snapshot
+      - name: Compile application and scripts
+        run: python -m compileall -q app tests scripts
+
+  docker-validation:
+    runs-on: ubuntu-latest
+    needs: test
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and validate Docker runtime and MCP transport
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          container_name=vida-pvsolar-rc2
+          cleanup() {
+            result=$?
+            trap - EXIT
+            if [ "$result" -ne 0 ]; then
+              echo "::error::Docker validation failed; container logs follow (if a container was created)."
+              docker logs "$container_name" 2>&1 || true
+            fi
+            if ! docker rm -f "$container_name"; then
+              echo "::error::Could not stop and remove the Docker validation container."
+              result=1
+            fi
+            exit "$result"
+          }
+          trap cleanup EXIT
+
+          build_ts="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          docker build \
+            --build-arg VIDA_GIT_SHA="$GITHUB_SHA" \
+            --build-arg VIDA_GIT_BRANCH="$GITHUB_REF_NAME" \
+            --build-arg VIDA_BUILD_ID="$GITHUB_RUN_ID" \
+            --build-arg VIDA_BUILD_TIMESTAMP="$build_ts" \
+            -t vida-pvsolar:rc2 .
+          docker run -d \
+            --name "$container_name" \
+            -p 127.0.0.1:18080:8080 \
+            -e PORT=8080 \
+            -e VIDA_API_TOKEN= \
+            -e GOOGLE_MAPS_SOLAR_API_KEY= \
+            -e GOOGLE_SERVICE_ACCOUNT_JSON= \
+            -e EARTH_ENGINE_PROJECT= \
+            -e MCP_STATELESS_HTTP=true \
+            vida-pvsolar:rc2
+
+          python - <<'PY'
+          import json
+          import os
+          import time
+          from urllib.error import HTTPError
+          from urllib.request import Request, urlopen
+
+          BASE_URL = "http://127.0.0.1:18080"
+          EXPECTED_VERSION = "1.1.0-rc2"
+          EXPECTED_ENGINEERING_TOOLS = {
+              "design_pv_system",
+              "simulate_pv_bess_8760",
+              "optimize_pv_system",
+              "analyze_design_change",
+              "generate_engineering_report",
+              "review_pv_performance",
+              "explain_design_decision",
+          }
+
+          def request(path, payload=None, headers=None, timeout=5):
+              body = None if payload is None else json.dumps(payload).encode()
+              request_headers = {"Accept": "application/json, text/event-stream"}
+              if body is not None:
+                  request_headers["Content-Type"] = "application/json"
+              request_headers.update(headers or {})
+              req = Request(BASE_URL + path, data=body, headers=request_headers)
+              try:
+                  with urlopen(req, timeout=timeout) as response:
+                      raw = response.read().decode()
+                      content_type = response.headers.get("Content-Type", "")
+                      if "text/event-stream" in content_type:
+                          messages = [
+                              line[6:] for line in raw.splitlines()
+                              if line.startswith("data: ")
+                          ]
+                          if not messages:
+                              raise AssertionError(f"No JSON-RPC message in SSE response: {raw}")
+                          return response.status, json.loads(messages[-1]), response.headers
+                      return response.status, (json.loads(raw) if raw else None), response.headers
+              except HTTPError as error:
+                  detail = error.read().decode(errors="replace")
+                  raise AssertionError(
+                      f"{path} returned HTTP {error.code}: {detail}"
+                  ) from error
+
+          health = None
+          deadline = time.monotonic() + 60
+          while time.monotonic() < deadline:
+              try:
+                  status, health, _ = request("/health", timeout=3)
+                  if status == 200 and health.get("ok") is True:
+                      break
+              except (OSError, TimeoutError, AssertionError, json.JSONDecodeError):
+                  time.sleep(2)
+          else:
+              raise AssertionError("Container did not become healthy within 60 seconds")
+
+          assert health.get("version") == EXPECTED_VERSION, (
+              f"Unexpected /health version: {health.get('version')!r}"
+          )
+          build = health.get("build", {})
+          assert build.get("source_commit") == os.environ["GITHUB_SHA"], (
+              f"Container source commit drift: {build.get('source_commit')!r} "
+              f"!= {os.environ['GITHUB_SHA']!r}"
+          )
+          assert build.get("source_branch") == os.environ["GITHUB_REF_NAME"], (
+              f"Container source branch drift: {build.get('source_branch')!r} "
+              f"!= {os.environ['GITHUB_REF_NAME']!r}"
+          )
+          assert build.get("build_id") == os.environ["GITHUB_RUN_ID"], (
+              f"Container build ID drift: {build.get('build_id')!r} "
+              f"!= {os.environ['GITHUB_RUN_ID']!r}"
+          )
+          print(
+              f"CONTAINER HEALTH: PASS ({health['version']}, "
+              f"commit={build['source_commit'][:12]})"
+          )
+
+          protocol_version = "2025-03-26"
+          common_headers = {"MCP-Protocol-Version": protocol_version}
+          status, initialized, response_headers = request(
+              "/mcp",
+              {
+                  "jsonrpc": "2.0",
+                  "id": 1,
+                  "method": "initialize",
+                  "params": {
+                      "protocolVersion": protocol_version,
+                      "capabilities": {},
+                      "clientInfo": {"name": "rc2-docker-validation", "version": "1"},
+                  },
+              },
+              common_headers,
+          )
+          assert status == 200, f"MCP initialize returned HTTP {status}"
+          assert initialized.get("result", {}).get("protocolVersion") == protocol_version, (
+              f"Unexpected initialize response: {initialized}"
+          )
+          print("MCP INITIALIZE: PASS")
+
+          session_id = response_headers.get("Mcp-Session-Id")
+          if session_id:
+              common_headers["Mcp-Session-Id"] = session_id
+          request(
+              "/mcp",
+              {"jsonrpc": "2.0", "method": "notifications/initialized"},
+              common_headers,
+          )
+
+          status, listed, _ = request(
+              "/mcp",
+              {"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {}},
+              common_headers,
+          )
+          assert status == 200, f"MCP tools/list returned HTTP {status}"
+          tools = listed.get("result", {}).get("tools")
+          assert isinstance(tools, list), f"Malformed tools/list response: {listed}"
+          names = {tool.get("name") for tool in tools}
+          assert len(tools) == len(names), (
+              f"MCP tools/list contains duplicate names: {len(tools)} entries / {len(names)} unique"
+          )
+          assert EXPECTED_ENGINEERING_TOOLS <= names, (
+              f"Missing engineering tools: {sorted(EXPECTED_ENGINEERING_TOOLS - names)}"
+          )
+          assert len(names - EXPECTED_ENGINEERING_TOOLS) >= 21, (
+              "Expected at least the frozen 21 legacy tools alongside the engineering tools"
+          )
+          print(
+              f"MCP TOOLS/LIST: PASS ({len(tools)} uniquely named tools; "
+              "frozen legacy contract checked separately)"
+          )
+
+          def call_tool(request_id, name, arguments):
+              status, response, _ = request(
+                  "/mcp",
+                  {
+                      "jsonrpc": "2.0",
+                      "id": request_id,
+                      "method": "tools/call",
+                      "params": {"name": name, "arguments": arguments},
+                  },
+                  common_headers,
+              )
+              assert status == 200, f"{name} returned HTTP {status}"
+              result = response.get("result", {})
+              assert result.get("isError") is not True, (
+                  f"{name} returned an MCP error: {result}"
+              )
+              content = result.get("content", [])
+              text = next(
+                  (item.get("text") for item in content if item.get("type") == "text"),
+                  None,
+              )
+              assert text is not None, f"{name} returned no text result: {result}"
+              return json.loads(text)
+
+          backend = call_tool(3, "get_backend_status", {})
+          assert backend.get("version") == EXPECTED_VERSION, (
+              f"Unexpected MCP backend version: {backend.get('version')!r}"
+          )
+          assert backend.get("build", {}).get("source_commit") == os.environ["GITHUB_SHA"], (
+              f"MCP backend provenance drift: {backend.get('build')!r}"
+          )
+          capabilities = call_tool(4, "get_capabilities", {})
+          assert isinstance(capabilities, dict) and capabilities, (
+              "get_capabilities returned no capability data"
+          )
+          print("REPRESENTATIVE MCP SMOKE: PASS (get_backend_status, get_capabilities)")
+          PY
+
+
+
+  postgres-validation:
+    runs-on: ubuntu-latest
+    needs: test
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: vida_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d vida_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      VIDA_PERSISTENCE_BACKEND: postgres
+      VIDA_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/vida_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - name: Install dependencies
+        run: python -m pip install -r requirements-dev.txt
+      - name: Verify generated PostgreSQL migration is current
+        run: |
+          python scripts/generate_postgres_schema.py
+          git diff --exit-code -- app/sql/postgres/001_vida_core_generated.sql
+      - name: Show immutable migration plan
+        run: python scripts/apply_postgres_schema.py
+      - name: Apply PostgreSQL migrations
+        run: python scripts/apply_postgres_schema.py --apply
+      - name: Re-apply migrations to prove idempotency
+        run: python scripts/apply_postgres_schema.py --apply
+      - name: Verify PostgreSQL schema and type mapping
+        run: python scripts/verify_postgres_schema.py
+      - name: Run persistence/PostgreSQL contract tests
+        run: >-
+          python -m pytest -q -p no:cacheprovider
+          tests/test_postgres_schema_generation.py
+          tests/test_postgres_provider.py
+
+  package-source:
+    runs-on: ubuntu-latest
+    needs: [test, docker-validation, postgres-validation]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build validated source archive
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          git archive \
+            --format=zip \
+            --prefix=vida-pvsolar-1.1.0-rc2/ \
+            --output=vida-pvsolar-1.1.0-rc2-final.zip \
+            "$GITHUB_SHA"
+          sha256sum vida-pvsolar-1.1.0-rc2-final.zip > vida-pvsolar-1.1.0-rc2-final.sha256
+      - name: Upload validated source archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: vida-pvsolar-1.1.0-rc2-final
+          path: |
+            vida-pvsolar-1.1.0-rc2-final.zip
+            vida-pvsolar-1.1.0-rc2-final.sha256
+          if-no-files-found: error
+          retention-days: 30
+

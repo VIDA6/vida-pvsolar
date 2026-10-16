@@ -1,0 +1,68 @@
+{
+  "case_id": "S-G2",
+  "engine": "PyNiteFEA",
+  "benchmark": {
+    "reference": "Daryl L. Logan, A First Course in the Finite Element Method, 4th ed., Problem 5.30",
+    "expected_reactions": {
+      "N1": {
+        "RxnFX_kip": 11.6877,
+        "RxnFY_kip": 30.0,
+        "RxnMZ_kip_in": -1810.0745
+      },
+      "N6": {
+        "RxnFX_kip": -11.6877,
+        "RxnFY_kip": 30.0,
+        "RxnMZ_kip_in": 1810.0745
+      }
+    },
+    "acceptance_max_relative_error": 0.005
+  },
+  "result": {
+    "actual_reactions": {
+      "N1": {
+        "RxnFX_kip": 11.687683023346768,
+        "RxnFY_kip": 29.999999999999673,
+        "RxnMZ_kip_in": -1810.0744554674063
+      },
+      "N6": {
+        "RxnFX_kip": -11.687683023347006,
+        "RxnFY_kip": 29.99999999999997,
+        "RxnMZ_kip_in": 1810.0744554674602
+      }
+    },
+    "relative_errors": {
+      "N1": {
+        "RxnFX_kip": 1.4525230140893797e-06,
+        "RxnFY_kip": 1.0880185641326534e-14,
+        "RxnMZ_kip_in": 2.4602630266379322e-08
+      },
+      "N6": {
+        "RxnFX_kip": 1.452522993661276e-06,
+        "RxnFY_kip": 9.992007221626409e-16,
+        "RxnMZ_kip_in": 2.4602600512402262e-08
+      }
+    },
+    "max_relative_error": 1.4525230140893797e-06,
+    "force_balance_x_kip": -2.3803181647963356e-13,
+    "force_balance_y_kip": -3.552713678800501e-13,
+    "benchmark_within_tolerance": true
+  },
+  "runtime": {
+    "pynitefea": "3.2.0",
+    "numpy": "2.5.3",
+    "scipy": "1.18.1"
+  },
+  "provenance": {
+    "generated_at": "2026-10-06T08:27:35.014516+00:00",
+    "script": "scripts/validation/validate_pynite_frame_sg2.py",
+    "vida_runtime_imported": false,
+    "curated_source_pack_commit": "4afc9f1719c03de0e1e5879e4ac2ef0321d6c073"
+  },
+  "limitations": [
+    "PyNite is used only as an isolated validation solver in S-G2.",
+    "The benchmark validates this bounded linear-elastic frame case only.",
+    "No code compliance, member capacity, connection design, buckling, seismic, wind-code or construction approval is claimed.",
+    "Units are kip and inch exactly as defined by the benchmark fixture."
+  ]
+}
+

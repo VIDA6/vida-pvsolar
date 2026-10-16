@@ -9,3 +9,50 @@ __pycache__/
 .vscode/
 data/
 models/
+
+# Local research/source caches; retained on disk but not part of runtime source
+/downloads/
+/references/
+/vida/
+/vida-pvsolar/
+/artifacts/source-review-*/
+
+# Local pytest/regression work directories and generated audit scratch data
+/.pytest_tmp_*/
+/artifacts/*/
+/artifacts/*.sqlite3
+/artifacts/*.py
+
+# Raw source-review inventories stay local; curated Markdown reports are committed
+/docs/source_review/*.json
+/docs/source_review/*.csv
+
+# Non-canonical local worktree/plugin extraction residues; keep out of release commits
+/vida-pvsolar-pars-bridge/
+/vida-pvsolar-plugin-1.0.4-websites/
+.venv-pandapipes/
+
+# Local environments, backups and synchronization scratch
+.venv*/
+.venv_*/
+.pytest*/
+.hypothesis/
+.vida-git-preflight/
+*.bak
+*.bak_*
+*.backup*
+/dist/
+/vida_sync_*.ps1
+
+# Required, reviewed regression evidence (metadata/results only).
+!/artifacts/validation/
+/artifacts/validation/*
+!/artifacts/installation_standards/
+/artifacts/installation_standards/*
+!/artifacts/installation_standards/source_discovery/
+/artifacts/installation_standards/source_discovery/*
+!/artifacts/validation/EG6_ALTDSS_RESULT.json
+!/artifacts/validation/SG2_PYNITE_FRAME_RESULT.json
+!/artifacts/installation_standards/source_discovery/source_register.json
+!/docs/source_review/RTS_GMLC_ADEQUACY_SUBSET_VALIDATION_2026-10-05.json
+

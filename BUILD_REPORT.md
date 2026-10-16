@@ -1,5 +1,9 @@
 # Vida PVSolar Cloud Backend v0.2.0 — Deployment Review
 
+> **OBSOLETE_PRE_MERGE_BASELINE** — This report describes the historical 0.2.0
+> backend. Professional RC1 is the active baseline; use `release/` evidence and
+> current source for release conclusions.
+
 ## Changes
 
 - Kept `/health`, version `0.2.0`, every existing solar REST endpoint, and all 13 MCP tools at `/mcp`.

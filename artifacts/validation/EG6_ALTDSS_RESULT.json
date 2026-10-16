@@ -1,0 +1,48 @@
+{
+  "case_id": "E-G6",
+  "engine": "AltDSS",
+  "fixture": {
+    "base_voltage_kv_ll": 20.0,
+    "frequency_hz": 50.0,
+    "line_length_km": 1.0,
+    "line_r1_ohm_per_km": 0.4,
+    "line_x1_ohm_per_km": 0.08,
+    "line_c1_nf_per_km": 0.0,
+    "load_p_kw": 100.0,
+    "load_q_kvar": 20.0,
+    "source_mvasc3": 1000000.0,
+    "source_mvasc1": 1000000.0
+  },
+  "result": {
+    "converged": true,
+    "iterations": 2,
+    "loadbus_phase_pu": [
+      0.9998959591755077,
+      0.9998959591755077,
+      0.9998959591755076
+    ],
+    "loadbus_mean_pu": 0.9998959591755076,
+    "line_active_loss_kw": 0.010402164386716322,
+    "line_reactive_loss_kvar": 0.0020804328773374437,
+    "circuit_total_power_kw": -100.01040193115841,
+    "circuit_total_power_kvar": -20.002080325810752
+  },
+  "runtime": {
+    "python_package_altdss": "0.2.4",
+    "python_package_dss_python": "0.15.7",
+    "python_package_dss_python_backend": "0.14.5"
+  },
+  "provenance": {
+    "generated_at": "2026-10-06T08:01:53.238257+00:00",
+    "script": "scripts/validation/validate_altdss_distribution_eg6.py",
+    "purpose": "Independent distribution power-flow cross-check only",
+    "vida_runtime_imported": false
+  },
+  "limitations": [
+    "AltDSS is an independent validation engine, not the primary Vida runtime.",
+    "The source is configured extremely stiff to approximate the ideal pandapower slack bus.",
+    "Only the bounded balanced three-phase E-G6 fixture is validated.",
+    "No short-circuit, protection, coordination or code-compliance claim is made."
+  ]
+}
+

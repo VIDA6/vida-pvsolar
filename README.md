@@ -1,81 +1,125 @@
-# Vida PVSolar Cloud Backend
+# Vida PVSolar Engineering Platform
 
-Current backend version: **0.3.0**. The release version is exposed through
-`/health`, `/openapi.json`, `/v1/plugin/context`, and the MCP `get_backend_status` tool.
+Backend version: **1.1.0-rc2**. Target: **v1.1.0-rc2 PROFESSIONAL MATURITY RELEASE CANDIDATE**.
+This extends the existing vida-pvsolar architecture; the original MCP tool names and
+REST routes are preserved while the authoritative registry now exposes additional
+read-only catalog/GIS/site/integration/market/PAN-OND tools. The plugin package
+reviewed for Stage G is independently versioned **1.0.4** and is not published by
+this release workflow. No production release or deployment is performed by the
+local acceptance workflow.
 
-A deployable FastAPI + MCP backend for **Vida PVSolar Expert**. Deploy on Render, Railway, Northflank, or similar Docker hosts using the included `Dockerfile`.
+The deterministic engineering core is authoritative. Thin MCP adapters,
+canonical packages, JSON/CSV exports and grounded explanations consume the same
+results. The deterministic feature registry, original 317-item scope coverage, 145-item Master Engineering program, and 256-item Professional Maturity program are auditable in `release/` and `docs/`. No maturity item is omitted or silently promoted.
 
-This repository was assembled from the user's uploaded solar-engineering source collection. Only source material that is useful to the architecture and safe to redistribute under an identified permissive license is copied into `upstream_reference/`. Unlicensed, GPL/AGPL, oversized datasets, and obsolete demo code are **not** copied into the runtime. Their ideas and interfaces are documented in `docs/SOURCE_REGISTER.md` instead.
+## Operational scope
 
-## What works without paid Google Solar API
+- Existing PV sizing, temperature-corrected string/MPPT compatibility, explicit
+  DC/AC ratios, preliminary BESS sizing, net-yield and unlevered financial models.
+- Roof plane fitting, polygon packing with exclusions/setbacks, KML export,
+  PVsyst text parsing, ridge forecast and read-only telemetry normalization.
+- Explicit dimensional conversion and preliminary resistive DC/single/three
+  phase cable calculations with caller-supplied resistance/ampacity data.
+- Deterministic constant-timestep AC PV/load/BESS/grid dispatch with reserve,
+  zero-export, off-grid and caller-targeted peak-reduction strategies; 8760/8784
+  full-year validation, interval energy balance and explicit reliability metrics.
+- Optional local screening solar-physics chain from explicit GHI/DNI/DHI through
+  solar position, isotropic POA, NOCT temperature, temperature-corrected DC and
+  constant-efficiency/clipped inverter AC. Missing required physics inputs remain
+  NOT_CHECKED; no irradiance component is fabricated.
+- Ordered explicit-factor loss waterfalls, explicit independent-normal energy
+  P50/P75/P90 and bounded seeded uniform-multiplier Monte Carlo.
+- Bounded catalog design compiler, hard/soft constraints, early rejection,
+  explicit-objective ranking and Pareto comparison with no arbitrary weights.
+- Typed evidence, conflicts, revision hashes, immutable comparison snapshots,
+  dependency lineage, transitive invalidation and stale-result export rejection.
+- Canonical EngineeringPackage with populated schedules/results, topology BOM,
+  quantity-based BOQ when data exists, JSON round trips and safe CSV export.
+- Measured/expected energy evaluation with MAE/RMSE/bias and evidence-bearing
+  deviations. No hardware fault diagnosis is inferred.
+- Optional real PVGIS, Google Solar and Earth Engine adapters. Google tools need
+  authorized credentials; readiness is never advertised as LIVE.
 
-- PVsyst text-file parsing for `.PAN`, `.OND`, `.PRJ`, `.SIT`, `.MET`, `.VC0/.VCx` style files.
-- Roof-plane fitting from XYZ points.
-- True-scale module packing inside a polygon with exclusions and setbacks.
-- KML export for Google Earth.
-- Stateless PV forecast baseline using ridge regression implemented with NumPy.
-- Read-only telemetry normalization into a vendor-neutral schema.
-- Optional Google Earth Engine initialization when credentials are provided.
-- Optional Google Solar API proxy endpoints when a valid billing-enabled key is provided later.
-- Native Model Context Protocol (MCP) Streamable HTTP endpoint at `/mcp` for ChatGPT tool discovery and calls.
+## Professional maturity layer
 
-## Safety and engineering boundary
+- Evidence-driven engineering authority, design-basis freeze/revision, requirements compliance, interface, RFI/TQ/NCR, technical decision and technical-debt controls.
+- Independent verification for selected critical identities/boundaries, calculation/model validation registry, configuration staleness and controlled Design → As-Built → Commissioning → Operational baselines.
+- ITP/FAT/SAT/QCP, construction QA, punch/handover, controlled document/vendor/bid/asset/warranty/lessons/checklist/feedback records.
+- Traceable SCADA point-list, metering, OT/IT cybersecurity and grid-study architectures remain foundations where no live driver/validated solver exists.
+- Correlated-normal energy uncertainty budget with explicit contributor sources/correlations and P50/P75/P90 exceedance convention; no bankability approval is implied.
+- Project controls/deliverables, lifecycle TCO, FMEA/RAM/spares foundations, energy reconciliation, registered-project KPI/benchmarking and release-readiness blockers.
 
-This backend is **design-assist software**, not a substitute for site survey, structural engineering, protection studies, licensed design approval, or commissioning measurements. Telemetry support is read-only by design. No inverter control/write endpoint is included.
+Every `IMPLEMENTED` capability must carry module, method, tests and explicit limitations; see `docs/IMPLEMENTATION_PROOF.md`.
 
-## Deploy on Docker hosts
+## Foundations and limitations
 
-1. Upload this repository to GitHub.
-2. Create a Docker service on Render, Railway, Northflank, or another Docker host and connect the repository.
-3. The included root `Dockerfile` is detected automatically.
-4. The app listens on `PORT` (default `8080`).
-5. Set environment variables and secrets in your hosting dashboard. Follow [the deployment guide](docs/DEPLOYMENT.md).
+Typed weather/TMY metadata, 3D obstacles/horizon/tracker metadata, electrical
+topology/study adapters, structural inputs, warranties, procurement/commissioning,
+financing/tax/FX, digital-twin maturity, calibration periods, FMEA, jobs/experiments,
+interoperability and document/localization interfaces are foundations. They do
+not execute unsupported physical studies, professional approvals or external
+proprietary programs.
 
-Recommended environment variables:
+There is no advanced AOI/IAM, anisotropic-diffuse, horizon/3D shading, bifacial or
+tracker solver, DC-coupled or multiple-bank dispatch, electrochemical degradation,
+LCOS, TOU/demand-tariff optimizer, automated PDF/OCR datasheet ingestion, advanced
+ML/RL control, environmental model, DOCX/PDF/XLSX renderer or database service.
+The compiler supports one inverter per candidate, one AC battery bank, at most
+200 candidate evaluations and 5000 panels/layout. Geometry is not survey-grade
+by default. Missing/unsupported engineering domains remain NOT_CHECKED.
 
-```env
-VIDA_API_TOKEN=replace-with-a-long-random-secret
-CORS_ORIGINS=https://chatgpt.com,https://chat.openai.com
-EARTH_ENGINE_PROJECT=
-GOOGLE_SERVICE_ACCOUNT_JSON=
-GOOGLE_MAPS_SOLAR_API_KEY=
-HTTP_TIMEOUT_SECONDS=25
-MCP_ALLOWED_HOSTS=solar.example.com,solar.example.com:*
-MCP_ALLOWED_ORIGINS=https://chatgpt.com,https://chat.openai.com
+This software prepares preliminary engineering data. It is not IFC, stamped,
+construction approved, structurally certified, protection coordinated, legally
+compliant or bank approved. See [equations and conventions](docs/ENGINEERING_METHODS.md).
+
+## Local use and tests
+
+Python 3.12 is the baseline. Runtime requirements are in requirements.txt;
+requirements-dev.txt adds pytest. Existing NumPy/Shapely/PyProj/MCP dependencies
+are reused. The only added dependency is pinned first-party tzdata for portable
+IANA timezone/DST handling. No large solver or document dependency is added.
+
+```powershell
+.venv\Scripts\python.exe -m pytest -q
+.venv\Scripts\python.exe -m pip check
+.venv\Scripts\python.exe scripts/generate_release_assets.py
+.venv\Scripts\python.exe scripts/acceptance.py
+.venv\Scripts\python.exe -m app.run
 ```
 
-`VIDA_API_TOKEN` is optional but strongly recommended for a public deployment. When set, all `/v1/*` endpoints require `Authorization: Bearer <token>`.
+For a fresh environment install `requirements-dev.txt` into an isolated venv.
+`/health`, `/capabilities`, `/openapi.json`, existing `/v1/*` routes and `/mcp`
+remain available. `/v1/*` accepts bearer authentication when VIDA_API_TOKEN is
+configured; `/mcp` retains the existing unauthenticated contract. Defaults permit
+loopback MCP hosts. No plant-control command exists.
 
-## Important URLs after deploy
+## GitHub -> Render deployment
 
-- `/health`
-- `/capabilities`
-- `/docs` - interactive OpenAPI UI
-- `/openapi.json` - connector/tool schema
-- `/v1/plugin/context`
-- `/mcp` - MCP Streamable HTTP endpoint
+This package includes `Dockerfile` and `render.yaml` at repository root. Push the
+contents of this directory to the Git repository used by Render, then deploy the
+existing `vida-pvsolar` service or create/sync a Blueprint from `render.yaml`. The
+Blueprint configures Docker runtime, `/health`, the public MCP host/origins and
+stateless HTTP. Secret values are intentionally not stored in Git and remain
+manual Render environment variables. See `RENDER_DEPLOY_CHECKLIST.md` before
+promoting the software version from `1.1.0-rc2` to `1.1.0`.
 
-## Quick local run
+## Documentation and local release evidence
 
-```bash
-python -m venv .venv
-source .venv/bin/activate  # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-python -m app.run
-```
+- [Architecture](docs/ARCHITECTURE.md)
+- [Engineering methods](docs/ENGINEERING_METHODS.md)
+- [Feature matrix and numbered scope](docs/FEATURE_MATRIX.md)
+- [145-item Master Engineering matrix](docs/MASTER_ENGINEERING_MATRIX.md)
+- [256-item Professional Maturity matrix](docs/PROFESSIONAL_MATURITY_MATRIX.md)
+- [Implementation proof obligations](docs/IMPLEMENTATION_PROOF.md)
+- [Professional maturity upgrade notes](docs/PROFESSIONAL_UPGRADE.md)
+- [Exact MCP tool list and contracts](docs/MCP.md)
+- [Security](docs/SECURITY.md)
+- [Local/Docker/hosting portability](docs/DEPLOYMENT.md)
+- [Local acceptance report](release/ACCEPTANCE_REPORT.md)
+- [Machine acceptance results](release/acceptance.json)
 
-## Main API groups
-
-- `POST /v1/pvsyst/parse-text`
-- `POST /v1/roof/fit-plane`
-- `POST /v1/layout/pack`
-- `POST /v1/export/kml`
-- `POST /v1/forecast/ridge`
-- `POST /v1/telemetry/normalize`
-- `GET /v1/earth-engine/status`
-- `POST /v1/earth-engine/initialize`
-- `GET /v1/google-solar/status`
-- `POST /v1/google-solar/building-insights`
-- `POST /v1/google-solar/data-layers`
-
-See `docs/API.md` for payload examples and `docs/MCP.md` for ChatGPT/MCP verification.
+BUILD_REPORT.md and older plugin overlay archives are historical baseline artifacts.
+The Stage G reviewed plugin package is 1.0.4 and remains independently versioned
+from the backend. Current backend acceptance evidence lives under release/. No push,
+merge, Render deployment or production plugin modification is authorized or
+performed by the release scripts.

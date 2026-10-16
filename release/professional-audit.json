@@ -1,0 +1,66 @@
+{
+  "software_version": "1.1.0-rc2",
+  "status": "PASS",
+  "principle": "Every IMPLEMENTED capability carries a burden of proof.",
+  "findings": [
+    {
+      "check": "master_145_complete",
+      "status": "PASS",
+      "detail": "exact IDs 1..145"
+    },
+    {
+      "check": "professional_256_complete",
+      "status": "PASS",
+      "detail": "exact IDs 1..256"
+    },
+    {
+      "check": "implemented_burden_of_proof",
+      "status": "PASS",
+      "detail": {
+        "missing_proof": []
+      }
+    },
+    {
+      "check": "operational_only_implemented",
+      "status": "PASS",
+      "detail": {
+        "operational_count": 64,
+        "implemented_count": 64
+      }
+    },
+    {
+      "check": "advanced_boundaries_not_overclaimed",
+      "status": "PASS",
+      "detail": {
+        "wrong_status": []
+      }
+    },
+    {
+      "check": "mcp_surface_frozen",
+      "status": "PASS",
+      "detail": "21 frozen legacy + 28 added = 49 current tools"
+    },
+    {
+      "check": "version_consistency",
+      "status": "PASS",
+      "detail": {
+        "VERSION": "1.1.0-rc2",
+        "runtime": "1.1.0-rc2"
+      }
+    },
+    {
+      "check": "secret_material_scan",
+      "status": "PASS",
+      "detail": {
+        "hits": []
+      }
+    },
+    {
+      "check": "active_version_no_old_candidate",
+      "status": "PASS",
+      "detail": {
+        "old_refs": []
+      }
+    }
+  ]
+}

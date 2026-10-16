@@ -1,5 +1,8 @@
 from __future__ import annotations
 from ..config import settings
+from threading import Lock
+
+_initialization_lock = Lock()
 
 
 def status() -> dict:
@@ -19,6 +22,15 @@ def status() -> dict:
 
 
 def initialize(project: str | None = None) -> dict:
+    # ee.Initialize mutates SDK-global state. Serialize probes; retain no fake LIVE cache.
+    with _initialization_lock:
+        try:
+            return _initialize(project)
+        except Exception:
+            raise RuntimeError('Earth Engine initialization/authorization failed; verify server-side configuration') from None
+
+
+def _initialize(project: str | None = None) -> dict:
     import ee
     project = (project or settings.earth_engine_project).strip()
     if not project:

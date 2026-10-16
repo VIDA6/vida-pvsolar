@@ -1,14 +1,21 @@
 from __future__ import annotations
 import base64
+import math
 from pathlib import Path
 from typing import Any
 
 
 def decode_request(content_text: str | None, content_base64: str | None) -> str:
     if content_text is not None:
+        if len(content_text.encode('utf-8')) > 2 * 1024 * 1024:
+            raise ValueError('PVsyst text input exceeds 2 MiB')
         return content_text
     if content_base64:
-        raw = base64.b64decode(content_base64)
+        if len(content_base64) > 2800000:
+            raise ValueError('PVsyst encoded input exceeds supported size')
+        raw = base64.b64decode(content_base64, validate=True)
+        if len(raw) > 2 * 1024 * 1024:
+            raise ValueError('PVsyst decoded input exceeds 2 MiB')
         for enc in ("utf-8-sig", "utf-8", "cp1252", "latin-1"):
             try:
                 return raw.decode(enc)
@@ -59,14 +66,15 @@ def _float(value: str | None) -> float | None:
     if value is None or value == "":
         return None
     try:
-        return float(value.replace(",", "."))
+        number = float(value.replace(",", "."))
+        return number if math.isfinite(number) else None
     except ValueError:
         return None
 
 
 def _int(value: str | None) -> int | None:
     x = _float(value)
-    return int(x) if x is not None else None
+    return int(x) if x is not None and x.is_integer() else None
 
 
 def normalize(filename: str, kv: dict[str, list[str]]) -> dict[str, Any]:
@@ -155,6 +163,10 @@ def normalize(filename: str, kv: dict[str, list[str]]) -> dict[str, Any]:
 
 
 def parse(filename: str, text: str) -> dict[str, Any]:
+    if not filename or len(filename) > 255 or '/' in filename or '\\' in filename or ':' in filename or filename in {'.', '..'} or '\x00' in filename:
+        raise ValueError('Supply a safe basename, not a filesystem path')
+    if len(text.encode('utf-8')) > 2 * 1024 * 1024 or '\x00' in text:
+        raise ValueError('PVsyst text is oversized or contains NUL bytes')
     kv, trace = parse_key_values(text)
     return {
         "normalized": normalize(filename, kv),
@@ -163,5 +175,6 @@ def parse(filename: str, text: str) -> dict[str, Any]:
         "warnings": [
             "This is a text parser. It does not execute PVsyst or certify simulation equivalence.",
             "Repeated keys are preserved in key_values arrays."
-        ],
+        ] + [f'Conflicting repeated key {key}; normalized first value is unverified, inspect raw values.'
+             for key, values in kv.items() if len(set(values)) > 1],
     }

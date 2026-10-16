@@ -1,0 +1,1987 @@
+{
+  "software_version": "1.1.0-rc2",
+  "requirements": [
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 1,
+      "title": "SOURCE-OF-TRUTH ARCHITECTURE",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 2,
+      "title": "IMPLEMENTATION STATUS RULE",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 3,
+      "title": "DESIGN MATURITY",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 4,
+      "title": "REQUIREMENTS ENGINE",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 5,
+      "title": "SITE ENGINEERING",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 6,
+      "title": "SOLAR RESOURCE",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 7,
+      "title": "SOLAR PHYSICS",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 8,
+      "title": "SHADING ARCHITECTURE",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 9,
+      "title": "MODULE ENGINE",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 10,
+      "title": "INVERTER ENGINE",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 11,
+      "title": "STRING DESIGN",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 12,
+      "title": "MPPT ASSIGNMENT",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 13,
+      "title": "DC/AC RATIO",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 14,
+      "title": "ELECTRICAL BOS",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 15,
+      "title": "CABLE SIZING",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 16,
+      "title": "VOLTAGE DROP",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 17,
+      "title": "CABLE LOSS COUPLING",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 18,
+      "title": "TRANSFORMER MODEL",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 19,
+      "title": "PROTECTION ARCHITECTURE",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 20,
+      "title": "GRID INTERCONNECTION BOUNDARY",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 21,
+      "title": "BESS ENGINE",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 22,
+      "title": "BESS TOPOLOGY",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 23,
+      "title": "BATTERY ELECTRICAL CONFIGURATION",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 24,
+      "title": "BESS DISPATCH",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 25,
+      "title": "TIME-SERIES ENGINE",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 26,
+      "title": "ENERGY CONSERVATION",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 27,
+      "title": "RELIABILITY",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 28,
+      "title": "RESILIENCE",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 29,
+      "title": "LOSS ENGINE",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 30,
+      "title": "LOSS PROVENANCE",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 31,
+      "title": "YIELD ENGINE",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 32,
+      "title": "PERFORMANCE REVIEW",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 33,
+      "title": "FORECASTING BOUNDARY",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 34,
+      "title": "CIVIL ENGINE",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 35,
+      "title": "TERRAIN",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 36,
+      "title": "GRADING",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 37,
+      "title": "DRAINAGE",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 38,
+      "title": "ROADS / ACCESS",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 39,
+      "title": "TRENCH QUANTITIES",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 40,
+      "title": "STRUCTURAL ENGINE",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 41,
+      "title": "STRUCTURAL LOAD CASES",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 42,
+      "title": "LOAD COMBINATIONS",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 43,
+      "title": "WIND ENGINEERING",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 44,
+      "title": "ROOF WIND ZONES",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 45,
+      "title": "SNOW",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 46,
+      "title": "SEISMIC",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 47,
+      "title": "MEMBER MECHANICS",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 48,
+      "title": "BEAM PRIMITIVES",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 49,
+      "title": "ROOFTOP STRUCTURAL SCREENING",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 50,
+      "title": "LOAD PATH",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 51,
+      "title": "GROUND-MOUNT STRUCTURE",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 52,
+      "title": "FOUNDATIONS",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 53,
+      "title": "FOUNDATION CHECKS",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 54,
+      "title": "GEOTECHNICAL INPUTS",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 55,
+      "title": "CARPORT PV",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 56,
+      "title": "MECHANICAL ENGINE",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 57,
+      "title": "MODULE CLAMP ZONES",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 58,
+      "title": "THERMAL EXPANSION",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 59,
+      "title": "CONNECTIONS",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 60,
+      "title": "BALLAST",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 61,
+      "title": "EQUIPMENT FOUNDATIONS",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 62,
+      "title": "MECHANICAL CLEARANCES",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 63,
+      "title": "CORROSION",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 64,
+      "title": "BOM / BOQ",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 65,
+      "title": "QUANTITY → FINANCE COUPLING",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 66,
+      "title": "FINANCIAL ENGINE ARCHITECTURE",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 67,
+      "title": "STRUCTURED CAPEX",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 68,
+      "title": "CAPEX TIMING",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 69,
+      "title": "OPEX",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 70,
+      "title": "REPLACEMENTS",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 71,
+      "title": "REVENUE",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 72,
+      "title": "TARIFFS",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 73,
+      "title": "HOURLY VALUATION",
+      "status": "NOT_IMPLEMENTED",
+      "module": null,
+      "method": null,
+      "tests": [],
+      "limitations": "Intentionally not implemented in this release; no result or approval may be claimed."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 74,
+      "title": "CASH FLOW",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 75,
+      "title": "PROJECT VS EQUITY",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 76,
+      "title": "NPV",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 77,
+      "title": "IRR",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 78,
+      "title": "MIRR",
+      "status": "NOT_IMPLEMENTED",
+      "module": null,
+      "method": null,
+      "tests": [],
+      "limitations": "Intentionally not implemented in this release; no result or approval may be claimed."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 79,
+      "title": "PAYBACK",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 80,
+      "title": "LCOE",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 81,
+      "title": "LCOS",
+      "status": "NOT_IMPLEMENTED",
+      "module": null,
+      "method": null,
+      "tests": [],
+      "limitations": "Intentionally not implemented in this release; no result or approval may be claimed."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 82,
+      "title": "WACC",
+      "status": "NOT_IMPLEMENTED",
+      "module": null,
+      "method": null,
+      "tests": [],
+      "limitations": "Intentionally not implemented in this release; no result or approval may be claimed."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 83,
+      "title": "DEBT",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 84,
+      "title": "DSCR",
+      "status": "NOT_IMPLEMENTED",
+      "module": null,
+      "method": null,
+      "tests": [],
+      "limitations": "Intentionally not implemented in this release; no result or approval may be claimed."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 85,
+      "title": "TAX / DEPRECIATION",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 86,
+      "title": "SALVAGE / DECOMMISSIONING",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 87,
+      "title": "REAL VS NOMINAL",
+      "status": "NOT_IMPLEMENTED",
+      "module": null,
+      "method": null,
+      "tests": [],
+      "limitations": "Intentionally not implemented in this release; no result or approval may be claimed."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 88,
+      "title": "MULTI-CURRENCY",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 89,
+      "title": "RIAL / TOMAN SAFETY",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 90,
+      "title": "EPC COMMERCIAL ENGINE",
+      "status": "NOT_IMPLEMENTED",
+      "module": null,
+      "method": null,
+      "tests": [],
+      "limitations": "Intentionally not implemented in this release; no result or approval may be claimed."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 91,
+      "title": "EPC UNIT COSTS",
+      "status": "NOT_IMPLEMENTED",
+      "module": null,
+      "method": null,
+      "tests": [],
+      "limitations": "Intentionally not implemented in this release; no result or approval may be claimed."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 92,
+      "title": "SENSITIVITY",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 93,
+      "title": "TWO-WAY SENSITIVITY",
+      "status": "NOT_IMPLEMENTED",
+      "module": null,
+      "method": null,
+      "tests": [],
+      "limitations": "Intentionally not implemented in this release; no result or approval may be claimed."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 94,
+      "title": "SCENARIOS",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 95,
+      "title": "BREAK-EVEN",
+      "status": "NOT_IMPLEMENTED",
+      "module": null,
+      "method": null,
+      "tests": [],
+      "limitations": "Intentionally not implemented in this release; no result or approval may be claimed."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 96,
+      "title": "MONTE CARLO",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 97,
+      "title": "CARBON ECONOMICS",
+      "status": "NOT_IMPLEMENTED",
+      "module": null,
+      "method": null,
+      "tests": [],
+      "limitations": "Intentionally not implemented in this release; no result or approval may be claimed."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 98,
+      "title": "FINANCIAL QA",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 99,
+      "title": "TECHNICAL QA",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 100,
+      "title": "CONSTRAINT ENGINE",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 101,
+      "title": "OPTIMIZATION",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 102,
+      "title": "MULTI-OBJECTIVE OPTIMIZATION",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 103,
+      "title": "DESIGN ALTERNATIVES",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 104,
+      "title": "CHANGE IMPACT",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 105,
+      "title": "INVALIDATION",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 106,
+      "title": "EVIDENCE",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 107,
+      "title": "DATA QUALITY",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 108,
+      "title": "ENGINEERING PACKAGE",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 109,
+      "title": "PACKAGE CONSISTENCY",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 110,
+      "title": "REPORTING",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 111,
+      "title": "EXPLAINABILITY",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 112,
+      "title": "STANDARDS ARCHITECTURE",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 113,
+      "title": "IRAN ADAPTER FOUNDATION",
+      "status": "NOT_IMPLEMENTED",
+      "module": null,
+      "method": null,
+      "tests": [],
+      "limitations": "Intentionally not implemented in this release; no result or approval may be claimed."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 114,
+      "title": "MANUFACTURER DATA",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 115,
+      "title": "EXTERNAL CURRENT DATA",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 116,
+      "title": "MCP PRINCIPLE",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 117,
+      "title": "BACKWARD COMPATIBILITY",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 118,
+      "title": "SECURITY",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 119,
+      "title": "GOLDEN TESTS",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 120,
+      "title": "PHYSICAL INVARIANTS",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 121,
+      "title": "FINANCIAL INVARIANTS",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 122,
+      "title": "END-TO-END ROOFTOP TEST",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 123,
+      "title": "END-TO-END GROUND-MOUNT TEST",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 124,
+      "title": "END-TO-END PV+BESS TEST",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 125,
+      "title": "END-TO-END OFF-GRID TEST",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 126,
+      "title": "INTENTIONALLY INFEASIBLE TEST",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 127,
+      "title": "MISSING-DATA TEST",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 128,
+      "title": "FEATURE MATRIX",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 129,
+      "title": "FULL REGRESSION",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 130,
+      "title": "COMPILE / DEPENDENCIES",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 131,
+      "title": "REAL MCP ACCEPTANCE",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 132,
+      "title": "HTTP ACCEPTANCE",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 133,
+      "title": "DOCKER",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 134,
+      "title": "PERFORMANCE",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 135,
+      "title": "DETERMINISM",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 136,
+      "title": "NUMERICAL SAFETY",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 137,
+      "title": "UNITS",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 138,
+      "title": "DO NOT FAKE ADVANCED CAPABILITIES",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 139,
+      "title": "DOCUMENTATION",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 140,
+      "title": "RELEASE EVIDENCE",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 141,
+      "title": "RELEASE DISCIPLINE",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 142,
+      "title": "EXECUTION MODE",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 143,
+      "title": "PRIORITY ORDER",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 144,
+      "title": "FINAL REPORT",
+      "status": "FOUNDATION_ONLY",
+      "module": "app/platform/foundations.py; app/platform/professional.py; app/platform/lifecycle_records.py",
+      "method": "typed architecture/register/workflow foundation",
+      "tests": [
+        "tests/test_platform_foundations.py",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Architecture/data controls exist, but a complete validated physical/commercial solver or external workflow is not operational."
+    },
+    {
+      "program": "MASTER_ENGINEERING_145",
+      "requirement_id": 145,
+      "title": "FINAL PRINCIPLE",
+      "status": "IMPLEMENTED",
+      "module": "app/platform; app/services; tests",
+      "method": "validated deterministic core or controlled professional workflow",
+      "tests": [
+        "tests/test_platform_*",
+        "tests/test_professional_maturity.py",
+        "tests/test_lifecycle_records.py"
+      ],
+      "limitations": "Implemented only within the explicitly tested scope; no external approval/certification is inferred."
+    }
+  ]
+}

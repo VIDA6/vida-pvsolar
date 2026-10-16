@@ -1,8 +1,11 @@
+import base64
 import importlib
 import json
 from dataclasses import replace
 
 import pytest
+from app.platform.capabilities import ADDED_TOOLS
+from app import __version__
 from fastapi.testclient import TestClient
 
 from app import config
@@ -63,10 +66,31 @@ def test_handshake_discovery_and_tool_call(client):
     discovery = rpc(session, 'tools/list', headers=headers)
     assert discovery.headers['access-control-allow-origin'] == 'https://client.example.com'
     assert 'Mcp-Session-Id' in discovery.headers['access-control-expose-headers']
-    assert {tool['name'] for tool in result(discovery)['result']['tools']} == TOOLS
+    # Additive platform tools are intentional; the original 21 names stay exact.
+    discovered = {tool['name'] for tool in result(discovery)['result']['tools']}
+    assert discovered == TOOLS | set(ADDED_TOOLS)
+    assert TOOLS <= discovered
     output = result(rpc(session, 'tools/call', {'name': 'get_backend_status', 'arguments': {}}, headers=headers))
     assert not output['result'].get('isError')
-    assert json.loads(output['result']['content'][0]['text'])['version'] == '0.3.0'
+    assert json.loads(output['result']['content'][0]['text'])['version'] == __version__
+
+    capability_output = result(
+        rpc(
+            session,
+            'tools/call',
+            {'name': 'get_capabilities', 'arguments': {}},
+            headers=headers,
+        )
+    )
+    assert not capability_output['result'].get('isError')
+    mcp_capabilities = json.loads(capability_output['result']['content'][0]['text'])
+    rest_capabilities = session.get('/capabilities').json()
+    for key in (
+        'capability_status_vocabulary',
+        'feature_registry',
+        'platform_operational_features',
+    ):
+        assert mcp_capabilities[key] == rest_capabilities[key]
     if session_id:
         assert session.delete('/mcp', headers=headers).status_code == 200
         assert rpc(session, 'tools/list', headers=headers).status_code == 404
@@ -88,7 +112,7 @@ def test_host_origin_and_cors(client):
         assert session.options(path, headers={'Origin': 'https://untrusted.example.com',
             'Access-Control-Request-Method': 'POST'}).status_code == 400
     assert session.post('/v1/roof/fit-plane', json={}).status_code == 401
-    assert session.get('/health').json()['version'] == '0.3.0'
+    assert session.get('/health').json()['version'] == __version__
     assert session.get('/openapi.json').status_code == 200
     assert session.get('/capabilities').status_code == 200
 
@@ -229,3 +253,455 @@ def test_get_capabilities_reports_all_new_engineering_tools(client):
     payload = json.loads(output['result']['content'][0]['text'])
     assert set(payload['engineering_tools']) == set(NEW_TOOL_ARGUMENTS)
     assert payload['engineering_result_statuses'] == ['PASS', 'WARNING', 'FAIL', 'NOT_CHECKED']
+
+
+def _phase16_tool_arguments():
+    from test_document_intelligence_v2 import text_pdf
+
+    roof = {
+        "type": "Polygon",
+        "coordinates": [[
+            [500000.0, 3900000.0],
+            [500010.0, 3900000.0],
+            [500010.0, 3900010.0],
+            [500000.0, 3900010.0],
+            [500000.0, 3900000.0],
+        ]],
+    }
+    source = {
+        "source_type": "USER_DRAWN",
+        "source": "phase16-test",
+        "confidence": 0.95,
+    }
+    grid = {
+        "network_id": "grid.phase16",
+        "buses": [{"bus_id": "b1", "nominal_voltage_kv": 20.0}],
+        "lines": [],
+        "transformers": [],
+        "loads": [],
+        "generators": [],
+        "storage": [],
+        "external_grids": [{"external_grid_id": "utility", "bus_id": "b1"}],
+        "source": "phase16-test",
+    }
+    pdf = text_pdf(
+        "Demo Solar D-620 Maximum Power at STC 620 W Open Circuit Voltage 50.2 V "
+        "Maximum Power Voltage 42.1 V Short Circuit Current 15.4 A "
+        "Maximum Power Current 14.73 A Module Efficiency 22.4 percent "
+        "Maximum System Voltage 1500 V"
+    )
+    return {
+        "get_map_bbox": {
+            "data": {"latitude": 35.7, "longitude": 51.4, "radius_m": 100.0}
+        },
+        "roof_polygon_from_points": {
+            "data": {
+                "points": [
+                    {"x": 500000.0, "y": 3900000.0},
+                    {"x": 500010.0, "y": 3900000.0},
+                    {"x": 500010.0, "y": 3900010.0},
+                    {"x": 500000.0, "y": 3900010.0},
+                ],
+                "crs": "EPSG:32639",
+                "source": source,
+            }
+        },
+        "measure_polygon": {
+            "data": {"geometry": roof, "crs": "EPSG:32639"}
+        },
+        "measure_distance": {
+            "data": {
+                "left": {"type": "Point", "coordinates": [500000.0, 3900000.0]},
+                "right": {"type": "Point", "coordinates": [500003.0, 3900004.0]},
+                "crs": "EPSG:32639",
+            }
+        },
+        "coordinate_to_local_xy": {
+            "data": {
+                "coordinate": {"x": 500003.0, "y": 3900004.0},
+                "origin": {"x": 500000.0, "y": 3900000.0},
+                "crs": "EPSG:32639",
+            }
+        },
+        "true_scale_layout": {
+            "data": {
+                "boundary": roof,
+                "crs": "EPSG:32639",
+                "module_width_m": 1.0,
+                "module_height_m": 2.0,
+                "orientation_deg": 0.0,
+                "max_module_count": 100,
+            }
+        },
+        "analyze_rooftop": {
+            "data": {
+                "rooftop_study_id": "roof.phase16",
+                "roof_geometry": roof,
+                "roof_crs": "EPSG:32639",
+                "roof_source": source,
+                "edge_setback_m": 0.0,
+                "explicit_module": {
+                    "width_m": 1.0,
+                    "height_m": 2.0,
+                    "pmax_w": 500.0,
+                    "source": source,
+                    "confidence": "MEDIUM",
+                },
+                "layout_reference_deg": 0.0,
+            }
+        },
+        "document_analyze": {
+            "data": {
+                "filename": "demo.pdf",
+                "mime_type": "application/pdf",
+                "content_base64": base64.b64encode(pdf).decode("ascii"),
+                "manufacturer_candidates": ["Demo Solar"],
+                "model_candidates": ["D-620"],
+            }
+        },
+        "datasheet_extract": {
+            "data": {
+                "document": {
+                    "document_id": "doc.phase16",
+                    "equipment_type": "PV_MODULE",
+                    "manufacturer": "Demo Solar",
+                    "model": "D-620",
+                    "source_type": "MANUFACTURER_DATASHEET",
+                    "source_reference": "https://manufacturer.example/demo.pdf",
+                    "sha256": "a" * 64,
+                    "downloaded_at": "2026-10-05T00:00:00Z",
+                    "page_count": 1,
+                    "pages": ["placeholder"],
+                },
+                "text": {
+                    "pages": [
+                        "Maximum Power at STC: 620 W Open Circuit Voltage: 50.2 V "
+                        "Maximum Power Voltage: 42.1 V Short Circuit Current: 15.4 A "
+                        "Maximum Power Current: 14.73 A"
+                    ],
+                    "tables": [],
+                    "native_text_used": True,
+                    "table_parser_used": False,
+                    "ocr_used": False,
+                    "text_method": "NATIVE_TEXT",
+                },
+                "parser_version": "phase16-regex-v2",
+            }
+        },
+        "diagram_generate": {
+            "data": {
+                "diagram_type": "SLD",
+                "output_format": "BOTH",
+                "grid_network": grid,
+            }
+        },
+        "engineering_pipeline_run": {
+            "data": {
+                "study_id": "study.phase16",
+                "project_id": "project.phase16",
+                "site_reference": "site:phase16",
+                "grid_network": grid,
+            }
+        },
+    }
+
+
+@pytest.mark.parametrize("tool_name", [
+    "get_map_bbox",
+    "roof_polygon_from_points",
+    "measure_polygon",
+    "measure_distance",
+    "coordinate_to_local_xy",
+    "true_scale_layout",
+    "analyze_rooftop",
+    "document_analyze",
+    "datasheet_extract",
+    "diagram_generate",
+    "engineering_pipeline_run",
+])
+def test_phase16_mature_tools_through_mcp_transport(client, tool_name):
+    session, _ = client
+    init = rpc(
+        session,
+        "initialize",
+        {
+            "protocolVersion": "2025-06-18",
+            "capabilities": {},
+            "clientInfo": {"name": "phase16-test", "version": "1"},
+        },
+    )
+    result(init)
+    headers = {
+        "MCP-Protocol-Version": "2025-06-18",
+        "Origin": "https://client.example.com",
+    }
+    session_id = init.headers.get("mcp-session-id")
+    if session_id:
+        headers["Mcp-Session-Id"] = session_id
+    session.post(
+        "/mcp",
+        json={"jsonrpc": "2.0", "method": "notifications/initialized"},
+        headers={"Accept": "application/json, text/event-stream", **headers},
+    )
+
+    args = _phase16_tool_arguments()[tool_name]
+    output = result(
+        rpc(
+            session,
+            "tools/call",
+            {"name": tool_name, "arguments": args},
+            headers=headers,
+        )
+    )
+    assert not output["result"].get("isError"), output
+
+
+@pytest.mark.parametrize(
+    ("path", "tool_name"),
+    [
+        ("/v1/rooftop/analyze", "analyze_rooftop"),
+        ("/v1/documents/analyze", "document_analyze"),
+        ("/v1/datasheets/extract", "datasheet_extract"),
+        ("/v1/diagrams/generate", "diagram_generate"),
+        ("/v1/engineering/pipeline/run", "engineering_pipeline_run"),
+    ],
+)
+def test_phase16_rest_surfaces_use_same_typed_payloads(client, path, tool_name):
+    session, _ = client
+    response = session.post(
+        path,
+        json=_phase16_tool_arguments()[tool_name]["data"],
+        headers={"Authorization": "Bearer test-secret"},
+    )
+    assert response.status_code == 200, response.text
+
+
+def test_phase16_does_not_expose_foundation_only_geocoding_as_mcp_tool():
+    assert "geocode" not in ADDED_TOOLS
+    assert "reverse_geocode" not in ADDED_TOOLS
+
+
+def _phase16_tool_arguments():
+    from test_document_intelligence_v2 import text_pdf
+
+    roof = {
+        "type": "Polygon",
+        "coordinates": [[
+            [500000.0, 3900000.0],
+            [500010.0, 3900000.0],
+            [500010.0, 3900010.0],
+            [500000.0, 3900010.0],
+            [500000.0, 3900000.0],
+        ]],
+    }
+    source = {
+        "source_type": "USER_DRAWN",
+        "source": "phase16-test",
+        "confidence": 0.95,
+    }
+    grid = {
+        "network_id": "grid.phase16",
+        "buses": [{"bus_id": "b1", "nominal_voltage_kv": 20.0}],
+        "lines": [],
+        "transformers": [],
+        "loads": [],
+        "generators": [],
+        "storage": [],
+        "external_grids": [{"external_grid_id": "utility", "bus_id": "b1"}],
+        "source": "phase16-test",
+    }
+    pdf = text_pdf(
+        "Demo Solar D-620 Maximum Power at STC 620 W Open Circuit Voltage 50.2 V "
+        "Maximum Power Voltage 42.1 V Short Circuit Current 15.4 A "
+        "Maximum Power Current 14.73 A Module Efficiency 22.4 percent "
+        "Maximum System Voltage 1500 V"
+    )
+    return {
+        "get_map_bbox": {
+            "data": {"latitude": 35.7, "longitude": 51.4, "radius_m": 100.0}
+        },
+        "roof_polygon_from_points": {
+            "data": {
+                "points": [
+                    {"x": 500000.0, "y": 3900000.0},
+                    {"x": 500010.0, "y": 3900000.0},
+                    {"x": 500010.0, "y": 3900010.0},
+                    {"x": 500000.0, "y": 3900010.0},
+                ],
+                "crs": "EPSG:32639",
+                "source": source,
+            }
+        },
+        "measure_polygon": {
+            "data": {"geometry": roof, "crs": "EPSG:32639"}
+        },
+        "measure_distance": {
+            "data": {
+                "left": {"type": "Point", "coordinates": [500000.0, 3900000.0]},
+                "right": {"type": "Point", "coordinates": [500003.0, 3900004.0]},
+                "crs": "EPSG:32639",
+            }
+        },
+        "coordinate_to_local_xy": {
+            "data": {
+                "coordinate": {"x": 500003.0, "y": 3900004.0},
+                "origin": {"x": 500000.0, "y": 3900000.0},
+                "crs": "EPSG:32639",
+            }
+        },
+        "true_scale_layout": {
+            "data": {
+                "boundary": roof,
+                "crs": "EPSG:32639",
+                "module_width_m": 1.0,
+                "module_height_m": 2.0,
+                "orientation_deg": 0.0,
+                "max_module_count": 100,
+            }
+        },
+        "analyze_rooftop": {
+            "data": {
+                "rooftop_study_id": "roof.phase16",
+                "roof_geometry": roof,
+                "roof_crs": "EPSG:32639",
+                "roof_source": source,
+                "edge_setback_m": 0.0,
+                "explicit_module": {
+                    "width_m": 1.0,
+                    "height_m": 2.0,
+                    "pmax_w": 500.0,
+                    "source": source,
+                    "confidence": "MEDIUM",
+                },
+                "layout_reference_deg": 0.0,
+            }
+        },
+        "document_analyze": {
+            "data": {
+                "filename": "demo.pdf",
+                "mime_type": "application/pdf",
+                "content_base64": base64.b64encode(pdf).decode("ascii"),
+                "manufacturer_candidates": ["Demo Solar"],
+                "model_candidates": ["D-620"],
+            }
+        },
+        "datasheet_extract": {
+            "data": {
+                "document": {
+                    "document_id": "doc.phase16",
+                    "equipment_type": "PV_MODULE",
+                    "manufacturer": "Demo Solar",
+                    "model": "D-620",
+                    "source_type": "MANUFACTURER_DATASHEET",
+                    "source_reference": "https://manufacturer.example/demo.pdf",
+                    "sha256": "a" * 64,
+                    "downloaded_at": "2026-10-05T00:00:00Z",
+                    "page_count": 1,
+                    "pages": ["placeholder"],
+                },
+                "text": {
+                    "pages": [
+                        "Maximum Power at STC: 620 W Open Circuit Voltage: 50.2 V "
+                        "Maximum Power Voltage: 42.1 V Short Circuit Current: 15.4 A "
+                        "Maximum Power Current: 14.73 A"
+                    ],
+                    "tables": [],
+                    "native_text_used": True,
+                    "table_parser_used": False,
+                    "ocr_used": False,
+                    "text_method": "NATIVE_TEXT",
+                },
+                "parser_version": "phase16-regex-v2",
+            }
+        },
+        "diagram_generate": {
+            "data": {
+                "diagram_type": "SLD",
+                "output_format": "BOTH",
+                "grid_network": grid,
+            }
+        },
+        "engineering_pipeline_run": {
+            "data": {
+                "study_id": "study.phase16",
+                "project_id": "project.phase16",
+                "site_reference": "site:phase16",
+                "grid_network": grid,
+            }
+        },
+    }
+
+
+@pytest.mark.parametrize("tool_name", [
+    "get_map_bbox",
+    "roof_polygon_from_points",
+    "measure_polygon",
+    "measure_distance",
+    "coordinate_to_local_xy",
+    "true_scale_layout",
+    "analyze_rooftop",
+    "document_analyze",
+    "datasheet_extract",
+    "diagram_generate",
+    "engineering_pipeline_run",
+])
+def test_phase16_mature_tools_through_mcp_transport(client, tool_name):
+    session, _ = client
+    init = rpc(
+        session,
+        "initialize",
+        {
+            "protocolVersion": "2025-06-18",
+            "capabilities": {},
+            "clientInfo": {"name": "phase16-test", "version": "1"},
+        },
+    )
+    result(init)
+    headers = {
+        "MCP-Protocol-Version": "2025-06-18",
+        "Origin": "https://client.example.com",
+    }
+    session_id = init.headers.get("mcp-session-id")
+    if session_id:
+        headers["Mcp-Session-Id"] = session_id
+    session.post(
+        "/mcp",
+        json={"jsonrpc": "2.0", "method": "notifications/initialized"},
+        headers={"Accept": "application/json, text/event-stream", **headers},
+    )
+
+    args = _phase16_tool_arguments()[tool_name]
+    output = result(
+        rpc(
+            session,
+            "tools/call",
+            {"name": tool_name, "arguments": args},
+            headers=headers,
+        )
+    )
+    assert not output["result"].get("isError"), output
+
+
+@pytest.mark.parametrize(
+    ("path", "tool_name"),
+    [
+        ("/v1/rooftop/analyze", "analyze_rooftop"),
+        ("/v1/documents/analyze", "document_analyze"),
+        ("/v1/datasheets/extract", "datasheet_extract"),
+        ("/v1/diagrams/generate", "diagram_generate"),
+        ("/v1/engineering/pipeline/run", "engineering_pipeline_run"),
+    ],
+)
+def test_phase16_rest_surfaces_use_same_typed_payloads(client, path, tool_name):
+    session, _ = client
+    response = session.post(
+        path,
+        json=_phase16_tool_arguments()[tool_name]["data"],
+        headers={"Authorization": "Bearer test-secret"},
+    )
+    assert response.status_code == 200, response.text
+
+
+def test_phase16_does_not_expose_foundation_only_geocoding_as_mcp_tool():
+    assert "geocode" not in ADDED_TOOLS
+    assert "reverse_geocode" not in ADDED_TOOLS
