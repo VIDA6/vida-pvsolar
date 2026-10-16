@@ -97,8 +97,19 @@ async def _confirmed(request: Request):
     session = _session(request)
     form = await request.form()
     csrf = form.get("csrf", "")
-    if (request.headers.get("origin") != ORIGIN or not isinstance(csrf, str)
-            or not secrets.compare_digest(csrf, session["csrf"])):
+
+    origin = request.headers.get("origin")
+    referer = request.headers.get("referer", "")
+    same_origin = origin == ORIGIN or (
+        origin is None
+        and urlparse(referer).scheme == "https"
+        and urlparse(referer).netloc == urlparse(ORIGIN).netloc
+    )
+    valid_csrf = (
+        isinstance(csrf, str)
+        and secrets.compare_digest(csrf, session["csrf"])
+    )
+    if not same_origin or not valid_csrf:
         raise HTTPException(403, "Invalid connection confirmation")
     return session
 
