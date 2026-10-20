@@ -19,6 +19,7 @@ ORIGINAL_TOOLS = (
     'pv_financial_model', 'validate_pv_design',
 )
 ADDED_TOOLS = (
+    'satellite_imagery_providers', 'satellite_imagery_search',
     'design_pv_system', 'simulate_pv_bess_8760', 'optimize_pv_system',
     'analyze_design_change', 'generate_engineering_report', 'review_pv_performance',
     'explain_design_decision',
