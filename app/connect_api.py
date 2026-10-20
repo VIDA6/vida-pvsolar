@@ -49,7 +49,7 @@ router = APIRouter(prefix="/connect", tags=["connect"])
 ORIGIN = "https://vida-pvsolar.onrender.com"
 CALLBACK = ORIGIN + "/connect/whop/callback"
 
-OWNER_EMAIL = "hira.surena@gmail.com"
+OWNER_EMAILS = frozenset({"hira.surena@gmail.com", "vida.moshfegh@gmail.com"})
 
 COOKIE = "__Host-vida_connect"
 WHOP_COOKIE = "__Host-vida_connect_whop"
@@ -366,7 +366,7 @@ def start(
             "state": state,
             "csrf": secrets.token_urlsafe(32),
             "owner_login": (incoming.get("email_verified") is True
-                            and (incoming.get("email") or "").strip().lower() == OWNER_EMAIL),
+                            and (incoming.get("email") or "").strip().lower() in OWNER_EMAILS),
         },
         secret,
         algorithm="HS256",
