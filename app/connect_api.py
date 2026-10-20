@@ -615,7 +615,7 @@ async def _finish(session, *, owner_login=False):
         if unavailable:
             return _page(
                 '<h1>Subscription verification is temporarily unavailable</h1>'
-                '<p>You do not need to pay again.</p>'
+                '<p>You do not need to pay again. <span lang="fa" dir="rtl">نیازی به پرداخت مجدد نیست</span></p>'
                 + _form(
                     session,
                     "/connect/finish",
