@@ -49,6 +49,8 @@ router = APIRouter(prefix="/connect", tags=["connect"])
 ORIGIN = "https://vida-pvsolar.onrender.com"
 CALLBACK = ORIGIN + "/connect/whop/callback"
 
+OWNER_EMAIL = "hira.surena@gmail.com"
+
 COOKIE = "__Host-vida_connect"
 WHOP_COOKIE = "__Host-vida_connect_whop"
 
@@ -363,6 +365,8 @@ def start(
             "vida_issuer": issuer,
             "state": state,
             "csrf": secrets.token_urlsafe(32),
+            "owner_login": (incoming.get("email_verified") is True
+                            and (incoming.get("email") or "").strip().lower() == OWNER_EMAIL),
         },
         secret,
         algorithm="HS256",
@@ -413,6 +417,8 @@ async def continue_page(request: Request):
         'Return here after purchase. '
         'If you have already purchased, do not pay again.</p>'
         + _checkout_links()
+        + (_form(session, "/connect/owner-login", "Continue without payment verification")
+           if session.get("owner_login") is True else "")
     )
 
 
@@ -568,6 +574,14 @@ async def whop_callback(request: Request):
     return response
 
 
+@router.post("/owner-login")
+async def owner_login(request: Request):
+    session = await _confirmed(request)
+    if session.get("owner_login") is not True:
+        raise HTTPException(403, "Owner login is not available for this account")
+    return await _finish(session, owner_login=True)
+
+
 @router.post("/finish")
 async def finish(request: Request):
     return await _finish(
@@ -575,7 +589,7 @@ async def finish(request: Request):
     )
 
 
-async def _finish(session):
+async def _finish(session, *, owner_login=False):
     secret, issuer, hostname, _, _, _ = _config()
 
     principal = SimpleNamespace(
@@ -585,10 +599,11 @@ async def _finish(session):
     )
 
     try:
-        await run_in_threadpool(
-            enforce_premium_for_principal,
-            principal,
-        )
+        if not (owner_login and session.get("owner_login") is True):
+            await run_in_threadpool(
+                enforce_premium_for_principal,
+                principal,
+            )
 
     except PremiumRequired as exc:
         unavailable = str(exc) in {
@@ -632,7 +647,8 @@ async def _finish(session):
             "exp": now + 60,
             "state": session["state"],
             "purpose": "vida-connect-complete",
-            "access_verified": True,
+            "access_verified": not owner_login,
+            "owner_login": owner_login,
         },
         secret,
         algorithm="HS256",
