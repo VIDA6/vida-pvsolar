@@ -198,3 +198,14 @@ def site_suitability(req: SiteSuitabilityRequest):
         ).model_dump(mode="json")
     except Exception as exc:
         raise _bad_request(exc) from None
+
+
+from .services.commercial_imagery import ImagerySearchRequest, search_imagery, provider_status as imagery_provider_status
+
+@router.get("/v1/site/imagery/providers")
+def commercial_imagery_status():
+    return imagery_provider_status()
+
+@router.post("/v1/site/imagery/search")
+async def commercial_imagery_search(req: ImagerySearchRequest):
+    return await search_imagery(req)
