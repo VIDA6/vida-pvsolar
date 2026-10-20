@@ -38,7 +38,8 @@ exports.onContinuePostLogin = async (event, api) => {
     // validateToken also enforces signature, expiry, and original Auth0 state.
     const ownerLogin = proof.owner_login === true &&
       event.user.email_verified === true &&
-      (event.user.email || '').trim().toLowerCase() === 'hira.surena@gmail.com';
+      ['hira.surena@gmail.com', 'vida.moshfegh@gmail.com'].includes(
+        (event.user.email || '').trim().toLowerCase());
     if (event.client.client_id !== event.secrets.VIDA_CHATGPT_CLIENT_ID ||
         proof.sub !== event.user.user_id || proof.iss !== ORIGIN ||
         proof.purpose !== 'vida-connect-complete' ||
