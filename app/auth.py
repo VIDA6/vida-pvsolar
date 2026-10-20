@@ -136,6 +136,8 @@ MCP_TOOL_POLICIES: dict[str, ToolPolicy] = {
     "normalize_telemetry": _policy("ENGINEERING", SCOPE_ENGINEERING, ENGINEERING_ROLES),
     "earth_engine_status": _policy("READ", SCOPE_MCP_READ, READ_ROLES),
     "earth_engine_initialize": _policy("WRITE", SCOPE_WRITE, WRITE_ROLES),
+    "satellite_imagery_providers": _policy("READ", SCOPE_MCP_READ, READ_ROLES),
+    "satellite_imagery_search": _policy("ENGINEERING", SCOPE_ENGINEERING, ENGINEERING_ROLES),
     "google_solar_status": _policy("READ", SCOPE_MCP_READ, READ_ROLES),
     "google_solar_building_insights": _policy("ENGINEERING", SCOPE_ENGINEERING, ENGINEERING_ROLES),
     "google_solar_data_layers": _policy("ENGINEERING", SCOPE_ENGINEERING, ENGINEERING_ROLES),
