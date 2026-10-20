@@ -854,6 +854,18 @@ def pvsyst_prepare_catalog_record(
 
 
 
+from .services.commercial_imagery import ImagerySearchRequest, search_imagery, provider_status as imagery_provider_status
+
+@mcp.tool()
+def satellite_imagery_providers() -> dict[str, Any]:
+    """Report Vantor/UP42 credential readiness without exposing secrets or claiming live access."""
+    return imagery_provider_status()
+
+@mcp.tool()
+async def satellite_imagery_search(data: ImagerySearchRequest) -> dict[str, Any]:
+    """Search Vantor or UP42 archive metadata by WGS84 bbox. No purchases or full-resolution downloads."""
+    return _bounded(await search_imagery(data))
+
 transport_security = TransportSecuritySettings(
     enable_dns_rebinding_protection=True,
     allowed_hosts=list(settings.mcp_allowed_hosts),
