@@ -346,6 +346,18 @@ def test_every_added_tool_through_transport(client, monkeypatch, tmp_path, name)
     # legacy exhaustive transport fixture stays in exact registry parity.
     from test_mcp_wiring import _phase16_tool_arguments
     arguments.update(_phase16_tool_arguments())
+    from app.services import commercial_imagery
+    monkeypatch.setenv("VIDA_VANTOR_API_KEY", "transport-test-key")
+    monkeypatch.setattr(commercial_imagery, "_request_json", lambda *a, **k: {
+        "features": [{"id": "transport-scene", "collection": "wv03-vnir",
+                      "properties": {"gsd": 0.3, "datetime": "2026-10-01T00:00:00Z"}}]
+    })
+    arguments.update({
+        "satellite_imagery_providers": {},
+        "satellite_imagery_search": {"data": {
+            "provider": "VANTOR", "bbox": [51.4, 35.7, 51.401, 35.701], "limit": 1,
+        }},
+    })
     assert set(arguments) == set(ADDED_TOOLS)
     session, headers = initialize(client)
     response = result(rpc(
