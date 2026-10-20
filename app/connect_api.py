@@ -675,7 +675,9 @@ async def _finish(session, *, owner_login=False):
         + '<button type="submit">'
         'Complete connection to ChatGPT'
         '</button></form>',
-        action_origin="https://" + hostname,
+        # Chrome also checks form-action on the Auth0 redirect to ChatGPT.
+        # Keep both destinations explicit; never allow arbitrary HTTPS hosts.
+        action_origin="https://" + hostname + " https://chatgpt.com",
     )
 
     response.delete_cookie(
