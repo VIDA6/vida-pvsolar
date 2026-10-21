@@ -92,6 +92,7 @@ from .services import (
     site_intelligence,
     telemetry,
 )
+from .services.cloud_3d_export import layout_to_obj
 from .services.tsetmc import TSETMCProvider
 from .services.engineering_pipeline import run_engineering_pipeline as run_unified_engineering_pipeline
 
