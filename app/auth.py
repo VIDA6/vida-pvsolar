@@ -401,7 +401,9 @@ class OIDCTokenVerifier:
                 self._jwks.get_signing_key_from_jwt, token
             )
             return self._decode_with_key(token, signing_key.key)
-        except (InvalidTokenError, PyJWKClientError, OSError, ValueError, TypeError):
+        except (InvalidTokenError, PyJWKClientError, OSError, ValueError, TypeError) as exc:
+            # Record only the failure type; tokens and claims must stay private.
+            logger.warning("oidc_token_rejected reason=%s", type(exc).__name__)
             return None
 
     async def verify_token(self, token: str) -> AccessToken | None:
