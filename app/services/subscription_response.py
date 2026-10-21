@@ -3,7 +3,7 @@ from __future__ import annotations
 import os
 
 PURCHASE_URL = "https://vida-energy-expert.whop.site"
-PLUGIN_URL = "https://chatgpt.com/plugins/plugin_asdk_app_6ad1f2da8e108191bd40627fe05b22d2"
+PLUGIN_URL = "https://chatgpt.com/plugins/plugin_f37bda8813388191989171e89b799413"
 CHECKOUT_URLS = {
     "monthly": "https://whop.com/checkout/ch_QjHAIZEoRCVhp2L/",
     "annual": "https://whop.com/checkout/ch_VVPLflDJbT4YBat/",
@@ -27,7 +27,7 @@ def subscription_required() -> dict:
         "renewal_url": PURCHASE_URL,
         "checkout_urls": dict(CHECKOUT_URLS),
         "post_purchase_url": PLUGIN_URL,
-        "account_link_start_path": "/v1/auth/whop/start",
+        "account_link_start_path": "/v1/auth/whop/open",
         "billing_model": "subscription",
         "retry_after_purchase": True,
     }
@@ -41,7 +41,9 @@ def subscription_tool_result(principal=None, reason: str = "") -> dict:
             "message": "بررسی اشتراک ویدا موقتاً در دسترس نیست. کمی بعد دوباره تلاش کنید؛ نیازی به پرداخت مجدد نیست.",
             "retryable": True,
         }
-    elif (principal and os.getenv("DATABASE_URL", "").strip()
+    elif (principal and getattr(principal, "auth_type", None) == "oidc"
+            and getattr(principal, "issuer", None) and getattr(principal, "subject", None)
+            and os.getenv("DATABASE_URL", "").strip()
             and os.getenv("VIDA_WHOP_OAUTH_CLIENT_ID", "").startswith("app_")):
         from .whop_postgres import issue_handoff
         import psycopg
@@ -50,7 +52,7 @@ def subscription_tool_result(principal=None, reason: str = "") -> dict:
             guidance["account_link_url"] = (
                 "https://vida-pvsolar.onrender.com/v1/auth/whop/open?ticket=" + ticket
             )
-            guidance["message"] += "\nاتصال حساب پس از خرید: " + guidance["account_link_url"]
+            guidance["message"] += "\n[اتصال امن حساب Whop به VIDA](" + guidance["account_link_url"] + ")"
         except (psycopg.Error, OSError, ValueError):
             guidance = {"code": "SUBSCRIPTION_CHECK_UNAVAILABLE",
                 "message": "اتصال حساب ویدا موقتاً در دسترس نیست. دوباره تلاش کنید؛ نیازی به پرداخت مجدد نیست.",
