@@ -190,6 +190,7 @@ MCP_TOOL_POLICIES: dict[str, ToolPolicy] = {
     "tsetmc_fetch_daily_snapshots": _policy("ENGINEERING", SCOPE_ENGINEERING, ENGINEERING_ROLES),
     "pvsyst_prepare_catalog_record": _policy("ENGINEERING", SCOPE_ENGINEERING, ENGINEERING_ROLES),
     "layout_project_3d": _policy("ENGINEERING", SCOPE_ENGINEERING, ENGINEERING_ROLES),
+    "export_layout_obj": _policy("ENGINEERING", SCOPE_ENGINEERING, ENGINEERING_ROLES),
     "shading_obstacle_scene_3d": _policy("ENGINEERING", SCOPE_ENGINEERING, ENGINEERING_ROLES),
     "tracker_singleaxis": _policy("ENGINEERING", SCOPE_ENGINEERING, ENGINEERING_ROLES),
     "bifacial_infinite_sheds": _policy("ENGINEERING", SCOPE_ENGINEERING, ENGINEERING_ROLES),
