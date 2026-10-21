@@ -18,7 +18,7 @@ from .services.whop_live_access import WhopAccessUnavailable, check_product_acce
 
 CONNECT_REDIRECT_URI = "https://vida-pvsolar.onrender.com/connect/whop/callback"
 EXPERT_PRODUCT_ID = "prod_XmqLVW2UqjUuL"
-PLUGIN_URL = "https://chatgpt.com/plugins/plugin_asdk_app_6ad1f2da8e108191bd40627fe05b22d2"
+PLUGIN_URL = "https://chatgpt.com/plugins/plugin_f37bda8813388191989171e89b799413"
 CONNECT_CHECKOUTS = {
     "monthly": "https://whop.com/checkout/ch_ZbwXeDqsLJ5FuqS/",
     "yearly": "https://whop.com/checkout/ch_vh8ijC9lK5VpMoK/",
