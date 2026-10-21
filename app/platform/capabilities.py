@@ -30,7 +30,7 @@ ADDED_TOOLS = (
     'integration_inbox', 'integration_request_detail', 'integration_project_draft',
     'market_store_status', 'market_latest', 'market_history', 'market_report_latest',
     'tsetmc_fetch_daily_snapshots', 'pvsyst_prepare_catalog_record',
-    'layout_project_3d', 'shading_obstacle_scene_3d',
+    'layout_project_3d', 'export_layout_obj', 'shading_obstacle_scene_3d',
     'tracker_singleaxis', 'bifacial_infinite_sheds',
     'get_map_bbox', 'roof_polygon_from_points', 'measure_polygon', 'measure_distance',
     'coordinate_to_local_xy', 'true_scale_layout', 'analyze_rooftop',
