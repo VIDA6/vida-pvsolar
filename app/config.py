@@ -74,7 +74,7 @@ class Settings:
     ).strip().lower())
     oidc_issuer: str = field(default_factory=lambda: os.getenv(
         "VIDA_OIDC_ISSUER", ""
-    ).strip().rstrip("/"))
+    ).strip())
     oidc_jwks_url: str = field(default_factory=lambda: os.getenv(
         "VIDA_OIDC_JWKS_URL", ""
     ).strip())
