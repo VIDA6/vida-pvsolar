@@ -92,6 +92,7 @@ from .services import (
     site_intelligence,
     telemetry,
 )
+from .services.cloud_3d_export import layout_to_obj
 from .services.tsetmc import TSETMCProvider
 from .services.engineering_pipeline import run_engineering_pipeline as run_unified_engineering_pipeline
 
@@ -296,6 +297,13 @@ def pack_pv_modules(
 def layout_project_3d(data: Layout3DProjectionRequest) -> dict[str, Any]:
     """Project metric module footprints onto a fitted roof plane and return XYZ geometry plus shade samples."""
     return project_layout_to_plane(data)
+
+
+@mcp.tool()
+def export_layout_obj(feature_collection: dict[str, Any]) -> dict[str, Any]:
+    """Export local XYZ polygon geometry as a headless Wavefront OBJ document."""
+    obj = layout_to_obj(feature_collection)
+    return {"format": "obj", "filename": "vida_pv_layout.obj", "content": obj, "cloud_native": True}
 
 
 @mcp.tool()
