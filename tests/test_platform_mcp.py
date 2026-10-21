@@ -358,6 +358,14 @@ def test_every_added_tool_through_transport(client, monkeypatch, tmp_path, name)
             "provider": "VANTOR", "bbox": [51.4, 35.7, 51.401, 35.701], "limit": 1,
         }},
     })
+    arguments["export_layout_obj"] = {"feature_collection": {
+        "type": "FeatureCollection",
+        "features": [{"type": "Feature", "geometry": {
+            "type": "Polygon", "coordinates": [[
+                [0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0], [0, 0, 0]
+            ]]
+        }}],
+    }}
     assert set(arguments) == set(ADDED_TOOLS)
     session, headers = initialize(client)
     response = result(rpc(
