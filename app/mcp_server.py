@@ -300,6 +300,13 @@ def layout_project_3d(data: Layout3DProjectionRequest) -> dict[str, Any]:
 
 
 @mcp.tool()
+def export_layout_obj(feature_collection: dict[str, Any]) -> dict[str, Any]:
+    """Export local XYZ polygon geometry as a headless Wavefront OBJ document."""
+    obj = layout_to_obj(feature_collection)
+    return {"format": "obj", "filename": "vida_pv_layout.obj", "content": obj, "cloud_native": True}
+
+
+@mcp.tool()
 def shading_obstacle_scene_3d(
     data: FoundationSceneShadingRequest,
 ) -> dict[str, Any]:
