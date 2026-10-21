@@ -6,6 +6,8 @@ import re
 import secrets
 import sqlite3
 from html import escape
+import base64
+import hashlib
 
 import psycopg
 from fastapi import APIRouter, HTTPException, Request
@@ -31,14 +33,66 @@ _HEADERS = {"Cache-Control": "no-store", "Referrer-Policy": "no-referrer",
             "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'"}
 
 
+_PAGE_CSS = """
+:root{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:#172b32;background:#f4f8f6}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at 0 100%,#d9ede4,transparent 38%),#f4f8f6}
+header{display:flex;justify-content:space-between;align-items:center;padding:22px max(24px,calc((100vw - 1060px)/2));background:#fff;border-bottom:1px solid #e1ebe6}
+.logo{font-weight:850;font-size:24px;color:#086a4b;letter-spacing:-.04em}.logo small{display:block;color:#627b74;font-size:12px;letter-spacing:0}
+header span{color:#56766c;font-size:13px}main{max-width:1060px;margin:0 auto;padding:72px 24px 48px;display:grid;grid-template-columns:1fr 430px;gap:56px;align-items:center}
+.kicker{font-size:12px;font-weight:800;letter-spacing:.13em;color:#0b8b61;text-transform:uppercase}
+h1{font-size:clamp(35px,5vw,56px);line-height:1.12;letter-spacing:-.05em;margin:18px 0;color:#142f2a}
+.lead{font-size:18px;line-height:1.7;color:#526d65;max-width:540px}.features{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-top:32px}
+.feature{padding:18px;background:#fff;border:1px solid #e0ebe5;border-radius:16px;font-weight:650;font-size:14px;color:#25463c}
+.panel{padding:32px;background:#fff;border:1px solid #e0ebe5;border-radius:24px;box-shadow:0 18px 60px #1c493019}
+.panel h2{font-size:23px;margin:0 0 12px}.notice{border-radius:13px;background:#f0f8f3;border:1px solid #d3eadd;color:#265a47;padding:15px;line-height:1.6;margin:18px 0 24px}
+.steps{display:flex;gap:12px;flex-direction:column;margin:20px 0}.step{display:flex;align-items:center;gap:12px;color:#4e6961;font-size:14px}.num{display:grid;place-items:center;background:#e4f5ec;color:#07855b;width:30px;height:30px;border-radius:50%;font-weight:800;flex-shrink:0}
+.action{display:block;text-align:center;background:#087451;color:#fff;padding:15px 18px;border-radius:12px;font-weight:750;text-decoration:none;margin-top:12px}.action:hover{background:#065b40}
+.secondary{display:block;text-align:center;padding:12px;text-decoration:none;color:#087451;font-weight:700}.plans{display:flex;flex-wrap:wrap;gap:8px;margin-top:24px}.plans a{border:1px solid #d9e8df;border-radius:9px;padding:9px 12px;color:#23624a;text-decoration:none;font-size:12px;font-weight:650}
+footer{font-size:12px;color:#7b9189;text-align:center;padding:20px}
+@media(max-width:820px){main{grid-template-columns:1fr;gap:28px;padding-top:44px}.panel{padding:24px}.features{margin-top:24px}}@media(max-width:460px){header{padding:18px 22px}.features{grid-template-columns:1fr}h1{font-size:36px}}
+"""
+_PAGE_CSS_HASH = base64.b64encode(hashlib.sha256(_PAGE_CSS.encode()).digest()).decode()
+
+
 def _page(message: str, status: int = 200):
-    labels = {"monthly": "اشتراک ماهانه", "yearly": "اشتراک سالانه", "one_time": "خرید یک‌باره"}
-    links = ''.join(f'<p><a href="{url}">{labels[key]}</a></p>' for key, url in CONNECT_CHECKOUTS.items())
-    return HTMLResponse('<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8">'
-        '<meta name="viewport" content="width=device-width,initial-scale=1"><title>اتصال ویدا</title>'
-        '<h1>اتصال ویدا به ChatGPT</h1><p>' + escape(message) + '</p>' + links +
-        '<p><a href="/connect/continue">خرید کرده‌ام؛ دوباره تلاش کن</a></p>'
-        f'<p><a href="{PLUGIN_URL}">بازگشت به افزونه در ChatGPT</a></p></html>', status_code=status, headers=_HEADERS)
+    labels = {"monthly": "Monthly plan", "yearly": "Annual plan", "one_time": "One-time purchase"}
+    links = "".join(
+        f'<a href="{url}" target="_blank" rel="noopener noreferrer">{labels[key]}</a>'
+        for key, url in CONNECT_CHECKOUTS.items()
+    )
+    content = (
+        '<!doctype html><html lang="en" dir="ltr"><head><meta charset="utf-8">'
+        '<meta name="viewport" content="width=device-width,initial-scale=1">'
+        '<meta name="theme-color" content="#f4f8f6"><title>Connect Whop | VIDA PVSolar Expert</title>'
+        '<style>' + _PAGE_CSS + '</style></head><body>'
+        '<header><div class="logo">VIDA<small>PVSolar Expert</small></div>'
+        '<span>Secure account connection</span></header>'
+        '<main><section><div class="kicker">VIDA Energy Intelligence</div>'
+        '<h1>Connect VIDA to ChatGPT</h1>'
+        '<p class="lead">Bring your Whop membership and advanced solar engineering tools together securely.</p>'
+        '<div class="features"><div class="feature">Solar PV design</div>'
+        '<div class="feature">System optimization</div>'
+        '<div class="feature">Energy storage</div>'
+        '<div class="feature">Engineering analysis</div></div></section>'
+        '<section class="panel"><h2>Whop account connection</h2>'
+        '<p>Complete the steps below to link your verified account.</p>'
+        '<div class="steps"><div class="step"><span class="num">1</span>Sign in to Whop</div>'
+        '<div class="step"><span class="num">2</span>Verify your account</div>'
+        '<div class="step"><span class="num">3</span>Connect your VIDA identity</div></div>'
+        '<div class="notice" role="status">' + escape(message) + '</div>'
+        '<a class="action" href="/connect/continue">Try connecting again</a>'
+        '<a class="secondary" href="' + PLUGIN_URL + '">Return to ChatGPT plugin</a>'
+        '<div class="plans">' + links + '</div>'
+        '</section></main><footer>VIDA EnergySystems Expert · Secure OAuth connection</footer>'
+        '</body></html>'
+    )
+    return HTMLResponse(content, status_code=status, headers={
+        **_HEADERS,
+        "Content-Security-Policy": (
+            "default-src 'none'; style-src 'sha256-" + _PAGE_CSS_HASH
+            + "'; base-uri 'none'; frame-ancestors 'none'"
+        ),
+    })
 
 
 def _config():
