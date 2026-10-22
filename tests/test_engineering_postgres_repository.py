@@ -40,3 +40,19 @@ def test_get_rejects_wrong_key_before_database_connection(key):
 def test_list_rejects_invalid_pagination_before_database_connection(limit, offset):
     with pytest.raises(ValueError, match="INVALID_ENGINEERING_PAGINATION"):
         EngineeringRepository("projects").list(limit=limit, offset=offset)
+
+
+@pytest.mark.parametrize("domain", ["equipment", "loads", "bills", "integrations", "projects", "market"])
+def test_update_rejects_missing_key(domain):
+    with pytest.raises(ValueError, match="INVALID_ENGINEERING_PRIMARY_KEY"):
+        EngineeringRepository(domain).update({}, {"source": "x"})
+
+
+def test_update_rejects_primary_key_changes():
+    with pytest.raises(ValueError, match="INVALID_ENGINEERING_UPDATE"):
+        EngineeringRepository("projects").update({"project_id": "p"}, {"project_id": "q"})
+
+
+def test_update_rejects_empty_changes():
+    with pytest.raises(ValueError, match="INVALID_ENGINEERING_UPDATE"):
+        EngineeringRepository("projects").update({"project_id": "p"}, {})

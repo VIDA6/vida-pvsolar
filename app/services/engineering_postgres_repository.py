@@ -99,3 +99,31 @@ class EngineeringRepository:
                     (limit, offset),
                 )
                 return [dict(row) for row in cursor.fetchall()]
+
+    def update(self, key: Mapping[str, Any], changes: Mapping[str, Any]) -> dict[str, Any] | None:
+        """Update non-key fields with schema-validated parameterized SQL."""
+        if set(key) != set(self.spec.primary_key):
+            raise ValueError("INVALID_ENGINEERING_PRIMARY_KEY")
+        if not changes or set(changes) & set(self.spec.primary_key):
+            raise ValueError("INVALID_ENGINEERING_UPDATE")
+        with postgres.connect_postgres() as connection:
+            with connection.cursor() as cursor:
+                columns = self._columns(cursor)
+                if set(changes) - columns:
+                    raise ValueError("UNKNOWN_ENGINEERING_COLUMN")
+                assignments = sql.SQL(", ").join(
+                    sql.SQL("{} = {}").format(sql.Identifier(k), sql.Placeholder())
+                    for k in changes
+                )
+                predicates = sql.SQL(" AND ").join(
+                    sql.SQL("{} = {}").format(sql.Identifier(k), sql.Placeholder())
+                    for k in self.spec.primary_key
+                )
+                cursor.execute(
+                    sql.SQL("UPDATE {} SET {} WHERE {} RETURNING *").format(
+                        self._table(), assignments, predicates
+                    ),
+                    tuple(changes.values()) + tuple(key[k] for k in self.spec.primary_key),
+                )
+                row = cursor.fetchone()
+                return dict(row) if row is not None else None
