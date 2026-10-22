@@ -342,3 +342,14 @@ def resolve_exact(
     if row is None:
         return None
     return get_load(db_path, row['load_id'], row['revision'])
+
+
+def postgres_backend():
+    """Return the real opt-in PostgreSQL gateway; does not switch SQLite APIs.
+
+    Use only after selecting the PostgreSQL backend in an isolated test
+    environment. Full domain API parity is tracked separately.
+    """
+    from .engineering_postgres_repository import EngineeringRepository
+
+    return EngineeringRepository("loads")
