@@ -366,3 +366,14 @@ def store_status(db_path: str | Path) -> dict:
         "snapshot_count": snapshots,
         "latest_trading_date": latest,
     }
+
+
+def postgres_backend():
+    """Return the real opt-in PostgreSQL gateway; does not switch SQLite APIs.
+
+    Use only after selecting the PostgreSQL backend in an isolated test
+    environment. Full domain API parity is tracked separately.
+    """
+    from .engineering_postgres_repository import EngineeringRepository
+
+    return EngineeringRepository("market")
