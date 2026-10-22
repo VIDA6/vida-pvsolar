@@ -207,3 +207,14 @@ def save_project_draft(
             (draft.project_id, now, now, draft.request_id),
         )
     return draft
+
+
+def postgres_backend():
+    """Return the real opt-in PostgreSQL gateway; does not switch SQLite APIs.
+
+    Use only after selecting the PostgreSQL backend in an isolated test
+    environment. Full domain API parity is tracked separately.
+    """
+    from .engineering_postgres_repository import EngineeringRepository
+
+    return EngineeringRepository("integrations")
