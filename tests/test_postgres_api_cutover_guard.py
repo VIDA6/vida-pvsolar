@@ -13,7 +13,11 @@ def test_postgres_is_not_marked_runtime_ready(monkeypatch):
     monkeypatch.setattr(
         persistence,
         "settings",
-        replace(persistence.settings, persistence_backend="postgres"),
+        replace(
+            persistence.settings,
+            persistence_backend="postgres",
+            database_url="postgresql://test:test@127.0.0.1:1/vida_test",
+        ),
     )
     status = persistence.persistence_status()
     assert status.configured_backend == "postgres"
@@ -27,7 +31,11 @@ def test_sqlite_integration_api_fails_closed_when_postgres_selected(
     monkeypatch.setattr(
         persistence,
         "settings",
-        replace(persistence.settings, persistence_backend="postgres"),
+        replace(
+            persistence.settings,
+            persistence_backend="postgres",
+            database_url="postgresql://test:test@127.0.0.1:1/vida_test",
+        ),
     )
     with pytest.raises(RuntimeError, match="PERSISTENCE_BACKEND_NOT_READY"):
         integration_storage.initialize_store(tmp_path / "isolated.sqlite")
