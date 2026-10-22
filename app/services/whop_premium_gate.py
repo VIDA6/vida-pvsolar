@@ -29,11 +29,29 @@ class PremiumGateConfig:
     company_id: str = ""
 
 
+def _verified_allowlisted_principal(issuer: str, subject: str) -> bool:
+    """Exact issuer+subject pair from server-managed configuration only.
+
+    Format: VIDA_PREMIUM_ALLOWLIST_SUBJECTS='issuer|subject,issuer|subject'
+    Email addresses and Whop IDs are not accepted as authentication evidence.
+    """
+    raw = os.getenv("VIDA_PREMIUM_ALLOWLIST_SUBJECTS", "")
+    for entry in raw.split(","):
+        allowed_issuer, separator, allowed_subject = entry.strip().partition("|")
+        if (separator and allowed_issuer and allowed_subject
+                and issuer == allowed_issuer.strip()
+                and subject == allowed_subject.strip()):
+            return True
+    return False
+
+
 def require_premium(issuer: str, subject: str, authenticated: bool,
                     config: PremiumGateConfig, *, now: datetime | None = None) -> None:
     """Fail closed unless verified owner or verified linked active subscriber."""
     if not config.enabled or not authenticated or not issuer or not subject:
         raise PremiumRequired("PREMIUM_NOT_CONFIGURED_OR_UNAUTHENTICATED")
+    if _verified_allowlisted_principal(issuer, subject):
+        return
     if (config.owner_issuer and config.owner_subject and
         issuer == config.owner_issuer and subject == config.owner_subject):
         return
