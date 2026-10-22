@@ -366,6 +366,21 @@ def test_every_added_tool_through_transport(client, monkeypatch, tmp_path, name)
             ]]
         }}],
     }}
+    arguments["run_cloud_3d_pipeline"] = {"data": {
+        "layout": {
+            "feature_collection": {"type": "FeatureCollection", "features": [{
+                "type": "Feature", "properties": {"panel_id": "pv-1"},
+                "geometry": {"type": "Polygon", "coordinates": [[
+                    [0, 0], [1.3, 0], [1.3, 2.4], [0, 2.4], [0, 0]
+                ]]},
+            }]},
+            "plane": {"a": 0, "b": 0, "c": 0},
+        },
+        "scene": {"scene_id": "transport", "crs": "LOCAL_METRIC",
+                  "source": "synthetic test", "triangles": []},
+        "solar_azimuth_deg": 180,
+        "solar_elevation_deg": 45,
+    }}
     assert set(arguments) == set(ADDED_TOOLS)
     session, headers = initialize(client)
     response = result(rpc(
