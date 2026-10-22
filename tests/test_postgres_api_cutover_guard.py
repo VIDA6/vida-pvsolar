@@ -3,13 +3,18 @@
 These checks are deliberately local and never connect to production.
 """
 import pytest
+from dataclasses import replace
 
 from app import persistence
 from app.services import integration_storage
 
 
 def test_postgres_is_not_marked_runtime_ready(monkeypatch):
-    monkeypatch.setattr(persistence.settings, "persistence_backend", "postgres")
+    monkeypatch.setattr(
+        persistence,
+        "settings",
+        replace(persistence.settings, persistence_backend="postgres"),
+    )
     status = persistence.persistence_status()
     assert status.configured_backend == "postgres"
     assert status.runtime_ready is False
@@ -19,7 +24,11 @@ def test_postgres_is_not_marked_runtime_ready(monkeypatch):
 def test_sqlite_integration_api_fails_closed_when_postgres_selected(
     monkeypatch, tmp_path
 ):
-    monkeypatch.setattr(persistence.settings, "persistence_backend", "postgres")
+    monkeypatch.setattr(
+        persistence,
+        "settings",
+        replace(persistence.settings, persistence_backend="postgres"),
+    )
     with pytest.raises(RuntimeError, match="PERSISTENCE_BACKEND_NOT_READY"):
         integration_storage.initialize_store(tmp_path / "isolated.sqlite")
 
