@@ -38,6 +38,7 @@ from .platform.rooftop import RooftopStudyRequest
 from .platform.integrations import IntegrationSource, RequestStatus
 from .platform.site_intelligence import SiteIntelligenceRequest, SiteSuitabilityRequest
 from .platform.layout3d import Layout3DProjectionRequest, project_layout_to_plane
+from .services.cloud_3d_pipeline import run_cloud_3d_pipeline as _run_cloud_3d_pipeline
 from .platform.shading3d import (
     FoundationSceneShadingRequest,
     evaluate_foundation_scene_shading,
@@ -297,6 +298,12 @@ def pack_pv_modules(
 def layout_project_3d(data: Layout3DProjectionRequest) -> dict[str, Any]:
     """Project metric module footprints onto a fitted roof plane and return XYZ geometry plus shade samples."""
     return project_layout_to_plane(data)
+
+
+@mcp.tool()
+def run_cloud_3d_pipeline(data: dict[str, Any]) -> dict[str, Any]:
+    """Run local-metric PV 3D projection, direct shade, OBJ export and QA in the cloud."""
+    return _run_cloud_3d_pipeline(**data)
 
 
 @mcp.tool()
