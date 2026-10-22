@@ -361,3 +361,14 @@ def list_bills(
         BillRecord.model_validate_json(row['record_json'])
         for row in rows
     ]
+
+
+def postgres_backend():
+    """Return the real opt-in PostgreSQL gateway; does not switch SQLite APIs.
+
+    Use only after selecting the PostgreSQL backend in an isolated test
+    environment. Full domain API parity is tracked separately.
+    """
+    from .engineering_postgres_repository import EngineeringRepository
+
+    return EngineeringRepository("bills")
