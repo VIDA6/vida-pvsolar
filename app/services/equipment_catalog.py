@@ -656,3 +656,14 @@ def insert_revisions_bulk(
         "skipped_existing": skipped,
         **catalog_status(db_path),
     }
+
+
+def postgres_backend():
+    """Return the real opt-in PostgreSQL gateway; does not switch SQLite APIs.
+
+    Use only after selecting the PostgreSQL backend in an isolated test
+    environment. Full domain API parity is tracked separately.
+    """
+    from .engineering_postgres_repository import EngineeringRepository
+
+    return EngineeringRepository("equipment")
