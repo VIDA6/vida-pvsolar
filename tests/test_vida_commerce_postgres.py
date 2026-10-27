@@ -142,3 +142,17 @@ def test_separate_successful_payments_each_get_one_credit(monkeypatch):
     delivery(id='pay_second',event_id='evt_second')
     with s._connect() as conn:
         assert conn.execute('SELECT count(*) FROM vida_commerce.entitlements').fetchone()[0]==2
+
+
+def test_changed_project_input_can_select_new_purchased_credit(monkeypatch):
+    setup_single(monkeypatch)
+    original={'project_id':'project_a','study_id':'s1'}
+    s.evaluate('https://issuer/','auth0|buyer','pay_test',original,
+               lambda _:{'state':'REPORT_READY','report_reference':{'id':'r'}})
+    second=payment();second['id']='pay_second'
+    Provider.resources[('payments','pay_second')]=second
+    delivery(id='pay_second',event_id='evt_second')
+    assert s.candidates('https://issuer/','auth0|buyer',original)[0]=='pay_test'
+    revised={**original,'study_id':'s2'}
+    assert s.candidates('https://issuer/','auth0|buyer',revised)==['pay_second']
+    assert s.candidates('https://issuer/','auth0|other',revised)==[]

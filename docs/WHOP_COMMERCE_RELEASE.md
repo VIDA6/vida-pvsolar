@@ -109,7 +109,7 @@ Local: 52 tests passed (commerce policy/boundaries, existing real webhook HMAC t
 existing owner/retired-Connect tests); 8 PostgreSQL transaction tests passed in isolated GitHub Actions PostgreSQL16
 (run 40532109100, job 122287419084; total 60 tests passed). JavaScript syntax and new Python module compilation passed.
 A separate GitHub Actions workflow runs those transaction tests against PostgreSQL16
-without production credentials. Existing CI remains enabled and unchanged.
+without production credentials. Existing CI remains enabled; a focused commerce/OAuth/MCP check runs before the full suite.
 
 Unverified: live Whop configuration; real financial transactions and trials;
 production migration/activation; browser interaction with the real merchant;
@@ -128,3 +128,17 @@ These are release blockers, not claimed successes.
 The documented v1 variants route retains `plan_` IDs. Membership/payment and
 checkout v1 compatibility must be demonstrated against this merchant account
 before release; there is no fallback to guessed email linking or old Whop OAuth.
+
+### Follow-up regression fixes
+
+Full CI caught an asyncio import shadowing issue in an intermediate commit; the
+local import was removed. Route classification now lists commerce operations
+explicitly and rejects unknown commerce paths. The stale retired Whop status
+exception was removed without restoring the route. Subscription verification and
+billing handoff creation run outside the async REST/MCP event loop. Existing
+project reports are selected only for matching normalized input hashes, allowing
+a new purchased credit to evaluate revised input for the same project. Separate
+canonical payments from a reused checkout each receive one credit.
+
+Latest final-head full CI and provider release prerequisites must still be checked
+in the PR checks; passing fixtures never constitute a live Whop payment test.

@@ -79,10 +79,11 @@ def create_session(request: Request):
     ready()
     try:
         issuer, subject = policy.identity(getattr(request.state, "principal", None))
-        ticket = store.session(issuer, subject)
     except policy.CommerceError:
         raise HTTPException(401, "Verified Auth0 authentication required") from None
-    except psycopg.Error:
+    try:
+        ticket = store.session(issuer, subject)
+    except (policy.CommerceError, psycopg.Error):
         raise unavailable() from None
     return JSONResponse({"billing_url": ORIGIN + "/pricing#ticket=" + ticket}, headers={"Cache-Control": "no-store"})
 

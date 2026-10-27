@@ -6,9 +6,32 @@ import secrets
 from datetime import datetime, timezone
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
-from .whop_postgres import _connect
+from .whop_postgres import _connect as _billing_connect, WhopPostgresError
 from .vida_commerce import (CommerceError, Whop, plans, nested_id, resource_id,
                             membership_access, paid_single, timestamp, money)
+
+
+def _connect():
+    try:
+        return _billing_connect()
+    except WhopPostgresError:
+        raise CommerceError("COMMERCE_DATABASE_NOT_CONFIGURED") from None
+
+
+def input_digest(payload: dict) -> str:
+    return digest(json.dumps(payload, sort_keys=True, separators=(",", ":")).encode())
+
+
+def candidates(issuer: str, subject: str, payload: dict) -> list[str]:
+    with _connect() as conn:
+        rows = conn.execute("""SELECT e.provider_id FROM vida_commerce.entitlements e
+            JOIN vida_commerce.orders o ON o.id=e.order_id
+            LEFT JOIN vida_commerce.reports r ON r.provider_id=e.provider_id
+            WHERE o.issuer=%s AND o.subject=%s AND o.plan_key='one_time'
+            AND (r.input_hash=%s OR (r.id IS NULL AND NOT e.revoked))
+            ORDER BY (r.id IS NOT NULL) DESC,o.created_at,e.provider_id""",
+            (issuer, subject, input_digest(payload))).fetchall()
+    return [row[0] for row in rows]
 
 
 def digest(raw: bytes) -> str:
@@ -226,7 +249,7 @@ def evaluate(issuer: str, subject: str, purchase: str, payload: dict, runner) ->
     A crashed transaction rolls back its result and quota together. Execution
     must remain a deterministic evaluation, never an external purchase/action.
     """
-    encoded = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()
+    payload_hash = input_digest(payload)
     with _connect() as conn:
         conn.row_factory = dict_row
         lock(conn, "evaluation:" + purchase)
@@ -235,7 +258,7 @@ def evaluate(issuer: str, subject: str, purchase: str, payload: dict, runner) ->
             raise CommerceError("PURCHASE_NOT_FOUND")
         existing = conn.execute("SELECT * FROM vida_commerce.reports WHERE provider_id=%s", (purchase,)).fetchone()
         if existing:
-            if existing["input_hash"] != digest(encoded):
+            if existing["input_hash"] != payload_hash:
                 raise CommerceError("SINGLE_PROJECT_QUOTA_EXHAUSTED")
             return {"report_id": existing["id"], "result": existing["result"]}
         if not _current(Whop(), row)[0]:
@@ -245,7 +268,7 @@ def evaluate(issuer: str, subject: str, purchase: str, payload: dict, runner) ->
             return {"report_id": None, "quota_consumed": False, "result": result}
         report = secrets.token_urlsafe(24)
         conn.execute("INSERT INTO vida_commerce.reports(id,provider_id,project_id,input_hash,result) VALUES(%s,%s,%s,%s,%s)",
-                     (report, purchase, payload["project_id"], digest(encoded), Jsonb(result)))
+                     (report, purchase, payload["project_id"], payload_hash, Jsonb(result)))
         return {"report_id": report, "result": result}
 
 

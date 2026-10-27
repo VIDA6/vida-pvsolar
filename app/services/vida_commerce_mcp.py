@@ -24,22 +24,23 @@ def single_project_result(principal, tool_name: str, arguments: dict):
             data = UnifiedEngineeringPipelineRequest.model_validate(arguments.get('data'))
         except ValidationError:
             return {'isError': True, 'content': [{'type': 'text', 'text': 'Project input is invalid; the evaluation credit was not consumed.'}]}
-        with store._connect() as conn:
-            conn.row_factory = store.dict_row
-            # Prefer the already-purchased project's report before an unused credit.
-            row = conn.execute('''SELECT e.provider_id FROM vida_commerce.entitlements e
-                JOIN vida_commerce.orders o ON o.id=e.order_id
-                LEFT JOIN vida_commerce.reports r ON r.provider_id=e.provider_id
-                WHERE o.issuer=%s AND o.subject=%s AND o.plan_key='one_time'
-                AND (r.project_id=%s OR (r.id IS NULL AND NOT e.revoked))
-                ORDER BY (r.id IS NOT NULL) DESC,o.created_at LIMIT 1''',
-                (issuer, subject, data.project_id)).fetchone()
-        if not row:
+        payload = data.model_dump(mode='json')
+        credits = store.candidates(issuer, subject, payload)
+        if not credits:
             return None
         def run(payload):
             from app.services.engineering_pipeline import run_engineering_pipeline
             return run_engineering_pipeline(UnifiedEngineeringPipelineRequest.model_validate(payload)).model_dump(mode='json')
-        evaluated = store.evaluate(issuer, subject, row['provider_id'], data.model_dump(mode='json'), run)
+        evaluated = None
+        for purchase in credits:
+            try:
+                evaluated = store.evaluate(issuer, subject, purchase, payload, run)
+                break
+            except policy.CommerceError as exc:
+                if str(exc) not in {'PAYMENT_NOT_ACTIVE', 'SINGLE_PROJECT_QUOTA_EXHAUSTED'}:
+                    raise
+        if evaluated is None:
+            return None
         result = evaluated['result']
         result['vida_purchase_report_id'] = evaluated.get('report_id')
         return {'isError': False, 'content': [{'type': 'text', 'text': json.dumps(result,ensure_ascii=False)}], 'structuredContent': result}

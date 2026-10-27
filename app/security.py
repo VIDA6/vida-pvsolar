@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import asyncio
+
 import re
 
 from fastapi import Request
@@ -218,10 +220,10 @@ async def bearer_guard(request: Request, call_next):
     from .services.whop_premium_gate import PremiumRequired
     if premium_enforced(settings.environment) and is_premium_rest(request.method, request.url.path):
         try:
-            enforce_premium_for_principal(principal)
+            await asyncio.to_thread(enforce_premium_for_principal, principal)
         except PremiumRequired as exc:
             from .services.subscription_response import subscription_tool_result
-            return JSONResponse(status_code=403, content=subscription_tool_result(principal, str(exc))["structuredContent"],
+            return JSONResponse(status_code=403, content=(await asyncio.to_thread(subscription_tool_result, principal, str(exc)))["structuredContent"],
                                 headers={"Cache-Control": "no-store"})
 
     # Development mode with no configured token deliberately preserves local tests.
@@ -264,4 +266,5 @@ async def bearer_guard(request: Request, call_next):
         resource=resource,
     )
     return await call_next(request)
+
 

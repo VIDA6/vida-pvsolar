@@ -1,6 +1,8 @@
 """Stripe billing HTTP boundary."""
 from __future__ import annotations
 
+import asyncio
+
 import os
 import stripe
 from fastapi import APIRouter, HTTPException, Request
@@ -72,7 +74,7 @@ async def whop_webhook(request: Request):
         from .services.vida_commerce_store import process_delivery
         import psycopg
         try:
-            outcome = process_delivery(event, request.headers.get("webhook-id", ""), raw)
+            outcome = await asyncio.to_thread(process_delivery, event, request.headers.get("webhook-id", ""), raw)
         except CommerceError as exc:
             if str(exc) == "DELIVERY_CONFLICT":
                 raise HTTPException(409, "Whop delivery conflict") from None

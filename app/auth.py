@@ -531,7 +531,7 @@ class MCPToolScopeMiddleware:
             if token is None:
                 raise MCPError(code=-32003, message="Premium authentication required")
             try:
-                enforce_premium_for_principal(principal_from_access_token(token))
+                await asyncio.to_thread(enforce_premium_for_principal, principal_from_access_token(token))
             except PremiumRequired as exc:
                 from mcp.types import CallToolResult
                 from .services.subscription_response import subscription_tool_result
@@ -541,7 +541,7 @@ class MCPToolScopeMiddleware:
                         principal_from_access_token(token), tool_name, params.get("arguments") or {})
                     if single is not None:
                         return CallToolResult(**single)
-                return CallToolResult(**subscription_tool_result(principal_from_access_token(token), str(exc)))
+                return CallToolResult(**(await asyncio.to_thread(subscription_tool_result, principal_from_access_token(token), str(exc))))
         if token is None:
             return await call_next(ctx)
 
@@ -735,7 +735,7 @@ class MCPHTTPAuthorizationMiddleware:
         from .services.whop_premium_gate import PremiumRequired
         if premium_enforced(self.settings.environment) and is_premium_mcp(tool_name):
             try:
-                enforce_premium_for_principal(principal)
+                await asyncio.to_thread(enforce_premium_for_principal, principal)
             except PremiumRequired as exc:
                 from .services.subscription_response import subscription_tool_result
                 if str(exc) == "SUBSCRIPTION_REQUIRED":
@@ -749,7 +749,7 @@ class MCPHTTPAuthorizationMiddleware:
                 # A billing denial is a tool result, never an OAuth scope challenge.
                 await self._response(send, 200, {
                     "jsonrpc": "2.0", "id": payload.get("id"),
-                    "result": subscription_tool_result(principal, str(exc)),
+                    "result": await asyncio.to_thread(subscription_tool_result, principal, str(exc)),
                 }, [(b"cache-control", b"no-store")])
                 return
 
