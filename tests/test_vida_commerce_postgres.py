@@ -42,7 +42,7 @@ def order(key='one_time'):
 
 def payment():
     return dict(id='pay_test',company={'id':'biz_test'}, product={'id':'prod_test'}, plan={'id':plans()['one_time'].id},
-                user={'id':'user_test'},metadata={'vida_order':'order_test'},status='paid',subtotal=79,currency='usd',refunded_amount=0)
+                user={'id':'user_test'},metadata={'vida_order':'order_test'},status='paid',subtotal=79,currency='usd',refunded_amount=0,checkout_configuration_id='ch_test')
 
 
 def delivery(kind='payment.succeeded',id='pay_test',event_id='evt_test'):
@@ -120,7 +120,7 @@ def test_identity_link_never_uses_email_or_changes_other_account(monkeypatch):
     setup_single(monkeypatch)
     with s._connect() as conn:
         conn.execute("INSERT INTO vida_commerce.orders(id,issuer,subject,plan_key,product_id,checkout_id) VALUES('order_other','https://issuer/','auth0|other','one_time','prod_test','ch_other')")
-    data=payment();data['id']='pay_other';data['metadata']={'vida_order':'order_other'}
+    data=payment();data['id']='pay_other';data['metadata']={'vida_order':'order_other'};data['checkout_configuration_id']='ch_other'
     Provider.resources[('payments','pay_other')]=data
     with pytest.raises(CommerceError,match='IDENTITY_CONFLICT'):
         delivery(id='pay_other',event_id='evt_other')
@@ -133,3 +133,12 @@ def test_ticket_single_use_and_billing_session(monkeypatch):
     with pytest.raises(CommerceError): s.browser_identity(token)
     with s._connect() as conn: conn.execute("UPDATE vida_commerce.sessions SET expires_at=now()-interval '1 second'")
     with pytest.raises(CommerceError): s.browser_identity(cookie)
+
+
+def test_separate_successful_payments_each_get_one_credit(monkeypatch):
+    setup_single(monkeypatch)
+    second=payment();second['id']='pay_second'
+    Provider.resources[('payments','pay_second')]=second
+    delivery(id='pay_second',event_id='evt_second')
+    with s._connect() as conn:
+        assert conn.execute('SELECT count(*) FROM vida_commerce.entitlements').fetchone()[0]==2

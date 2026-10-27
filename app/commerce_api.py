@@ -152,6 +152,7 @@ def evaluate(purchase: str, payload: dict, request: Request):
     return JSONResponse(result, headers={"Cache-Control": "no-store"})
 
 
+@router.get("/billing/reports/{report_id}")
 @router.get("/v1/commerce/reports/{report_id}")
 def report(report_id: str, request: Request):
     ready()

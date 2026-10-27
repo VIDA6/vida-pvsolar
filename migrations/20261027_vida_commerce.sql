@@ -13,7 +13,7 @@ CREATE TABLE IF NOT EXISTS vida_commerce.identities (
  PRIMARY KEY(issuer,subject)
 );
 CREATE TABLE IF NOT EXISTS vida_commerce.entitlements (
- provider_id text PRIMARY KEY, order_id text NOT NULL UNIQUE REFERENCES vida_commerce.orders(id),
+ provider_id text PRIMARY KEY, order_id text NOT NULL REFERENCES vida_commerce.orders(id),
  whop_user text NOT NULL, revoked boolean NOT NULL DEFAULT false,
  checked_at timestamptz NOT NULL DEFAULT now()
 );

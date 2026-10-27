@@ -123,6 +123,8 @@ def process_delivery(event: dict, event_id: str, raw: bytes) -> str:
                     revoked = False
                     if plan.key == "one_time":
                         if resource == "payments":
+                            if canonical.get("checkout_configuration_id") != row["checkout_id"]:
+                                raise CommerceError("CHECKOUT_BINDING_MISMATCH")
                             active = paid_single(canonical, plan, company=provider.company, product=row["product_id"])
                             # Pending payments do not permanently consume the order.
                             if active or money(canonical.get("refunded_amount") or 0) > 0 or canonical.get("disputes"):
@@ -173,6 +175,8 @@ def _current(provider: Whop, row: dict) -> tuple[bool, dict]:
     if nested_id(data, "user") != row["whop_user"]:
         raise CommerceError("WHOP_IDENTITY_CONFLICT")
     if plan.key == "one_time":
+        if data.get("checkout_configuration_id") != row["checkout_id"]:
+            raise CommerceError("CHECKOUT_BINDING_MISMATCH")
         active = paid_single(data, plan, company=provider.company, product=row["product_id"])
     else:
         active = membership_access(data, plan, company=provider.company, user=row["whop_user"],
@@ -182,7 +186,7 @@ def _current(provider: Whop, row: dict) -> tuple[bool, dict]:
             for payment in payments:
                 if nested_id(payment, "user") != row["whop_user"]:
                     raise CommerceError("WHOP_PAYMENT_USER_MISMATCH")
-                if money(payment.get("refunded_amount") or 0) > 0 or payment.get("dispute_alerted_at"):
+                if money(payment.get("refunded_amount") or 0) > 0 or payment.get("dispute_alerted_at") or payment.get("substatus") in {"refunded", "auto_refunded", "partially_refunded", "dispute_needs_response", "dispute_under_review", "dispute_lost", "open_dispute"}:
                     active = False
             data["vida_payment_status"] = payments[0].get("status") if payments else "trial_no_charge" if data.get("status") == "trialing" else "no_payment_found"
     return active, data
