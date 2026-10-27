@@ -2,7 +2,7 @@
 from __future__ import annotations
 import os
 from pathlib import Path
-from .whop_premium_gate import PremiumGateConfig, PremiumRequired, require_premium
+from .whop_premium_gate import PremiumRequired, _verified_allowlisted_principal
 
 # Only public discovery/status endpoints are free. Everything else is premium.
 FREE_MCP_TOOLS = frozenset({
@@ -46,10 +46,10 @@ def is_premium_rest(method: str, path: str) -> bool:
     return path.startswith("/v1/")
 
 def enforce_premium_for_principal(principal) -> None:
-    require_premium(
-        principal.issuer if principal else "",
-        principal.subject if principal else "",
-        bool(principal and principal.auth_type == "oidc"),
-        premium_config(),
-    )
-
+    """Only verified Auth0 identities explicitly allowlisted may use premium tools."""
+    if not principal or principal.auth_type != "oidc" or not principal.issuer or not principal.subject:
+        raise PremiumRequired("OWNER_AUTHENTICATION_REQUIRED")
+    owner = (os.getenv("VIDA_OWNER_OIDC_ISSUER", "").strip(), os.getenv("VIDA_OWNER_OIDC_SUBJECT", "").strip())
+    if (owner[0] and owner[1] and (principal.issuer, principal.subject) == owner) or _verified_allowlisted_principal(principal.issuer, principal.subject):
+        return
+    raise PremiumRequired("OWNER_ACCESS_REQUIRED")
