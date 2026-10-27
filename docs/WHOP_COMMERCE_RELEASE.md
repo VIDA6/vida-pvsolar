@@ -56,7 +56,8 @@ conservatively; a new purchase requires a new checkout. Historical single-projec
 reports remain readable after refund, but no new evaluation can run.
 
 A one-time purchase NEVER unlocks arbitrary advanced MCP tools. It authorizes only
-the dedicated evaluation endpoint. Repeating identical input returns the stored
+the dedicated evaluation endpoint and the existing `engineering_pipeline_run` MCP
+tool through the same durable quota transaction. That tool schema is unchanged. Repeating identical input returns the stored
 result; different input after success returns a quota conflict. BLOCKED/incomplete
 pipeline output does not consume the successful evaluation. The existing engineering
 pipeline's evidence and data limitations remain; no report is invented.
@@ -105,8 +106,8 @@ compatibility with any completed purchases.
 ## Validation record
 
 Local: 52 tests passed (commerce policy/boundaries, existing real webhook HMAC tests,
-existing owner/retired-Connect tests); 8 PostgreSQL transaction tests pending a
-dedicated test database. JavaScript syntax and new Python module compilation passed.
+existing owner/retired-Connect tests); 8 PostgreSQL transaction tests passed in isolated GitHub Actions PostgreSQL16
+(run 40532109100, job 122287419084; total 60 tests passed). JavaScript syntax and new Python module compilation passed.
 A separate GitHub Actions workflow runs those transaction tests against PostgreSQL16
 without production credentials. Existing CI remains enabled and unchanged.
 

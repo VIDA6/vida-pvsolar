@@ -535,6 +535,13 @@ class MCPToolScopeMiddleware:
             except PremiumRequired as exc:
                 from mcp.types import CallToolResult
                 from .services.subscription_response import subscription_tool_result
+                if str(exc) == "SUBSCRIPTION_REQUIRED":
+                    import asyncio
+                    from .services.vida_commerce_mcp import single_project_result
+                    single = await asyncio.to_thread(single_project_result,
+                        principal_from_access_token(token), tool_name, params.get("arguments") or {})
+                    if single is not None:
+                        return CallToolResult(**single)
                 return CallToolResult(**subscription_tool_result(principal_from_access_token(token), str(exc)))
         if token is None:
             return await call_next(ctx)
@@ -732,6 +739,15 @@ class MCPHTTPAuthorizationMiddleware:
                 enforce_premium_for_principal(principal)
             except PremiumRequired as exc:
                 from .services.subscription_response import subscription_tool_result
+                if str(exc) == "SUBSCRIPTION_REQUIRED":
+                    import asyncio
+                    from .services.vida_commerce_mcp import single_project_result
+                    single = await asyncio.to_thread(single_project_result, principal, tool_name, arguments)
+                    if single is not None:
+                        await self._response(send, 200, {
+                            "jsonrpc": "2.0", "id": payload.get("id"), "result": single,
+                        }, [(b"cache-control", b"no-store")])
+                        return
                 # A billing denial is a tool result, never an OAuth scope challenge.
                 await self._response(send, 200, {
                     "jsonrpc": "2.0", "id": payload.get("id"),
