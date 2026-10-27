@@ -49,8 +49,6 @@ from .integration_api import router as integration_router
 from .market_api import router as market_router
 from .shading_api import router as shading_router
 from .billing_api import router as billing_router
-from .whop_oauth_api import router as whop_oauth_router
-from .connect_api import router as connect_router
 from .engineering_api import router as engineering_router
 
 
@@ -99,7 +97,6 @@ app = FastAPI(
     description="Read-only solar engineering and geospatial backend for Vida PVSolar Expert.",
     lifespan=lifespan,
 )
-app.include_router(connect_router)
 app.middleware("http")(bearer_guard)
 app.add_middleware(
     CORSMiddleware,
@@ -610,7 +607,6 @@ app.include_router(integration_router)
 app.include_router(market_router)
 app.include_router(shading_router)
 app.include_router(billing_router)
-app.include_router(whop_oauth_router)
 app.include_router(engineering_router)
 
 
