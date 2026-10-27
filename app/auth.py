@@ -270,6 +270,8 @@ def resources_from_claims(claims: dict, resources_claim: str) -> frozenset[str]:
 
 def required_rest_scope(method: str, path: str) -> str:
     method = method.upper()
+    if method == "POST" and path in {"/v1/commerce/session", "/v1/commerce/checkout"}:
+        return SCOPE_READ
     if method == "POST" and path == "/v1/auth/whop/start":
         return SCOPE_READ
     if method in {"GET", "HEAD", "OPTIONS"}:
@@ -772,4 +774,5 @@ class MCPHTTPAuthorizationMiddleware:
             }
         )
         await send({"type": "http.response.body", "body": body})
+
 

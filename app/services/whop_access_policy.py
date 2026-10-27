@@ -37,6 +37,8 @@ def is_premium_mcp(tool_name: str) -> bool:
     return tool_name not in FREE_MCP_TOOLS
 
 def is_premium_rest(method: str, path: str) -> bool:
+    if path.startswith("/v1/commerce/"):
+        return False
     if path in WEBHOOK_PATHS or path in {"/v1/auth/whop/start", "/v1/auth/whop/callback"}:
         return False
     if method.upper() in {"OPTIONS", "HEAD"}:
@@ -52,4 +54,15 @@ def enforce_premium_for_principal(principal) -> None:
     owner = (os.getenv("VIDA_OWNER_OIDC_ISSUER", "").strip(), os.getenv("VIDA_OWNER_OIDC_SUBJECT", "").strip())
     if (owner[0] and owner[1] and (principal.issuer, principal.subject) == owner) or _verified_allowlisted_principal(principal.issuer, principal.subject):
         return
+    from .vida_commerce import enabled, CommerceError
+    if enabled():
+        from .vida_commerce_store import has_subscription
+        import psycopg
+        try:
+            if has_subscription(principal.issuer, principal.subject):
+                return
+        except (CommerceError, psycopg.Error, OSError):
+            raise PremiumRequired("SUBSCRIPTION_CHECK_UNAVAILABLE") from None
+        raise PremiumRequired("SUBSCRIPTION_REQUIRED")
     raise PremiumRequired("OWNER_ACCESS_REQUIRED")
+

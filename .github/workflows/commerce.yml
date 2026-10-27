@@ -1,0 +1,30 @@
+name: Whop commerce isolation and PostgreSQL
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  commerce:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: commerce_test
+          POSTGRES_PASSWORD: disposable_ci_password
+          POSTGRES_DB: vida_commerce_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U commerce_test -d vida_commerce_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      VIDA_COMMERCE_TEST_DATABASE_URL: postgresql://commerce_test:disposable_ci_password@localhost:5432/vida_commerce_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install fastapi httpx pytest 'psycopg[binary]' standardwebhooks
+      - run: python -m pytest -q tests/test_vida_commerce.py tests/test_vida_commerce_postgres.py tests/test_whop_webhook_crypto_real.py tests/test_owner_only_without_whop.py
+      - run: node --check app/commerce_pricing.js

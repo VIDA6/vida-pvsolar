@@ -49,6 +49,7 @@ from .integration_api import router as integration_router
 from .market_api import router as market_router
 from .shading_api import router as shading_router
 from .billing_api import router as billing_router
+from .commerce_api import router as commerce_router
 from .engineering_api import router as engineering_router
 
 
@@ -607,11 +608,13 @@ app.include_router(integration_router)
 app.include_router(market_router)
 app.include_router(shading_router)
 app.include_router(billing_router)
+app.include_router(commerce_router)
 app.include_router(engineering_router)
 
 
 # Keep this mount last. Mount("/") matches every path, so all REST/OpenAPI
 # routes above must be registered before it. The mounted MCP app exposes /mcp.
 app.mount("/", mcp_http_app)
+
 
 
