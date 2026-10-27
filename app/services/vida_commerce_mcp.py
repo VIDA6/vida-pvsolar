@@ -19,7 +19,6 @@ def single_project_result(principal, tool_name: str, arguments: dict):
     try:
         issuer, subject = policy.identity(principal)
         from app.platform.engineering_pipeline import UnifiedEngineeringPipelineRequest
-        from app.services.engineering_pipeline import run_engineering_pipeline
         from pydantic import ValidationError
         try:
             data = UnifiedEngineeringPipelineRequest.model_validate(arguments.get('data'))
@@ -37,8 +36,10 @@ def single_project_result(principal, tool_name: str, arguments: dict):
                 (issuer, subject, data.project_id)).fetchone()
         if not row:
             return None
-        evaluated = store.evaluate(issuer, subject, row['provider_id'], data.model_dump(mode='json'),
-            lambda payload: run_engineering_pipeline(UnifiedEngineeringPipelineRequest.model_validate(payload)).model_dump(mode='json'))
+        def run(payload):
+            from app.services.engineering_pipeline import run_engineering_pipeline
+            return run_engineering_pipeline(UnifiedEngineeringPipelineRequest.model_validate(payload)).model_dump(mode='json')
+        evaluated = store.evaluate(issuer, subject, row['provider_id'], data.model_dump(mode='json'), run)
         result = evaluated['result']
         result['vida_purchase_report_id'] = evaluated.get('report_id')
         return {'isError': False, 'content': [{'type': 'text', 'text': json.dumps(result,ensure_ascii=False)}], 'structuredContent': result}

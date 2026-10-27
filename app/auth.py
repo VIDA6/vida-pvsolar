@@ -536,7 +536,6 @@ class MCPToolScopeMiddleware:
                 from mcp.types import CallToolResult
                 from .services.subscription_response import subscription_tool_result
                 if str(exc) == "SUBSCRIPTION_REQUIRED":
-                    import asyncio
                     from .services.vida_commerce_mcp import single_project_result
                     single = await asyncio.to_thread(single_project_result,
                         principal_from_access_token(token), tool_name, params.get("arguments") or {})
@@ -740,7 +739,6 @@ class MCPHTTPAuthorizationMiddleware:
             except PremiumRequired as exc:
                 from .services.subscription_response import subscription_tool_result
                 if str(exc) == "SUBSCRIPTION_REQUIRED":
-                    import asyncio
                     from .services.vida_commerce_mcp import single_project_result
                     single = await asyncio.to_thread(single_project_result, principal, tool_name, arguments)
                     if single is not None:

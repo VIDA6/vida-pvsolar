@@ -34,3 +34,8 @@ CREATE TABLE IF NOT EXISTS vida_commerce.sessions (
  expires_at timestamptz NOT NULL
 );
 COMMIT;
+
+BEGIN;
+REVOKE ALL ON SCHEMA vida_commerce FROM PUBLIC;
+REVOKE ALL ON ALL TABLES IN SCHEMA vida_commerce FROM PUBLIC;
+COMMIT;

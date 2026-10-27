@@ -10,7 +10,7 @@ from app.auth import Principal, SCOPE_ENGINEERING
 def buyer(scopes=None):
     return Principal(subject='auth0|buyer', issuer='https://issuer/', client_id='client',
                      scopes=frozenset(scopes if scopes is not None else [SCOPE_ENGINEERING]),
-                     roles=frozenset(['engineer']),resources={},auth_type='oidc')
+                     roles=frozenset(['engineer']),resources=frozenset(),auth_type='oidc')
 
 
 def test_bridge_never_unlocks_other_tools_or_wrong_scope(monkeypatch):
