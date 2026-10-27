@@ -14,7 +14,7 @@ from app.main import app
 from app.mcp_server import mcp, mcp_http_app
 from app.services.whop_access_policy import (
     FREE_MCP_TOOLS, FREE_REST_GET_PATHS, FREE_REST_GET_PREFIXES,
-    is_premium_mcp, is_premium_rest, premium_enforced,
+    is_premium_mcp, is_premium_rest, premium_enforced, COMMERCE_OPERATIONS,
 )
 
 
@@ -74,6 +74,7 @@ def test_all_rest_operations_classified():
                  if path.startswith("/v1/")
                  and not is_premium_rest(method, path)
                  and (method, path) not in OAUTH_LINK_OPERATIONS
+                 and (method, path) not in COMMERCE_OPERATIONS
                  and not (method == "GET" and
                           (path in FREE_REST_GET_PATHS or path in FREE_REST_GET_PREFIXES))
                  and not (method == "POST" and path in {
@@ -100,7 +101,8 @@ def test_all_rest_mutations_are_premium_or_explicit_signed_webhooks():
     unguarded = [(method, path) for method, path in routes
                  if path.startswith("/v1/") and method in {"POST", "PUT", "PATCH", "DELETE"}
                  and path not in signed and not is_premium_rest(method, path)
-                 and (method, path) not in OAUTH_LINK_OPERATIONS]
+                 and (method, path) not in OAUTH_LINK_OPERATIONS
+                 and (method, path) not in COMMERCE_OPERATIONS]
     assert not unguarded, f"Unmetered mutation routes: {unguarded}"
 
 
@@ -127,3 +129,11 @@ def test_all_rest_v1_routes_have_global_guard():
         and getattr(item.kwargs.get("dispatch"), "__name__", "") == "bearer_guard"
         for item in user_middleware
     ), "REST bearer_guard not installed"
+
+
+
+def test_commerce_exceptions_are_explicit_and_registered():
+    assert COMMERCE_OPERATIONS <= set(_rest_routes())
+    assert is_premium_rest("POST", "/v1/commerce/unknown")
+    assert is_premium_rest("DELETE", "/v1/commerce/status")
+    assert is_premium_rest("POST", "/v1/commerce/reports/arbitrary")

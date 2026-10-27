@@ -270,6 +270,8 @@ def resources_from_claims(claims: dict, resources_claim: str) -> frozenset[str]:
 
 def required_rest_scope(method: str, path: str) -> str:
     method = method.upper()
+    if method == "POST" and path in {"/v1/commerce/session", "/v1/commerce/checkout"}:
+        return SCOPE_READ
     if method == "POST" and path == "/v1/auth/whop/start":
         return SCOPE_READ
     if method in {"GET", "HEAD", "OPTIONS"}:
@@ -529,11 +531,17 @@ class MCPToolScopeMiddleware:
             if token is None:
                 raise MCPError(code=-32003, message="Premium authentication required")
             try:
-                enforce_premium_for_principal(principal_from_access_token(token))
+                await asyncio.to_thread(enforce_premium_for_principal, principal_from_access_token(token))
             except PremiumRequired as exc:
                 from mcp.types import CallToolResult
                 from .services.subscription_response import subscription_tool_result
-                return CallToolResult(**subscription_tool_result(principal_from_access_token(token), str(exc)))
+                if str(exc) == "SUBSCRIPTION_REQUIRED":
+                    from .services.vida_commerce_mcp import single_project_result
+                    single = await asyncio.to_thread(single_project_result,
+                        principal_from_access_token(token), tool_name, params.get("arguments") or {})
+                    if single is not None:
+                        return CallToolResult(**single)
+                return CallToolResult(**(await asyncio.to_thread(subscription_tool_result, principal_from_access_token(token), str(exc))))
         if token is None:
             return await call_next(ctx)
 
@@ -727,13 +735,21 @@ class MCPHTTPAuthorizationMiddleware:
         from .services.whop_premium_gate import PremiumRequired
         if premium_enforced(self.settings.environment) and is_premium_mcp(tool_name):
             try:
-                enforce_premium_for_principal(principal)
+                await asyncio.to_thread(enforce_premium_for_principal, principal)
             except PremiumRequired as exc:
                 from .services.subscription_response import subscription_tool_result
+                if str(exc) == "SUBSCRIPTION_REQUIRED":
+                    from .services.vida_commerce_mcp import single_project_result
+                    single = await asyncio.to_thread(single_project_result, principal, tool_name, arguments)
+                    if single is not None:
+                        await self._response(send, 200, {
+                            "jsonrpc": "2.0", "id": payload.get("id"), "result": single,
+                        }, [(b"cache-control", b"no-store")])
+                        return
                 # A billing denial is a tool result, never an OAuth scope challenge.
                 await self._response(send, 200, {
                     "jsonrpc": "2.0", "id": payload.get("id"),
-                    "result": subscription_tool_result(principal, str(exc)),
+                    "result": await asyncio.to_thread(subscription_tool_result, principal, str(exc)),
                 }, [(b"cache-control", b"no-store")])
                 return
 
@@ -772,4 +788,5 @@ class MCPHTTPAuthorizationMiddleware:
             }
         )
         await send({"type": "http.response.body", "body": body})
+
 

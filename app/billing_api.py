@@ -1,6 +1,8 @@
 """Stripe billing HTTP boundary."""
 from __future__ import annotations
 
+import asyncio
+
 import os
 import stripe
 from fastapi import APIRouter, HTTPException, Request
@@ -67,6 +69,19 @@ async def whop_webhook(request: Request):
         event = verify_whop_webhook(raw, dict(request.headers), secret)
     except WhopWebhookRejected:
         raise HTTPException(status_code=400, detail="Invalid Whop webhook") from None
+    from .services.vida_commerce import enabled as commerce_enabled, CommerceError
+    if commerce_enabled():
+        from .services.vida_commerce_store import process_delivery
+        import psycopg
+        try:
+            outcome = await asyncio.to_thread(process_delivery, event, request.headers.get("webhook-id", ""), raw)
+        except CommerceError as exc:
+            if str(exc) == "DELIVERY_CONFLICT":
+                raise HTTPException(409, "Whop delivery conflict") from None
+            raise HTTPException(503, "Whop commerce reconciliation unavailable") from None
+        except (psycopg.Error, OSError):
+            raise HTTPException(503, "Whop commerce storage unavailable") from None
+        return {"received": True, "reconciliation": outcome}
     # PostgreSQL takes precedence when configured. Never fall back to ephemeral
     # SQLite after a PostgreSQL connection failure.
     if os.environ.get("DATABASE_URL", "").strip():
@@ -148,4 +163,5 @@ async def whop_webhook(request: Request):
         status_code=503,
         detail="Whop event reconciliation is not yet enabled",
     )
+
 

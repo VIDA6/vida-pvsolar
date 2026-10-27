@@ -1,0 +1,48 @@
+"""Single-project quota on the existing MCP tool, without changing its schema."""
+import json
+import psycopg
+from . import vida_commerce as policy
+from . import vida_commerce_store as store
+
+
+def single_project_result(principal, tool_name: str, arguments: dict):
+    if not isinstance(arguments, dict):
+        return None
+    if not policy.enabled() or tool_name != 'engineering_pipeline_run':
+        return None
+    # Defense in depth: an inner middleware must not execute before scope checks.
+    from app.auth import authorize_principal, mcp_tool_policy
+    rule = mcp_tool_policy(tool_name)
+    if not rule or not authorize_principal(principal, required_scope=rule.required_scope,
+            allowed_roles=rule.allowed_roles, resource=None)[0]:
+        return None
+    try:
+        issuer, subject = policy.identity(principal)
+        from app.platform.engineering_pipeline import UnifiedEngineeringPipelineRequest
+        from pydantic import ValidationError
+        try:
+            data = UnifiedEngineeringPipelineRequest.model_validate(arguments.get('data'))
+        except ValidationError:
+            return {'isError': True, 'content': [{'type': 'text', 'text': 'Project input is invalid; the evaluation credit was not consumed.'}]}
+        payload = data.model_dump(mode='json')
+        credits = store.candidates(issuer, subject, payload)
+        if not credits:
+            return None
+        def run(payload):
+            from app.services.engineering_pipeline import run_engineering_pipeline
+            return run_engineering_pipeline(UnifiedEngineeringPipelineRequest.model_validate(payload)).model_dump(mode='json')
+        evaluated = None
+        for purchase in credits:
+            try:
+                evaluated = store.evaluate(issuer, subject, purchase, payload, run)
+                break
+            except policy.CommerceError as exc:
+                if str(exc) not in {'PAYMENT_NOT_ACTIVE', 'SINGLE_PROJECT_QUOTA_EXHAUSTED'}:
+                    raise
+        if evaluated is None:
+            return None
+        result = evaluated['result']
+        result['vida_purchase_report_id'] = evaluated.get('report_id')
+        return {'isError': False, 'content': [{'type': 'text', 'text': json.dumps(result,ensure_ascii=False)}], 'structuredContent': result}
+    except (policy.CommerceError, psycopg.Error, OSError):
+        return {'isError': True, 'content': [{'type': 'text', 'text': 'Project evaluation or purchase verification is unavailable. Do not pay again.'}]}

@@ -39,7 +39,7 @@ def test_free_paid_restart_revoked_journey(tmp_path, monkeypatch):
         assert asyncio.run(run()) == (200, [])
     guidance = subscription_tool_result(principal)
     assert guidance["isError"] is True
-    assert guidance["structuredContent"]["purchase_url"] == "https://vida-energy-expert.whop.site"
+    assert guidance["structuredContent"]["purchase_url"] == "https://vida-pvsolar.onrender.com/pricing"
     assert "اشتراک" in guidance["content"][0]["text"]
     link_verified_accounts(path, AuthenticatedVidaUser(principal.issuer, "buyer", True),
                            VerifiedWhopUser("user_buyer", True))
@@ -155,3 +155,4 @@ def test_real_signed_webhook_reaches_durable_pipeline(monkeypatch):
             content=body.replace(b"mem_test", b"mem_fake"), headers=headers)
         assert bad.status_code == 400
         persist.assert_called_once()
+
