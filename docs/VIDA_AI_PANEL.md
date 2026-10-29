@@ -16,6 +16,10 @@ python -m app.run
 
 سپس در مرورگر `http://127.0.0.1:8080/panel` را باز کنید.
 
+دامنهٔ سایت `https://vida-ai.solarsanj.ir` است. ریشهٔ این دامنه به `/panel` می‌رود. رکورد DNS باید `CNAME` نام `vida-ai` به `vida-pvsolar.onrender.com` باشد. نشانی بازگشت گوگل:
+
+`https://vida-ai.solarsanj.ir/panel/api/auth/google/callback`
+
 با `VIDA_PANEL_DEV_OUTBOX=true` کد ورود در `data/panel_outbox/` ذخیره می‌شود و در پاسخ API برنمی‌گردد. این صندوق فقط خارج از production و Render فعال است. برای ارسال واقعی، متغیرهای `VIDA_PANEL_SMTP_*` را تنظیم کنید.
 
 ## آنچه فعال است
