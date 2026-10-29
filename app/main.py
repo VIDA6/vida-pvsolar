@@ -51,6 +51,7 @@ from .shading_api import router as shading_router
 from .billing_api import router as billing_router
 from .commerce_api import router as commerce_router
 from .engineering_api import router as engineering_router
+from .panel.router import register as register_vida_panel
 
 
 def _request_error(exc: Exception, *, status_code: int = 400, internal_detail: str = "Request could not be processed") -> HTTPException:
@@ -610,6 +611,7 @@ app.include_router(shading_router)
 app.include_router(billing_router)
 app.include_router(commerce_router)
 app.include_router(engineering_router)
+register_vida_panel(app)
 
 
 # Keep this mount last. Mount("/") matches every path, so all REST/OpenAPI

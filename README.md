@@ -93,6 +93,10 @@ remain available. `/v1/*` accepts bearer authentication when VIDA_API_TOKEN is
 configured; `/mcp` retains the existing unauthenticated contract. Defaults permit
 loopback MCP hosts. No plant-control command exists.
 
+## VIDA AI panel
+
+The independent Persian product surface is served at `/panel` and does not replace `/mcp` or the ChatGPT OAuth settings. See [VIDA AI panel](docs/VIDA_AI_PANEL.md) for local run instructions, the three subscription plans, and which integrations stay disabled until credentials exist.
+
 ## GitHub -> Render deployment
 
 This package includes `Dockerfile` and `render.yaml` at repository root. Push the
