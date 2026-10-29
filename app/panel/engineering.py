@@ -276,22 +276,9 @@ def _scalar_lines(body: dict) -> list[str]:
 
 
 def summarize(tool_key: str, result: dict) -> str:
-    spec = TOOLS[tool_key]
-    status = result.get("status", "NOT_CHECKED")
+    del tool_key
     body = result.get("result") if isinstance(result.get("result"), dict) else result
-    lines = [
-        f"موتور «{spec['title']}» روی همین سرور اجرا شد.",
-        f"وضعیت جمع‌بندی موتور: {status}.",
-    ]
-    lines.extend(_scalar_lines(body))
-    missing = body.get("missing_inputs")
-    if isinstance(missing, list) and missing:
-        lines.append("ورودی‌های ناقص: " + "، ".join(str(item) for item in missing))
-    limitations = result.get("limitations")
-    if isinstance(limitations, list) and limitations:
-        lines.append("محدودیت: " + str(limitations[0]))
-    lines.append("عددها فقط از خروجی همین موتور آمده‌اند و تأیید اجرایی یا مجوز ساخت نیستند.")
-    return "\n".join(lines)
+    return "\n".join(_scalar_lines(body))
 
 
 def markdown_report(analysis: dict) -> str:

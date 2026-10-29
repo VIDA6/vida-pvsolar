@@ -351,7 +351,7 @@ def finish_google_login(code: str, state: str, ip: str) -> str:
     return login_with_google_claims(claims, ip)
 
 
-def update_profile(user_id: str, *, display_name: str | None, theme: str | None) -> None:
+def update_profile(user_id: str, *, display_name: str | None, theme: str | None, ui_language: str | None = None) -> None:
     assignments: list[str] = []
     values: list[str] = []
     if display_name is not None:
@@ -362,6 +362,11 @@ def update_profile(user_id: str, *, display_name: str | None, theme: str | None)
             raise PanelError(422, "THEME_INVALID", "حالت نمایش معتبر نیست.")
         assignments.append("theme = ?")
         values.append(theme)
+    if ui_language is not None:
+        if ui_language not in settings.UI_LANGUAGES:
+            raise PanelError(422, "LANGUAGE_INVALID", "زبان رابط پشتیبانی نمی‌شود.")
+        assignments.append("ui_language = ?")
+        values.append(ui_language)
     if not assignments:
         return
     assignments.append("updated_at = ?")

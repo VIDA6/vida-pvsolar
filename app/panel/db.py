@@ -250,9 +250,16 @@ def connect() -> sqlite3.Connection:
     with _guard:
         if key not in _ready:
             connection.executescript(SCHEMA)
+            _migrate(connection)
             _seed_plans(connection)
             _ready.add(key)
     return connection
+
+
+def _migrate(connection: sqlite3.Connection) -> None:
+    columns = {row[1] for row in connection.execute("PRAGMA table_info(users)")}
+    if "ui_language" not in columns:
+        connection.execute("ALTER TABLE users ADD COLUMN ui_language TEXT")
 
 
 def reset_ready_cache() -> None:

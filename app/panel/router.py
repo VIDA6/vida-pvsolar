@@ -35,7 +35,13 @@ from .subscriptions import (
 
 router = APIRouter(tags=["vida-ai-panel"])
 STATIC = Path(__file__).with_name("static")
-ASSET_NAMES = {"panel.css": "text/css; charset=utf-8", "panel.js": "text/javascript; charset=utf-8"}
+ASSET_NAMES = {
+    "panel.css": "text/css; charset=utf-8",
+    "panel.js": "text/javascript; charset=utf-8",
+    "i18n.js": "text/javascript; charset=utf-8",
+    "locales.json": "application/json",
+    "vida-logo.png": "image/png",
+}
 
 _CSP = (
     "default-src 'self'; "
@@ -65,6 +71,7 @@ class ProfileUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
     display_name: str | None = None
     theme: str | None = None
+    ui_language: str | None = None
 
 
 class ProjectWrite(BaseModel):
@@ -79,6 +86,7 @@ class ProjectPatch(BaseModel):
     name: str | None = None
     description: str | None = None
     location_note: str | None = None
+    archived: bool | None = None
 
 
 class ConversationWrite(BaseModel):
@@ -286,7 +294,12 @@ def session(request: Request):
 @router.patch("/panel/api/account")
 def account(body: ProfileUpdate, request: Request):
     user = _actor(request, mutate=True)
-    auth_service.update_profile(user["id"], display_name=body.display_name, theme=body.theme)
+    auth_service.update_profile(
+        user["id"],
+        display_name=body.display_name,
+        theme=body.theme,
+        ui_language=body.ui_language,
+    )
     with read() as connection:
         fresh = connection.execute("SELECT * FROM users WHERE id = ?", (user["id"],)).fetchone()
     return {"user": public_user(fresh)}

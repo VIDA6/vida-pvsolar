@@ -220,6 +220,7 @@ def public_user(user: sqlite3.Row) -> dict:
         "display_name": user["display_name"],
         "role": "admin" if is_admin(user) else "user",
         "theme": user["theme"],
+        "ui_language": user["ui_language"] if "ui_language" in user.keys() else None,
         "google_connected": bool(user["google_sub"]),
         "email_verified": bool(user["email_verified"]),
         "created_at": user["created_at"],

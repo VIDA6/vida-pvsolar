@@ -1,67 +1,89 @@
 <!DOCTYPE html>
-<html lang="fa" dir="rtl">
+<html lang="en" dir="ltr" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>VIDA AI – Energy Intelligence</title>
-  <link rel="stylesheet" href="https://fonts.bunny.net/css?family=vazirmatn:400,500,700">
+  <title>VIDA AI</title>
+  <link rel="icon" href="/panel/assets/vida-logo.png">
+  <link rel="stylesheet" href="https://fonts.bunny.net/css?family=manrope:500,600,700|vazirmatn:400,600,700|ibm-plex-mono:400,500|noto-sans-sc:500|noto-sans-tc:500|noto-sans-jp:500|noto-sans-kr:500|noto-sans-devanagari:500|noto-naskh-arabic:500">
   <link rel="stylesheet" href="/panel/assets/panel.css">
 </head>
 <body>
+  <a class="skip" href="#stage" data-i18n="skip">Skip to content</a>
+
   <section id="landing" class="landing">
     <header class="topbar">
-      <a class="brand" href="/panel">
-        <span class="mark">V</span>
-        <span><b>VIDA AI</b><small>Energy Intelligence Platform</small></span>
+      <a class="brand" href="/panel" aria-label="VIDA AI">
+        <img class="logo-mark" src="/panel/assets/vida-logo.png" alt="">
       </a>
       <nav class="nav-links">
-        <a class="btn-ghost" href="/panel/app#/login">ورود</a>
-        <a class="btn" href="/panel/app#/plans">اشتراک‌ها</a>
+        <button class="btn-ghost" type="button" data-action="lang">EN</button>
+        <a class="btn-ghost" href="/panel/app#/login" data-i18n="login">Log in</a>
+        <a class="btn" href="/panel/app#/chat" data-i18n="start">Start with VIDA AI</a>
       </nav>
     </header>
     <div class="hero">
-      <div>
-        <p class="eyebrow">پلتفرم مستقل هوش مهندسی انرژی</p>
-        <h1>تحلیل انرژی، روی موتورهای واقعی VIDA.</h1>
-        <p>VIDA AI محصولی جدا از سولارسنج است. حساب کاربری، پروژه، گفت‌وگو و اشتراک در همین سامانه نگهداری می‌شود و فقط ابزارهایی نشان داده می‌شوند که به موتور محاسباتی همین مخزن متصل‌اند.</p>
-        <div class="row">
-          <a class="btn" href="/panel/app#/login">شروع با ایمیل یا گوگل</a>
-          <a class="btn-ghost" href="#plans">سه اشتراک</a>
-        </div>
+      <img class="hero-logo" src="/panel/assets/vida-logo.png" alt="VIDA AI">
+      <p class="kicker">VIDA AI</p>
+      <h1 data-i18n="heroTitle">Engineering Intelligence, Reimagined.</h1>
+      <p class="lede" data-i18n="heroSub">A platform to design, analyze, and optimize energy systems.</p>
+      <div class="row center">
+        <a class="btn" href="/panel/app#/chat" data-i18n="start">Start with VIDA AI</a>
+        <a class="btn-ghost" href="#capabilities" data-i18n="explore">Explore capabilities</a>
       </div>
-      <aside class="card">
-        <h2>آنچه همین حالا فعال است</h2>
-        <p class="muted">اندازه‌گذاری سامانه، رشته و باتری، برآورد تولید، مدل مالی و افت ولتاژ کابل. پرداخت ریالی و یورویی، ورود گوگل و خواندن پروژه از سولارسنج تا تکمیل تنظیمات خاموش می‌مانند.</p>
-      </aside>
     </div>
-    <div class="grid-3" id="plans">
-      <article class="card"><h3>ماهانه</h3><p>€9.99</p><p class="muted">۳۰ روز</p></article>
-      <article class="card"><h3>سالانه</h3><p>€99</p><p class="muted">۳۶۵ روز</p></article>
-      <article class="card"><h3>مادام‌العمر</h3><p>€299</p><p class="muted">بدون انقضا، با مصرف منصفانه</p></article>
+    <div class="preview" aria-hidden="true">
+      <div class="preview-bar"></div>
+      <div class="preview-line"></div>
+      <div class="preview-line short"></div>
+      <div class="preview-composer"></div>
     </div>
+    <section id="capabilities" class="grid-3">
+      <article class="card"><h2 data-i18n="capCalc">Connected calculations</h2><p data-i18n="capCalcBody">PV sizing, strings, storage, yield, finance, and cable drop run on this server.</p></article>
+      <article class="card"><h2 data-i18n="capProject">Project memory</h2><p data-i18n="capProjectBody">Projects, conversations, and saved analyses stay with your account.</p></article>
+      <article class="card"><h2 data-i18n="capTrust">Traceable results</h2><p data-i18n="capTrustBody">Inputs, checks, equations, and limitations come from the engine that ran.</p></article>
+    </section>
+    <section class="grid-3" id="plans">
+      <article class="card price"><h3 data-i18n="monthly">Monthly</h3><p class="num euro">€9.99</p><p class="muted" data-i18n="days30">30 days</p></article>
+      <article class="card price"><h3 data-i18n="annual">Annual</h3><p class="num euro">€99</p><p class="muted" data-i18n="days365">365 days</p></article>
+      <article class="card price"><h3 data-i18n="lifetime">Lifetime</h3><p class="num euro">€299</p><p class="muted" data-i18n="noExpiry">No expiry</p></article>
+    </section>
+    <p class="muted center-note" data-i18n="priceNote">International checkout is in euros. Iranian checkout is in rial when a price has been set. Display currency is not a conversion.</p>
+    <section class="faq">
+      <h2 data-i18n="faqTitle">Questions</h2>
+      <details><summary data-i18n="faq1q">Does a chat answer calculate a plant?</summary><p data-i18n="faq1a">No. Numbers appear only after a connected engineering tool runs.</p></details>
+      <details><summary data-i18n="faq2q">When does a subscription start?</summary><p data-i18n="faq2a">Only after the server verifies a live payment. A closed checkout does not activate a plan.</p></details>
+      <details><summary data-i18n="faq3q">Which languages are available?</summary><p data-i18n="faq3a">The interface language list is in the language menu. Engine text stays in the language the model produced.</p></details>
+    </section>
+    <footer class="foot" data-i18n="footer">VIDA AI · Energy Intelligence</footer>
   </section>
 
-  <section id="shell" class="shell hidden">
-    <aside class="sidebar" id="sidebar">
-      <a class="brand" href="/panel"><span class="mark">V</span><span><b>VIDA AI</b><small>Energy Intelligence</small></span></a>
-      <nav class="side-nav" id="nav"></nav>
-      <div id="side-user" class="muted"></div>
-    </aside>
-    <main class="workspace">
-      <header class="app-top">
-        <div>
-          <button class="menu-toggle" id="menu-toggle" type="button">منو</button>
+  <section id="app" class="app hidden">
+    <aside class="nav" id="nav" aria-label="VIDA"></aside>
+    <div class="stage-wrap">
+      <header class="stage-bar">
+        <div class="row">
+          <button class="btn-ghost menu-toggle" type="button" data-action="menu" data-i18n="menu">Menu</button>
           <h1 id="title">VIDA AI</h1>
         </div>
-        <div class="row">
-          <button class="btn-ghost" id="theme-toggle" type="button">حالت نمایش</button>
-          <button class="btn-ghost" id="logout" type="button">خروج</button>
-        </div>
+        <div class="row" id="stage-actions"></div>
       </header>
-      <div id="notice" class="notice hidden"></div>
-      <div id="view" class="stack"></div>
-    </main>
+      <div id="activity" class="activity" role="status" aria-live="polite"></div>
+      <div id="stage" tabindex="-1"></div>
+    </div>
+    <aside class="dock" id="dock" aria-label="Engineering"></aside>
   </section>
+
+  <div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-card">
+      <div class="row spread">
+        <h2 id="modal-title"></h2>
+        <button class="btn-ghost" type="button" data-action="close-modal" data-i18n="close">Close</button>
+      </div>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+  <script src="/panel/assets/i18n.js"></script>
   <script src="/panel/assets/panel.js"></script>
 </body>
 </html>

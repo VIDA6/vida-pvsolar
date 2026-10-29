@@ -10,9 +10,13 @@ from .security import new_token
 from .subscriptions import charge, sync_user
 
 
-def _clean(value: str, limit: int, *, allow_empty: bool = False) -> str:
-    text = " ".join(str(value or "").split())
-    if any(ord(ch) < 32 for ch in text):
+def _clean(value: str, limit: int, *, allow_empty: bool = False, keep_lines: bool = False) -> str:
+    raw = str(value or "").replace("\r\n", "\n").replace("\r", "\n")
+    if keep_lines:
+        text = "\n".join(" ".join(line.split()) for line in raw.split("\n")).strip()
+    else:
+        text = " ".join(raw.split())
+    if any(ord(ch) < 32 and ch != "\n" for ch in text):
         raise PanelError(422, "TEXT_INVALID", "متن واردشده مجاز نیست.")
     if not text and not allow_empty:
         raise PanelError(422, "TEXT_REQUIRED", "این فیلد نباید خالی باشد.")
@@ -45,6 +49,13 @@ def create_project(user_id: str, name: str, description: str = "", location_note
 
 def update_project(user_id: str, project_id: str, payload: dict) -> dict:
     current = get_project(user_id, project_id)
+    if payload.get("archived") is True:
+        with transaction() as connection:
+            connection.execute(
+                "UPDATE projects SET archived = 1, updated_at = ? WHERE id = ? AND user_id = ?",
+                (iso(), project_id, user_id),
+            )
+        return {"id": project_id, "name": current["name"], "archived": True}
     name = _clean(payload.get("name", current["name"]), 120)
     description = _clean(payload.get("description", current["description"]), 4000, allow_empty=True)
     location = _clean(payload.get("location_note", current["location_note"]), 300, allow_empty=True)
@@ -224,7 +235,7 @@ def execute_analysis(
         )
         summary = summarize(tool_key, result)
         if conversation is not None:
-            question = _clean(user_message or TOOLS[tool_key]["title"], 8000)
+            question = _clean(user_message or TOOLS[tool_key]["title"], 8000, keep_lines=True)
             connection.execute(
                 """
                 INSERT INTO messages (id, conversation_id, user_id, role, content, tool_key, created_at)
@@ -256,12 +267,7 @@ def execute_analysis(
 
 def reply_without_tool(user_id: str, conversation_id: str, content: str) -> dict:
     conversation = get_conversation(user_id, conversation_id)
-    names = "، ".join(spec["title"] for spec in TOOLS.values())
-    answer = (
-        "VIDA در این محیط فقط موتورهای مهندسی متصل‌شده را اجرا می‌کند و عددی خارج از آن‌ها تولید نمی‌کند.\n"
-        f"ابزارهای فعال: {names}.\n"
-        "ابزار را انتخاب کنید، ورودی را وارد کنید و اگر پروژه دارید آن را مشخص کنید."
-    )
+    answer = "NO_LANGUAGE_MODEL"
     now = iso()
     with transaction() as connection:
         connection.execute(
@@ -269,7 +275,7 @@ def reply_without_tool(user_id: str, conversation_id: str, content: str) -> dict
             INSERT INTO messages (id, conversation_id, user_id, role, content, created_at)
             VALUES (?, ?, ?, 'user', ?, ?)
             """,
-            (new_token(), conversation["id"], user_id, _clean(content, 8000), now),
+            (new_token(), conversation["id"], user_id, _clean(content, 8000, keep_lines=True), now),
         )
         connection.execute(
             """

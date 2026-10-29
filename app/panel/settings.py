@@ -144,6 +144,9 @@ def cookie_secure() -> bool:
     return production()
 
 
+UI_LANGUAGES = frozenset({"fa", "en"})
+
+
 PLAN_CATALOG: dict[str, dict[str, object]] = {
     "monthly": {
         "name": "VIDA AI Monthly",
