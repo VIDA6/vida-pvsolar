@@ -35,6 +35,7 @@ from .subscriptions import (
 
 router = APIRouter(tags=["vida-ai-panel"])
 STATIC = Path(__file__).with_name("static")
+PANEL_SITE_HOST = "vida-ai.solarsanj.ir"
 ASSET_NAMES = {
     "panel.css": "text/css; charset=utf-8",
     "panel.js": "text/javascript; charset=utf-8",
@@ -151,7 +152,28 @@ def panel_error_handler(request: Request, exc: PanelError):
     return JSONResponse({"code": exc.code, "message": exc.message}, status_code=exc.status)
 
 
+class PanelSiteMiddleware:
+    """Open the panel at the root of its public domain. Other hosts stay unchanged."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] == "http" and scope.get("path") in {"", "/"}:
+            host = ""
+            for key, value in scope.get("headers") or ():
+                if key == b"host":
+                    host = value.decode("latin-1").split(":")[0].lower()
+                    break
+            if host == PANEL_SITE_HOST:
+                response = RedirectResponse("/panel", status_code=307)
+                await response(scope, receive, send)
+                return
+        await self.app(scope, receive, send)
+
+
 def register(app: FastAPI) -> None:
+    app.add_middleware(PanelSiteMiddleware)
     app.include_router(router)
     app.add_exception_handler(PanelError, panel_error_handler)
 

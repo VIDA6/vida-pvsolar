@@ -74,6 +74,43 @@ def grant(admin: TestClient, csrf: str, user_id: str, plan: str = "monthly") -> 
     return response.json()["subscription_id"]
 
 
+def test_public_domain_opens_the_panel_without_taking_over_other_hosts(client):
+    site = TestClient(app, base_url="https://vida-ai.solarsanj.ir")
+    opened = site.get("/", follow_redirects=False)
+    assert opened.status_code == 307
+    assert opened.headers["location"] == "/panel"
+    assert site.get("/health").status_code == 200
+    other = client.get("/", follow_redirects=False)
+    assert other.status_code != 307
+
+
+def test_panel_accepts_https_origin_behind_the_proxy(client, env):
+    from starlette.requests import Request
+
+    from app.panel.errors import PanelError
+    from app.panel.security import origin_allowed
+
+    def make(origin: str, host: str = "vida-ai.solarsanj.ir") -> Request:
+        scope = {
+            "type": "http",
+            "http_version": "1.1",
+            "method": "POST",
+            "scheme": "http",
+            "path": "/panel/api/auth/email/request",
+            "raw_path": b"/panel/api/auth/email/request",
+            "query_string": b"",
+            "headers": [(b"host", host.encode()), (b"origin", origin.encode())],
+            "client": ("127.0.0.1", 1234),
+            "server": (host, 80),
+        }
+        return Request(scope)
+
+    origin_allowed(make("https://vida-ai.solarsanj.ir"))
+    with pytest.raises(PanelError) as denied:
+        origin_allowed(make("https://evil.example"))
+    assert denied.value.code == "ORIGIN_REJECTED"
+
+
 def test_health_and_existing_surfaces_remain(client):
     assert client.get("/health").status_code == 200
     assert client.get("/pricing").status_code == 200

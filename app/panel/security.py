@@ -7,6 +7,7 @@ import json
 import secrets
 import sqlite3
 from datetime import timedelta
+from urllib.parse import urlparse
 
 from fastapi import Request
 
@@ -204,13 +205,20 @@ def require_csrf(request: Request, session: sqlite3.Row) -> None:
 
 
 def origin_allowed(request: Request) -> None:
+    """Allow the browser origin when its host is this request's host.
+
+    Render terminates TLS, so the app may see http while the browser origin is
+    https. The host still has to match; a foreign site cannot set that origin.
+    """
     origin = request.headers.get("origin")
     if not origin:
         return
-    expected = f"{request.url.scheme}://{request.url.netloc}"
-    if origin.rstrip("/") != expected.rstrip("/"):
-        audit("origin", "deny", ip=client_ip(request), detail={"origin": origin[:200]})
-        raise PanelError(403, "ORIGIN_REJECTED", "مبدأ درخواست مجاز نیست.")
+    parsed = urlparse(origin)
+    host = (request.headers.get("host") or request.url.netloc).split(":")[0].lower()
+    if parsed.scheme in {"http", "https"} and parsed.hostname and parsed.hostname.lower() == host:
+        return
+    audit("origin", "deny", ip=client_ip(request), detail={"origin": origin[:200]})
+    raise PanelError(403, "ORIGIN_REJECTED", "مبدأ درخواست مجاز نیست.")
 
 
 def public_user(user: sqlite3.Row) -> dict:

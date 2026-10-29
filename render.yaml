@@ -6,9 +6,15 @@ services:
     dockerContext: .
     healthCheckPath: /health
     autoDeployTrigger: commit
+    domains:
+      - vida-ai.solarsanj.ir
     envVars:
       - key: MCP_ALLOWED_HOSTS
-        value: vida-pvsolar.onrender.com
+        value: vida-pvsolar.onrender.com,vida-ai.solarsanj.ir
+      - key: VIDA_PANEL_PUBLIC_BASE_URL
+        value: https://vida-ai.solarsanj.ir
+      - key: VIDA_PANEL_GOOGLE_REDIRECT_URI
+        value: https://vida-ai.solarsanj.ir/panel/api/auth/google/callback
       - key: MCP_ALLOWED_ORIGINS
         value: https://chatgpt.com,https://chat.openai.com
       - key: CORS_ORIGINS
