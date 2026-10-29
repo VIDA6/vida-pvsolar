@@ -437,7 +437,6 @@ function loginPage() {
     el("div", { class: "split-copy" }, [
       el("img", { class: "hero-logo", src: "/panel/assets/vida-logo.png", alt: "" }),
       el("h2", {}, [t("splitTitle")]),
-      el("p", { class: "muted" }, [t("splitBody")]),
     ]),
     el("form", { class: "card stack", id: "login-form" }, [
       el("h2", {}, [t("login")]),
