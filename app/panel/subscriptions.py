@@ -21,16 +21,25 @@ def plans() -> list[dict]:
 
 
 def _plan_dict(row: sqlite3.Row) -> dict:
+    # Numeric amounts historically stored as EUR match the approved USD list
+    # ($9.99 / $99 / $299). Keep price_eur for compatibility; expose USD for UI.
+    price_text = str(row["price_eur"])
+    keys = row.keys()
+    price_usd = row["price_usd"] if "price_usd" in keys and row["price_usd"] else price_text
     return {
         "key": row["plan_key"],
         "name": row["name"],
         "name_fa": row["name_fa"],
         "price_eur": row["price_eur"],
+        "price_usd": price_usd,
         "price_irr": row["price_irr"],
+        "currency_display": "USD",
         "duration_days": row["duration_days"],
         "quota_limit": row["quota_limit"],
         "fair_use_note": row["fair_use_note"],
         "lifetime": row["duration_days"] is None,
+        # New UI catalog deliberately excludes the legacy $79 one-time commerce SKU.
+        "visible_in_vida_ai_ui": True,
     }
 
 

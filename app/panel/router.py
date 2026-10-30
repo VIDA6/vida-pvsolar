@@ -7,10 +7,11 @@ from fastapi import APIRouter, FastAPI, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import auth_service, connector, payments, records, settings
+from . import auth_service, chat_service, connector, llm_provider, payments, records, settings
 from .db import read
 from .engineering import tool_catalog
 from .errors import PanelError
+from .frontend import FrontendSiteMiddleware, router as frontend_router
 from .security import (
     SESSION_COOKIE,
     client_ip,
@@ -32,10 +33,10 @@ from .subscriptions import (
     subscription_view,
     update_plan,
 )
+from .tool_registry import list_registry
 
 router = APIRouter(tags=["vida-ai-panel"])
 STATIC = Path(__file__).with_name("static")
-PANEL_SITE_HOST = "vida-ai.solarsanj.ir"
 ASSET_NAMES = {
     "panel.css": "text/css; charset=utf-8",
     "panel.js": "text/javascript; charset=utf-8",
@@ -102,6 +103,18 @@ class MessageWrite(BaseModel):
     tool: str | None = None
     inputs: dict | None = None
     project_id: str | None = None
+    language: str | None = None
+
+
+class ChatTurnWrite(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    content: str = Field(min_length=1, max_length=8000)
+    conversation_id: str | None = None
+    title: str | None = None
+    tool: str | None = None
+    inputs: dict | None = None
+    project_id: str | None = None
+    language: str | None = None
 
 
 class AnalysisWrite(BaseModel):
@@ -152,28 +165,10 @@ def panel_error_handler(request: Request, exc: PanelError):
     return JSONResponse({"code": exc.code, "message": exc.message}, status_code=exc.status)
 
 
-class PanelSiteMiddleware:
-    """Open the panel at the root of its public domain. Other hosts stay unchanged."""
-
-    def __init__(self, app):
-        self.app = app
-
-    async def __call__(self, scope, receive, send):
-        if scope["type"] == "http" and scope.get("path") in {"", "/"}:
-            host = ""
-            for key, value in scope.get("headers") or ():
-                if key == b"host":
-                    host = value.decode("latin-1").split(":")[0].lower()
-                    break
-            if host == PANEL_SITE_HOST:
-                response = RedirectResponse("/panel", status_code=307)
-                await response(scope, receive, send)
-                return
-        await self.app(scope, receive, send)
-
-
 def register(app: FastAPI) -> None:
-    app.add_middleware(PanelSiteMiddleware)
+    # Serve the corrected SPA at the public VIDA AI domain root. Legacy /panel remains.
+    app.add_middleware(FrontendSiteMiddleware)
+    app.include_router(frontend_router)
     app.include_router(router)
     app.add_exception_handler(PanelError, panel_error_handler)
 
@@ -251,6 +246,15 @@ def status():
         "connector_ingest": bool(settings.connector_secret()),
         "connector_pull": settings.connector_api_base().startswith("https://") and bool(settings.connector_api_token()),
         "engineering_tools": [item["key"] for item in tool_catalog()],
+        "tool_registry": [row["tool_id"] for row in list_registry()],
+        "llm": llm_provider.provider_status(),
+        "ui": {
+            "corrected_spa": "/vida-ui",
+            "legacy_panel": "/panel",
+            "plans": ["monthly", "annual", "lifetime"],
+            "trial_offer_in_ui": False,
+            "one_time_project_sku_in_ui": False,
+        },
         "unavailable_notice_fa": "قابلیت‌هایی که به موتور واقعی VIDA متصل نیستند در این پنل به‌عنوان ابزار فعال نمایش داده نمی‌شوند.",
     }
 
@@ -289,7 +293,7 @@ def google_start():
 def google_callback(code: str, state: str, request: Request):
     user_id = auth_service.finish_google_login(code, state, client_ip(request))
     token, _csrf = issue_session(user_id, request.headers.get("user-agent"))
-    response = RedirectResponse("/panel/app#/dashboard", status_code=302)
+    response = RedirectResponse("/dashboard", status_code=302)
     _cookie(response, token)
     return response
 
@@ -377,7 +381,7 @@ def conversation_get(conversation_id: str, request: Request):
 @router.post("/panel/api/conversations/{conversation_id}/messages")
 def conversation_message(conversation_id: str, body: MessageWrite, request: Request):
     user = _actor(request, mutate=True)
-    if body.tool:
+    if body.tool and body.inputs is not None:
         return records.execute_analysis(
             user,
             tool_key=body.tool,
@@ -386,13 +390,51 @@ def conversation_message(conversation_id: str, body: MessageWrite, request: Requ
             conversation_id=conversation_id,
             user_message=body.content,
         )
-    return records.reply_without_tool(user["id"], conversation_id, body.content)
+    result = chat_service.chat_turn(
+        user,
+        conversation_id=conversation_id,
+        content=body.content,
+        preferred_tool=body.tool,
+        project_id=body.project_id,
+        language=body.language,
+        inputs=body.inputs,
+    )
+    return result["conversation"] if body.tool is None and body.inputs is None else result
+
+
+@router.post("/panel/api/chat")
+def chat_endpoint(body: ChatTurnWrite, request: Request):
+    """Intelligent chat entry: orchestrator → tool registry → engineering engines."""
+    user = _actor(request, mutate=True)
+    conversation_id = body.conversation_id
+    if not conversation_id:
+        created = records.create_conversation(
+            user["id"],
+            body.title or (body.content[:80] if body.content else "VIDA chat"),
+            body.project_id,
+        )
+        conversation_id = created["id"]
+    return chat_service.chat_turn(
+        user,
+        conversation_id=conversation_id,
+        content=body.content,
+        preferred_tool=body.tool,
+        project_id=body.project_id,
+        language=body.language,
+        inputs=body.inputs,
+    )
 
 
 @router.get("/panel/api/engineering/tools")
 def engineering_tools(request: Request):
     _actor(request, mutate=False)
-    return {"tools": tool_catalog()}
+    return {"tools": tool_catalog(), "registry": list_registry()}
+
+
+@router.get("/panel/api/tools/registry")
+def tools_registry(request: Request):
+    _actor(request, mutate=False)
+    return {"tools": list_registry()}
 
 
 @router.post("/panel/api/engineering/run")
@@ -435,6 +477,20 @@ def analysis_report(analysis_id: str, request: Request):
 def plan_list(request: Request):
     _actor(request, mutate=False)
     return {"plans": plans(), "payments": payments.payment_status()}
+
+
+@router.get("/panel/api/plans/public")
+def plan_list_public():
+    """Public catalog for the corrected pricing UI. No one-time $79 SKU. No trial offer."""
+    catalog = plans()
+    return {
+        "currency": "USD",
+        "trial_days": 0,
+        "plans": catalog,
+        "excluded_skus": ["one_time", "one_time_project"],
+        "payments": payments.payment_status(),
+        "note": "Display catalog only. Entitlements are enforced server-side after real payment activation.",
+    }
 
 
 @router.get("/panel/api/subscription")
