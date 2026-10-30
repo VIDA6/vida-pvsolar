@@ -25,7 +25,11 @@ COPY requirements.txt ./requirements.txt
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY app ./app
+COPY frontend ./frontend
 COPY README.md ./README.md
+
+# Fail build if VIDA AI SPA assets were not packaged.
+RUN test -f /app/frontend/vida-ui/index.html
 
 USER vida
 EXPOSE 8080
