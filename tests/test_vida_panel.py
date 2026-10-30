@@ -515,3 +515,54 @@ def test_connector_is_signed_scoped_and_revocable(env, monkeypatch):
     finally:
         admin.close()
         user.close()
+
+
+def test_resend_delivery_without_smtp(env, monkeypatch):
+    """Resend HTTPS is sufficient for production email OTP."""
+    from app.panel import auth_service
+    monkeypatch.setenv("VIDA_ENVIRONMENT", "production")
+    monkeypatch.setenv("RESEND_API_KEY", "re_test_placeholder")
+    monkeypatch.setenv("VIDA_EMAIL_FROM", "VIDA AI <login@mail.solarsanj.ir>")
+    monkeypatch.delenv("VIDA_PANEL_SMTP_HOST", raising=False)
+    monkeypatch.delenv("VIDA_PANEL_SMTP_FROM", raising=False)
+    sent = []
+
+    class Response:
+        def raise_for_status(self):
+            pass
+
+    def fake_post(url, **kwargs):
+        sent.append((url, kwargs))
+        return Response()
+
+    monkeypatch.setattr(auth_service.httpx, "post", fake_post)
+    assert auth_service.email_delivery_enabled()
+    with TestClient(app) as c:
+        response = c.post(
+            "/panel/api/auth/email/request",
+            json={"email": "resend-test@example.com"},
+            headers=HEADER,
+        )
+    assert response.status_code == 202
+    assert len(sent) == 1
+    assert sent[0][0] == "https://api.resend.com/emails"
+    assert sent[0][1]["json"]["from"] == "VIDA AI <login@mail.solarsanj.ir>"
+    assert sent[0][1]["json"]["to"] == ["resend-test@example.com"]
+    assert "re_test_placeholder" not in str(sent[0][1]["json"])
+
+
+def test_resend_failure_does_not_expose_credentials(env, monkeypatch):
+    from app.panel import auth_service
+    monkeypatch.setenv("RESEND_API_KEY", "re_test_placeholder")
+    monkeypatch.setenv("VIDA_EMAIL_FROM", "VIDA AI <login@mail.solarsanj.ir>")
+    def failed_post(*args, **kwargs):
+        raise auth_service.httpx.ConnectError("connection unavailable")
+    monkeypatch.setattr(auth_service.httpx, "post", failed_post)
+    with TestClient(app) as c:
+        response = c.post(
+            "/panel/api/auth/email/request",
+            json={"email": "failure@example.com"},
+            headers=HEADER,
+        )
+    assert response.status_code == 502
+    assert "re_test_placeholder" not in response.text
