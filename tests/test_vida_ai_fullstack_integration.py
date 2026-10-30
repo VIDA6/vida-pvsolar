@@ -197,3 +197,53 @@ def test_conceptual_pv_question_does_not_run_sizing_tool(env):
     assert result["mode"] == "conversation"
     assert result["tool_id"] is None
     assert result["llm"]["used"] is False
+
+
+def test_hybrid_interpretation_uses_real_tool_output(env, monkeypatch):
+    from app.panel import chat_service, llm_provider
+
+    monkeypatch.setenv("VIDA_AI_LLM_PROVIDER", "openai")
+    monkeypatch.setenv("VIDA_AI_LLM_API_KEY", "test-placeholder")
+    captured = []
+
+    def fake_completion(messages, **kwargs):
+        captured.append(messages)
+        return "Calculated energy is 123 kWh under the supplied assumptions."
+
+    monkeypatch.setattr(llm_provider, "chat_completions", fake_completion)
+    answer, used = chat_service._hybrid_interpretation(
+        question="Interpret the result",
+        tool_id="yield_estimate",
+        inputs={"capacity_kw": 10},
+        result={"energy_kwh": 123},
+        language="en",
+        history=[],
+        fallback="Deterministic summary",
+    )
+    assert used is True
+    assert "123 kWh" in answer
+    assert '"energy_kwh": 123' in captured[0][1]["content"]
+
+
+def test_hybrid_falls_back_on_provider_error(env, monkeypatch):
+    from app.panel import chat_service, llm_provider
+    from app.panel.errors import PanelError
+
+    monkeypatch.setenv("VIDA_AI_LLM_PROVIDER", "openai")
+    monkeypatch.setenv("VIDA_AI_LLM_API_KEY", "test-placeholder")
+
+    def broken_provider(*args, **kwargs):
+        raise PanelError(502, "LLM_PROVIDER_ERROR", "provider failed")
+
+    monkeypatch.setattr(llm_provider, "chat_completions", broken_provider)
+    answer, used = chat_service._hybrid_interpretation(
+        question="Explain",
+        tool_id="yield_estimate",
+        inputs={},
+        result={"energy_kwh": 123},
+        language="en",
+        history=[],
+        fallback="Verified deterministic result",
+    )
+    assert used is False
+    assert answer == "Verified deterministic result"

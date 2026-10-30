@@ -11,7 +11,7 @@ from .errors import PanelError
 from .security import new_token
 from .subscriptions import charge, sync_user
 from .tool_registry import execute_registered_tool
-from . import records
+from . import records, llm_provider
 
 
 def _history(user_id: str, conversation_id: str) -> list[dict[str, str]]:
@@ -23,6 +23,52 @@ def _history(user_id: str, conversation_id: str) -> list[dict[str, str]]:
         if role in {"user", "assistant"} and isinstance(content, str):
             history.append({"role": role, "content": content})
     return history
+
+
+
+def _hybrid_interpretation(
+    *,
+    question: str,
+    tool_id: str,
+    inputs: dict[str, Any],
+    result: dict[str, Any],
+    language: str,
+    history: list[dict[str, str]],
+    fallback: str,
+) -> tuple[str, bool]:
+    """Interpret an already-computed result without changing authoritative numbers."""
+    if not llm_provider.provider_status()["enabled"]:
+        return fallback, False
+    system = (
+        "You are VIDA AI's engineering result interpreter. The JSON tool result "
+        "is authoritative. Explain it in the requested language, including "
+        "assumptions, units, uncertainties, and engineering limitations. "
+        "Do not invent, recalculate, or alter numeric outputs, citations, "
+        "or tool execution status. If a requested quantity is missing, say so. "
+        "Clearly distinguish input assumptions from computed values."
+    )
+    context = {
+        "question": question,
+        "language": language,
+        "tool_id": tool_id,
+        "inputs": inputs,
+        "tool_result": result,
+        "history_tail": history[-4:],
+    }
+    try:
+        answer = llm_provider.chat_completions(
+            [
+                {"role": "system", "content": system},
+                {"role": "user", "content": json.dumps(context, ensure_ascii=False, default=str)},
+            ],
+        )
+        if not isinstance(answer, str) or not answer.strip():
+            return fallback, False
+        return answer.strip(), True
+    except (PanelError, ValueError, TypeError, KeyError):
+        # Numerical tool results remain available even if LLM interpretation fails.
+        return fallback, False
+
 
 
 def chat_turn(
@@ -103,7 +149,16 @@ def chat_turn(
                 raise
             engine_result = executed["result"]
             lang = decision.get("language") or "en"
-            assistant_text = _interpret(tool_id, engine_result, lang)
+            deterministic_text = _interpret(tool_id, engine_result, lang)
+            assistant_text, hybrid_used = _hybrid_interpretation(
+                question=content,
+                tool_id=tool_id,
+                inputs=executed["inputs"],
+                result=engine_result,
+                language=lang,
+                history=history,
+                fallback=deterministic_text,
+            )
             analysis_id = new_token()
             connection.execute(
                 """
@@ -136,7 +191,7 @@ def chat_turn(
                     "result": engine_result,
                     "summary": summarize(tool_id, engine_result),
                 },
-                "llm": decision.get("llm"),
+                "llm": {**(decision.get("llm") or {}), "hybrid_interpretation_used": hybrid_used},
             }
             connection.execute(
                 """
