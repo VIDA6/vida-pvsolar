@@ -537,12 +537,12 @@ def test_resend_delivery_without_smtp(env, monkeypatch):
 
     monkeypatch.setattr(auth_service.httpx, "post", fake_post)
     assert auth_service.email_delivery_enabled()
-    with TestClient(app) as c:
-        response = c.post(
-            "/panel/api/auth/email/request",
-            json={"email": "resend-test@example.com"},
-            headers=HEADER,
-        )
+    c = TestClient(app)
+    response = c.post(
+        "/panel/api/auth/email/request",
+        json={"email": "resend-test@example.com"},
+        headers=HEADER,
+    )
     assert response.status_code == 202
     assert len(sent) == 1
     assert sent[0][0] == "https://api.resend.com/emails"
@@ -558,11 +558,11 @@ def test_resend_failure_does_not_expose_credentials(env, monkeypatch):
     def failed_post(*args, **kwargs):
         raise auth_service.httpx.ConnectError("connection unavailable")
     monkeypatch.setattr(auth_service.httpx, "post", failed_post)
-    with TestClient(app) as c:
-        response = c.post(
-            "/panel/api/auth/email/request",
-            json={"email": "failure@example.com"},
-            headers=HEADER,
-        )
+    c = TestClient(app)
+    response = c.post(
+        "/panel/api/auth/email/request",
+        json={"email": "failure@example.com"},
+        headers=HEADER,
+    )
     assert response.status_code == 502
     assert "re_test_placeholder" not in response.text
