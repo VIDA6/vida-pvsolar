@@ -272,6 +272,45 @@ def _llm_route(message: str, history: list[dict[str, str]], lang: str) -> dict[s
     return parsed
 
 
+
+def _conceptual_question(message: str) -> bool:
+    """Keep explanatory questions away from numeric tools unless explicitly requested."""
+    lowered = message.lower().strip()
+    explanations = (
+        "چیست", "چیست؟", "توضیح بده", "تفاوت", "مفهوم", "چرا ",
+        "تعریف", "مزایا", "معایب", "what is", "explain", "why ",
+        "difference between", "compare", "how does", "principle",
+    )
+    actions = (
+        "محاسبه کن", "حساب کن", "طراحی کن", "سایز کن", "برآورد کن",
+        "calculate", "compute", "size ", "design ", "estimate ",
+    )
+    return any(word in lowered for word in explanations) and not any(
+        word in lowered for word in actions
+    )
+
+
+def _engineering_chat(message: str, history: list[dict[str, str]], lang: str) -> str:
+    """Free-form scientific explanation; calculations remain in the tool path."""
+    system = (
+        "You are VIDA AI, an energy-systems engineering research assistant. "
+        "Answer the user's question directly in Persian when language is fa, "
+        "otherwise in English. Explain equations, assumptions, units, and limitations "
+        "when relevant. Never claim to have run a numerical engineering tool unless "
+        "one was actually executed. Do not invent citations or measured results. "
+        "When numerical validation is needed, identify the missing inputs."
+    )
+    context = [
+        {"role": item["role"], "content": item["content"]}
+        for item in history[-8:]
+        if item.get("role") in {"user", "assistant"} and isinstance(item.get("content"), str)
+    ]
+    return llm_provider.chat_completions(
+        [{"role": "system", "content": system}, *context, {"role": "user", "content": message}]
+    )
+
+
+
 def orchestrate(
     *,
     message: str,
@@ -291,7 +330,9 @@ def orchestrate(
     llm_meta = llm_provider.provider_status()
     registered = {row["tool_id"] for row in list_registry()}
 
-    routed = _llm_route(text, history, lang)
+    # Conceptual questions must not accidentally trigger a calculation tool.
+    conceptual = not preferred_tool and _conceptual_question(text)
+    routed = None if conceptual else _llm_route(text, history, lang)
     tool_id = preferred_tool if preferred_tool in registered else None
     inputs: dict[str, Any] = {}
     assistant_override = None
@@ -305,7 +346,7 @@ def orchestrate(
         if routed.get("needs_clarification") and isinstance(routed.get("assistant_message"), str):
             assistant_override = routed["assistant_message"]
 
-    if tool_id is None:
+    if tool_id is None and not conceptual:
         tool_id, _score = _score_tool(text)
 
     if tool_id is None:
@@ -324,6 +365,8 @@ def orchestrate(
             )
         if assistant_override:
             content = assistant_override
+        elif llm_meta["enabled"]:
+            content = _engineering_chat(text, history, lang)
         return {
             "mode": "conversation",
             "language": lang,
@@ -333,7 +376,7 @@ def orchestrate(
             "tables": [],
             "charts": None,
             "analysis": None,
-            "llm": {"used": bool(routed), "status": llm_meta},
+            "llm": {"used": bool(routed) or llm_meta["enabled"], "status": llm_meta},
         }
 
     if not inputs:
