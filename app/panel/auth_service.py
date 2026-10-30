@@ -37,10 +37,29 @@ def clean_name(value: str) -> str:
 
 
 def email_delivery_enabled() -> bool:
-    return settings.smtp_config() is not None or settings.dev_outbox_enabled()
+    return settings.resend_config() is not None or settings.smtp_config() is not None or settings.dev_outbox_enabled()
 
 
 def _deliver(email: str, code: str) -> None:
+    resend = settings.resend_config()
+    if resend is not None:
+        response = httpx.post(
+            "https://api.resend.com/emails",
+            headers={"Authorization": f"Bearer {resend['api_key']}"},
+            json={
+                "from": resend["from"],
+                "to": [email],
+                "subject": "کد ورود VIDA AI",
+                "text": (
+                    f"کد ورود VIDA AI شما: {code}\\n"
+                    f"این کد تا {settings.otp_ttl_seconds() // 60} دقیقه معتبر است.\\n"
+                    "اگر این درخواست را شما نداده‌اید، آن را نادیده بگیرید."
+                ),
+            },
+            timeout=20,
+        )
+        response.raise_for_status()
+        return
     smtp = settings.smtp_config()
     if smtp is not None:
         message = EmailMessage()
