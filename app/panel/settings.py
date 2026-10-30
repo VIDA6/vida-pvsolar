@@ -70,6 +70,15 @@ def otp_ip_limit() -> int:
     return max(1, int(_raw("VIDA_PANEL_OTP_IP_LIMIT", "20")))
 
 
+def resend_config() -> dict[str, str] | None:
+    """HTTPS email provider, preferred over SMTP on Render Free."""
+    api_key = os.getenv("RESEND_API_KEY", "").strip()
+    from_address = _raw("VIDA_EMAIL_FROM")
+    if not api_key or not from_address:
+        return None
+    return {"api_key": api_key, "from": from_address}
+
+
 def smtp_config() -> dict[str, str] | None:
     host = _raw("VIDA_PANEL_SMTP_HOST")
     from_address = _raw("VIDA_PANEL_SMTP_FROM")
