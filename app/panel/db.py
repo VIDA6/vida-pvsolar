@@ -112,6 +112,7 @@ CREATE TABLE IF NOT EXISTS messages (
     content TEXT NOT NULL,
     tool_key TEXT,
     analysis_id TEXT,
+    meta_json TEXT,
     created_at TEXT NOT NULL
 );
 
@@ -131,6 +132,7 @@ CREATE TABLE IF NOT EXISTS plan_settings (
     name TEXT NOT NULL,
     name_fa TEXT NOT NULL,
     price_eur TEXT NOT NULL,
+    price_usd TEXT,
     price_irr INTEGER,
     duration_days INTEGER,
     quota_limit INTEGER NOT NULL CHECK(quota_limit >= 0),
@@ -260,6 +262,16 @@ def _migrate(connection: sqlite3.Connection) -> None:
     columns = {row[1] for row in connection.execute("PRAGMA table_info(users)")}
     if "ui_language" not in columns:
         connection.execute("ALTER TABLE users ADD COLUMN ui_language TEXT")
+    plan_columns = {row[1] for row in connection.execute("PRAGMA table_info(plan_settings)")}
+    if "price_usd" not in plan_columns:
+        # Additive only: mirror numeric plan amounts for the new USD-facing UI.
+        connection.execute("ALTER TABLE plan_settings ADD COLUMN price_usd TEXT")
+        connection.execute(
+            "UPDATE plan_settings SET price_usd = price_eur WHERE price_usd IS NULL OR price_usd = ''"
+        )
+    message_columns = {row[1] for row in connection.execute("PRAGMA table_info(messages)")}
+    if "meta_json" not in message_columns:
+        connection.execute("ALTER TABLE messages ADD COLUMN meta_json TEXT")
 
 
 def reset_ready_cache() -> None:
@@ -296,15 +308,16 @@ def _seed_plans(connection: sqlite3.Connection) -> None:
         connection.execute(
             """
             INSERT INTO plan_settings (
-                plan_key, name, name_fa, price_eur, price_irr, duration_days,
+                plan_key, name, name_fa, price_eur, price_usd, price_irr, duration_days,
                 quota_limit, fair_use_note, updated_at
-            ) VALUES (?, ?, ?, ?, NULL, ?, ?, ?, ?)
+            ) VALUES (?, ?, ?, ?, ?, NULL, ?, ?, ?, ?)
             ON CONFLICT(plan_key) DO NOTHING
             """,
             (
                 key,
                 plan["name"],
                 plan["name_fa"],
+                f"{plan['price_eur']:.2f}",
                 f"{plan['price_eur']:.2f}",
                 plan["duration_days"],
                 plan["quota_limit"],

@@ -14,7 +14,8 @@ export VIDA_PANEL_ADMIN_EMAILS=owner@example.com
 python -m app.run
 ```
 
-سپس در مرورگر `http://127.0.0.1:8080/panel` را باز کنید.
+سپس در مرورگر رابط اصلاح‌شده را در `http://127.0.0.1:8080/vida-ui` و پنل قبلی را در `http://127.0.0.1:8080/panel` باز کنید.
+مستندات معماری یکپارچه: [VIDA_AI_ARCHITECTURE.md](VIDA_AI_ARCHITECTURE.md) و برنامه: [VIDA_AI_FULLSTACK_INTEGRATION_PLAN.md](VIDA_AI_FULLSTACK_INTEGRATION_PLAN.md).
 
 دامنهٔ سایت `https://vida-ai.solarsanj.ir` است. ریشهٔ این دامنه به `/panel` می‌رود. رکورد DNS باید `CNAME` نام `vida-ai` به `vida-pvsolar.onrender.com` باشد. نشانی بازگشت گوگل:
 

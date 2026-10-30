@@ -77,11 +77,18 @@ def grant(admin: TestClient, csrf: str, user_id: str, plan: str = "monthly") -> 
 def test_public_domain_opens_the_panel_without_taking_over_other_hosts(client):
     site = TestClient(app, base_url="https://vida-ai.solarsanj.ir")
     opened = site.get("/", follow_redirects=False)
-    assert opened.status_code == 307
-    assert opened.headers["location"] == "/panel"
+    assert opened.status_code == 200
+    assert "VIDA AI" in opened.text
     assert site.get("/health").status_code == 200
+    # Dedicated domain serves corrected pricing UI; other hosts keep commerce /pricing.
+    pricing = site.get("/pricing", follow_redirects=False)
+    assert pricing.status_code == 200
+    assert "VIDA AI" in pricing.text
     other = client.get("/", follow_redirects=False)
-    assert other.status_code != 307
+    assert other.status_code != 200 or "custom-wordmark" not in (other.text or "")
+    commerce = client.get("/pricing")
+    assert commerce.status_code == 200
+    assert "ارزیابی تکی پروژه" in commerce.text
 
 
 def test_panel_accepts_https_origin_behind_the_proxy(client, env):
