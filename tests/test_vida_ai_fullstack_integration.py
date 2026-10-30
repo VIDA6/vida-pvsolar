@@ -169,3 +169,31 @@ def test_llm_key_is_not_guessed(monkeypatch, env):
     status = provider_status()
     assert status["enabled"] is False
     assert "missing" in status["reason"].lower()
+
+
+def test_conceptual_engineering_question_uses_scientific_chat(env, monkeypatch):
+    from app.panel import llm_provider
+
+    monkeypatch.setenv("VIDA_AI_LLM_PROVIDER", "openai")
+    monkeypatch.setenv("VIDA_AI_LLM_API_KEY", "test-placeholder")
+    calls = []
+
+    def fake_completion(messages, **kwargs):
+        calls.append((messages, kwargs))
+        return "Exergy destruction is T0 times entropy generation."
+
+    monkeypatch.setattr(llm_provider, "chat_completions", fake_completion)
+    result = orchestrate(message="Explain exergy destruction in a turbine", execute=False)
+    assert result["mode"] == "conversation"
+    assert result["tool_id"] is None
+    assert result["llm"]["used"] is True
+    assert "entropy generation" in result["assistant_message"]
+    assert len(calls) == 1
+    assert calls[0][0][0]["role"] == "system"
+
+
+def test_conceptual_pv_question_does_not_run_sizing_tool(env):
+    result = orchestrate(message="تفاوت پنل مونوکریستال و پلی‌کریستال چیست؟", execute=False)
+    assert result["mode"] == "conversation"
+    assert result["tool_id"] is None
+    assert result["llm"]["used"] is False
