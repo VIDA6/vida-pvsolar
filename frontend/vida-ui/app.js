@@ -1,5 +1,4 @@
 import {pricingSection,authPage,checkoutPage,mountFlows,choosePlan,flowAction} from './flows.js';
-import {PLANS} from './plans.js';
 import {wordmark} from './wordmark.js';
 import {engineeringIcons,plantDiagram} from './engineering.js';
 import {mountScenes} from './scene.js';

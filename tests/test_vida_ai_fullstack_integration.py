@@ -58,9 +58,11 @@ def test_corrected_ui_assets_and_spa_routes(client):
     assert client.get("/login").status_code == 200
     assert client.get("/vida-ui/pricing").status_code == 200
     pricing = client.get("/vida-ui/pricing").text
-    # Source HTML shell is shared; plan amounts live in JS modules.
+    assert pricing  # shared shell; amounts are filled from the public plans API
     plans_js = client.get("/plans.js").text
-    assert "999" in plans_js and "9900" in plans_js and "29900" in plans_js
+    flows_js = client.get("/flows.js").text
+    assert "loadPublicPlans" in flows_js
+    assert "999" not in plans_js and "9900" not in plans_js and "29900" not in plans_js
     assert "7 day" not in plans_js.lower() and "7-day" not in plans_js.lower()
     assert "7900" not in plans_js  # no $79 one-time SKU in corrected catalog
 
