@@ -77,6 +77,15 @@ def load_llm_config() -> LLMConfig:
     )
 
 
+def timeout_seconds() -> float:
+    raw = (os.getenv("VIDA_AI_LLM_TIMEOUT_SECONDS") or "30").strip()
+    try:
+        value = float(raw)
+    except ValueError:
+        value = 30.0
+    return min(60.0, max(5.0, value))
+
+
 def provider_status() -> dict[str, Any]:
     config = load_llm_config()
     return {
@@ -85,8 +94,87 @@ def provider_status() -> dict[str, Any]:
         "base_url": config.base_url if config.enabled else None,
         "enabled": config.enabled,
         "api_key_configured": bool(config.api_key),
+        "timeout_seconds": timeout_seconds(),
+        "max_tool_calls": 1,
         "reason": config.reason,
         "supported_providers": sorted(SUPPORTED_PROVIDERS),
+    }
+
+
+def complete_chat(
+    messages: list[dict[str, Any]],
+    *,
+    temperature: float = 0.2,
+    response_format: dict[str, Any] | None = None,
+    tools: list[dict[str, Any]] | None = None,
+    tool_choice: str | None = None,
+) -> dict[str, Any]:
+    """Call the official OpenAI-compatible Chat Completions API.
+
+    The key stays in the Authorization header and is not returned or logged.
+    At most the orchestrator may act on one tool call from the reply.
+    """
+    config = load_llm_config()
+    if not config.enabled:
+        raise PanelError(503, "LLM_NOT_CONFIGURED", config.reason)
+    payload: dict[str, Any] = {
+        "model": config.model,
+        "messages": messages,
+        "temperature": temperature,
+    }
+    if response_format is not None:
+        payload["response_format"] = response_format
+    if tools:
+        payload["tools"] = tools
+        payload["tool_choice"] = tool_choice or "auto"
+    url = f"{config.base_url}/chat/completions"
+    try:
+        with httpx.Client(timeout=timeout_seconds()) as client:
+            response = client.post(
+                url,
+                headers={
+                    "Authorization": f"Bearer {config.api_key}",
+                    "Content-Type": "application/json",
+                },
+                json=payload,
+            )
+    except httpx.TimeoutException:
+        raise PanelError(504, "LLM_TIMEOUT", "مهلت پاسخ مدل تمام شد. دوباره تلاش کنید.") from None
+    except httpx.HTTPError:
+        raise PanelError(502, "LLM_TRANSPORT_ERROR", "ارتباط با ارائه‌دهنده مدل برقرار نشد.") from None
+    if response.status_code >= 400:
+        raise PanelError(502, "LLM_PROVIDER_ERROR", "ارائه‌دهنده مدل درخواست را نپذیرفت.")
+    try:
+        message = response.json()["choices"][0]["message"]
+    except (KeyError, IndexError, TypeError, json.JSONDecodeError):
+        raise PanelError(502, "LLM_RESPONSE_INVALID", "پاسخ مدل قابل تفسیر نبود.") from None
+    if not isinstance(message, dict):
+        raise PanelError(502, "LLM_RESPONSE_INVALID", "پاسخ مدل قابل تفسیر نبود.")
+    tool_calls: list[dict[str, Any]] = []
+    for call in message.get("tool_calls") or []:
+        if not isinstance(call, dict):
+            continue
+        function = call.get("function") if isinstance(call.get("function"), dict) else {}
+        name = function.get("name")
+        raw_arguments = function.get("arguments") if function else None
+        if not isinstance(name, str) or not name.strip():
+            continue
+        if isinstance(raw_arguments, str):
+            try:
+                arguments = json.loads(raw_arguments) if raw_arguments.strip() else {}
+            except json.JSONDecodeError:
+                raise PanelError(502, "LLM_RESPONSE_INVALID", "آرگومان ابزار در پاسخ مدل قابل خواندن نبود.") from None
+        elif isinstance(raw_arguments, dict):
+            arguments = raw_arguments
+        else:
+            arguments = {}
+        if not isinstance(arguments, dict):
+            raise PanelError(502, "LLM_RESPONSE_INVALID", "آرگومان ابزار در پاسخ مدل قابل خواندن نبود.")
+        tool_calls.append({"id": str(call.get("id") or ""), "name": name.strip(), "arguments": arguments})
+    content = message.get("content")
+    return {
+        "content": content if isinstance(content, str) else "",
+        "tool_calls": tool_calls,
     }
 
 
@@ -96,39 +184,13 @@ def chat_completions(
     temperature: float = 0.2,
     response_format: dict[str, Any] | None = None,
 ) -> str:
-    """Call an OpenAI-compatible Chat Completions endpoint when configured."""
-    config = load_llm_config()
-    if not config.enabled:
-        raise PanelError(
-            503,
-            "LLM_NOT_CONFIGURED",
-            config.reason,
-        )
-    payload: dict[str, Any] = {
-        "model": config.model,
-        "messages": messages,
-        "temperature": temperature,
-    }
-    if response_format is not None:
-        payload["response_format"] = response_format
-    headers = {
-        "Authorization": f"Bearer {config.api_key}",
-        "Content-Type": "application/json",
-    }
-    url = f"{config.base_url}/chat/completions"
-    try:
-        with httpx.Client(timeout=45.0) as client:
-            response = client.post(url, headers=headers, json=payload)
-    except httpx.HTTPError as exc:
-        raise PanelError(502, "LLM_TRANSPORT_ERROR", "ارتباط با ارائه‌دهنده مدل برقرار نشد.") from exc
-    if response.status_code >= 400:
-        raise PanelError(
-            502,
-            "LLM_PROVIDER_ERROR",
-            "ارائه‌دهنده مدل درخواست را نپذیرفت.",
-        )
-    try:
-        body = response.json()
-        return body["choices"][0]["message"]["content"]
-    except (KeyError, IndexError, TypeError, json.JSONDecodeError) as exc:
-        raise PanelError(502, "LLM_RESPONSE_INVALID", "پاسخ مدل قابل تفسیر نبود.") from exc
+    """Text reply from the configured model. Tool calls use complete_chat."""
+    message = complete_chat(
+        messages,
+        temperature=temperature,
+        response_format=response_format,
+    )
+    content = message.get("content") or ""
+    if not content.strip():
+        raise PanelError(502, "LLM_RESPONSE_INVALID", "پاسخ مدل قابل تفسیر نبود.")
+    return content

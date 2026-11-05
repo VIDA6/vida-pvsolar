@@ -182,7 +182,13 @@ function errorView() {
       ? t('An active subscription is required before a connected tool can run.', 'برای اجرای ابزار متصل، اشتراک فعال لازم است.')
       : code === 'TURN_IN_PROGRESS'
         ? t('The same request is still processing. Retry uses the same attempt and does not start a second one.', 'همان درخواست هنوز در حال پردازش است. تلاش مجدد همان شناسه را ادامه می‌دهد.')
-        : t('The message stayed in the composer. Retry uses the same attempt.', 'پیام در کادر ماند. تلاش مجدد همان شناسه را به کار می‌برد.');
+        : code === 'LLM_TIMEOUT'
+          ? t('The language model timed out. No tool ran and this is not a model answer.', 'مهلت مدل تمام شد. ابزاری اجرا نشد و این پاسخ مدل نیست.')
+          : code === 'LLM_PROVIDER_ERROR' || code === 'LLM_TRANSPORT_ERROR' || code === 'LLM_RESPONSE_INVALID'
+            ? t('The language model did not answer. The message above is the provider error, not a calculated result.', 'مدل پاسخ نداد. متن بالا خطای ارائه‌دهنده است، نه نتیجه محاسبه.')
+            : code === 'LLM_NOT_CONFIGURED'
+              ? t('No language model is connected. A fixed catalog reply is not a live model answer.', 'مدل زبانی متصل نیست. فهرست ثابت، پاسخ مدل زنده نیست.')
+              : t('The message stayed in the composer. Retry uses the same attempt.', 'پیام در کادر ماند. تلاش مجدد همان شناسه را به کار می‌برد.');
   return `<div class="vida-alert" role="alert">
     <p>${context.esc(state.error.message || t('The request failed.', 'درخواست انجام نشد.'))}</p>
     <p>${guidance}</p>

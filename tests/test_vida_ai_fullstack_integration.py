@@ -419,6 +419,254 @@ def test_conversation_is_not_visible_to_another_user(client, env, monkeypatch):
     assert conversation_id not in {item["id"] for item in own_list.json()["conversations"]}
 
 
+def _enable_mock_model(monkeypatch, responder):
+    monkeypatch.setenv("VIDA_AI_LLM_PROVIDER", "openai")
+    monkeypatch.setenv("VIDA_AI_LLM_API_KEY", "sk-test-placeholder")
+    monkeypatch.setenv("VIDA_AI_LLM_MODEL", "gpt-test")
+    from app.panel import llm_provider
+
+    monkeypatch.setattr(llm_provider, "complete_chat", responder)
+
+
+def test_persian_lesson_does_not_run_a_tool_or_charge(client, env, monkeypatch):
+    headers = _admin_headers(client, env, monkeypatch)
+    before = _usage_count(env)
+
+    def respond(messages, **kwargs):
+        assert kwargs.get("tools") is None
+        return {"content": "بازده ویژه، انرژی خالص سالانه به‌ازای هر کیلووات‌پیک نصب‌شده است.", "tool_calls": []}
+
+    from app.panel import llm_provider
+    monkeypatch.setenv("VIDA_AI_LLM_PROVIDER", "openai")
+    monkeypatch.setenv("VIDA_AI_LLM_API_KEY", "sk-test-placeholder")
+    monkeypatch.setattr(llm_provider, "chat_completions", lambda messages, **kwargs: respond(messages, **kwargs)["content"])
+    response = client.post(
+        "/panel/api/chat",
+        json={"content": "بازده ویژه چیست؟", "language": "fa", "client_turn_id": "lesson-fa-0001"},
+        headers=headers,
+    )
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["orchestration"]["mode"] == "conversation"
+    assert body["orchestration"]["tool_id"] is None
+    assert "بازده ویژه" in body["orchestration"]["assistant_message"]
+    assert "sk-test-placeholder" not in response.text
+    assert _usage_count(env) == before
+
+
+def test_model_asks_then_runs_the_real_tool_with_persian_digits(client, env, monkeypatch):
+    headers = _admin_headers(client, env, monkeypatch)
+    before = _usage_count(env)
+    calls = {"n": 0}
+
+    def respond(messages, **kwargs):
+        calls["n"] += 1
+        assert {tool["function"]["name"] for tool in kwargs["tools"]} == {
+            "system_sizing", "string_sizing", "bess_sizing", "yield_estimate", "financial_model", "cable_calculation",
+        }
+        user_text = messages[-1]["content"]
+        if "۸۰" in user_text or "80" in user_text:
+            return {
+                "content": "",
+                "tool_calls": [{
+                    "id": "call-2",
+                    "name": "yield_estimate",
+                    "arguments": {
+                        "installed_dc_kwp": "۸۰٫۵",
+                        "annual_specific_yield_kwh_per_kwp": 1500,
+                        "user_id": "someone-else",
+                        "project_id": "foreign-project",
+                    },
+                }],
+            }
+        return {
+            "content": "توان نصب‌شده را به کیلووات‌پیک بگویید.",
+            "tool_calls": [{"id": "call-1", "name": "yield_estimate", "arguments": {}}],
+        }
+
+    _enable_mock_model(monkeypatch, respond)
+    started = client.post(
+        "/panel/api/chat",
+        json={"content": "تولید سالانه را حساب کن", "language": "fa", "client_turn_id": "yield-ask-0001"},
+        headers=headers,
+    )
+    assert started.status_code == 200, started.text
+    first = started.json()
+    assert first["orchestration"]["mode"] == "clarification"
+    assert first["orchestration"]["tool_id"] == "yield_estimate"
+    assert _usage_count(env) == before
+    conversation_id = first["conversation"]["id"]
+    done = client.post(
+        "/panel/api/chat",
+        json={
+            "content": "توان ۸۰٫۵ کیلووات‌پیک است و بازده ویژه ۱۵۰۰ کیلووات‌ساعت بر کیلووات‌پیک",
+            "conversation_id": conversation_id,
+            "language": "fa",
+            "client_turn_id": "yield-run-0001",
+        },
+        headers=headers,
+    )
+    assert done.status_code == 200, done.text
+    body = done.json()["orchestration"]
+    assert body["mode"] == "engineering_result"
+    assert body["collected_inputs"]["installed_dc_kwp"] == 80.5
+    assert body["collected_inputs"]["annual_specific_yield_kwh_per_kwp"] == 1500
+    assert "user_id" not in body["collected_inputs"]
+    assert "project_id" not in body["collected_inputs"]
+    annual = body["analysis"]["result"]["result"]["annual_energy_kwh"]
+    assert annual == 80.5 * 1500
+    analysis_id = body["analysis"]["id"]
+    report = client.get(f"/panel/api/analyses/{analysis_id}/report", headers=headers)
+    assert report.status_code == 200
+    assert str(int(annual)) in report.text
+    assert _usage_count(env) == before + 1
+    stranger = TestClient(app)
+    stranger_headers = {**HEADER, "X-CSRF-Token": login(stranger, env, "other-model@example.com")}
+    assert stranger.get(f"/panel/api/conversations/{conversation_id}", headers=stranger_headers).status_code == 404
+    assert stranger.get(f"/panel/api/analyses/{analysis_id}/report", headers=stranger_headers).status_code == 404
+    stranger.close()
+
+
+def test_model_errors_invalid_arguments_and_replay(client, env, monkeypatch):
+    headers = _admin_headers(client, env, monkeypatch)
+    before = _usage_count(env)
+    from app.panel.errors import PanelError
+
+    def provider_error(messages, **kwargs):
+        raise PanelError(502, "LLM_PROVIDER_ERROR", "ارائه‌دهنده مدل درخواست را نپذیرفت.")
+
+    _enable_mock_model(monkeypatch, provider_error)
+    failed = client.post(
+        "/panel/api/chat",
+        json={"content": "تولید سالانه را حساب کن", "language": "fa", "client_turn_id": "model-err-0001"},
+        headers=headers,
+    )
+    assert failed.status_code == 502
+    assert failed.json()["code"] == "LLM_PROVIDER_ERROR"
+    assert "sk-test-placeholder" not in failed.text
+    assert _usage_count(env) == before
+
+    def timeout_once(messages, **kwargs):
+        raise PanelError(504, "LLM_TIMEOUT", "مهلت پاسخ مدل تمام شد. دوباره تلاش کنید.")
+
+    _enable_mock_model(monkeypatch, timeout_once)
+    timed = client.post(
+        "/panel/api/chat",
+        json={"content": "تولید سالانه را حساب کن", "language": "fa", "client_turn_id": "model-timeout-01"},
+        headers=headers,
+    )
+    assert timed.status_code == 504
+    assert timed.json()["code"] == "LLM_TIMEOUT"
+    assert _usage_count(env) == before
+
+    calls = {"n": 0}
+
+    def cable(messages, **kwargs):
+        calls["n"] += 1
+        return {
+            "content": "",
+            "tool_calls": [{
+                "id": "cable-1",
+                "name": "cable_calculation",
+                "arguments": {
+                    "cable_id": "feeder",
+                    "one_way_length_m": -1,
+                    "section_mm2": 10,
+                    "resistivity_ohm_mm2_per_m": 0.0175,
+                    "resistance_temperature_coefficient_per_c": 0.004,
+                    "conductor_temperature_c": 70,
+                    "reference_temperature_c": 20,
+                    "current_a": 10,
+                    "voltage_v": 500,
+                    "circuit": "DC_TWO_WIRE",
+                    "source": "datasheet",
+                },
+            }],
+        }
+
+    _enable_mock_model(monkeypatch, cable)
+    content = (
+        "cable voltage drop cable_id: feeder; one_way_length_m: -1; section_mm2: 10; "
+        "resistivity_ohm_mm2_per_m: 0.0175; resistance_temperature_coefficient_per_c: 0.004; "
+        "conductor_temperature_c: 70; reference_temperature_c: 20; current_a: 10; voltage_v: 500; "
+        "circuit: DC_TWO_WIRE; source: datasheet"
+    )
+    invalid = client.post(
+        "/panel/api/chat",
+        json={"content": content, "language": "en", "client_turn_id": "model-cable-0001"},
+        headers=headers,
+    )
+    assert invalid.status_code == 422
+    assert invalid.json()["code"] == "INPUT_INVALID"
+    assert _usage_count(env) == before
+
+    def yield_call(messages, **kwargs):
+        if kwargs.get("tools"):
+            calls["n"] += 1
+        return {
+            "content": "",
+            "tool_calls": [{
+                "id": "yield-1",
+                "name": "yield_estimate",
+                "arguments": {"installed_dc_kwp": 100, "annual_specific_yield_kwh_per_kwp": 1500},
+            }],
+        }
+
+    calls["n"] = 0
+    _enable_mock_model(monkeypatch, yield_call)
+    created = client.post("/panel/api/conversations", json={"title": "Replay"}, headers=headers)
+    assert created.status_code == 200
+    payload = {
+        "content": "yield estimate installed_dc_kwp: 100; annual_specific_yield_kwh_per_kwp: 1500",
+        "language": "en",
+        "conversation_id": created.json()["id"],
+        "client_turn_id": "model-replay-001",
+    }
+    first = client.post("/panel/api/chat", json=payload, headers=headers)
+    second = client.post("/panel/api/chat", json=payload, headers=headers)
+    assert first.status_code == 200, first.text
+    assert second.status_code == 200, second.text
+    assert first.json()["orchestration"]["analysis"]["id"] == second.json()["orchestration"]["analysis"]["id"]
+    assert calls["n"] == 1
+    assert _usage_count(env) == before + 1
+
+
+def test_openai_timeout_and_model_name_do_not_leak_the_key(monkeypatch):
+    import httpx
+    from app.panel import llm_provider
+    from app.panel.errors import PanelError
+
+    monkeypatch.setenv("VIDA_AI_LLM_PROVIDER", "openai")
+    monkeypatch.setenv("VIDA_AI_LLM_API_KEY", "sk-live-looking-placeholder")
+    monkeypatch.setenv("VIDA_AI_LLM_MODEL", "gpt-test-model")
+    monkeypatch.setenv("VIDA_AI_LLM_BASE_URL", "https://api.openai.com/v1")
+    monkeypatch.setenv("VIDA_AI_LLM_TIMEOUT_SECONDS", "8")
+
+    class TimeoutClient:
+        def __init__(self, timeout):
+            assert timeout == 8
+        def __enter__(self):
+            return self
+        def __exit__(self, *args):
+            return False
+        def post(self, url, headers, json):
+            assert url == "https://api.openai.com/v1/chat/completions"
+            assert json["model"] == "gpt-test-model"
+            assert headers["Authorization"] == "Bearer sk-live-looking-placeholder"
+            raise httpx.TimeoutException("timed out")
+
+    monkeypatch.setattr(llm_provider.httpx, "Client", TimeoutClient)
+    with pytest.raises(PanelError) as caught:
+        llm_provider.complete_chat([{"role": "user", "content": "سلام"}])
+    assert caught.value.code == "LLM_TIMEOUT"
+    assert "sk-live-looking-placeholder" not in caught.value.message
+    status = llm_provider.provider_status()
+    assert status["model"] == "gpt-test-model"
+    assert status["api_key_configured"] is True
+    assert "api_key" not in status
+    assert "sk-live-looking-placeholder" not in str(status)
+
+
 def test_chat_module_is_served(client):
     assert client.get("/vida-chat.js").status_code == 200
     module = client.get("/vida-chat.js").text

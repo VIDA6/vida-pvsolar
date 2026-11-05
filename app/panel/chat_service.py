@@ -6,7 +6,7 @@ import re
 from datetime import timedelta, timezone
 from typing import Any
 
-from .ai_orchestrator import _interpret, _table_from_result, orchestrate
+from .ai_orchestrator import _interpret, _numbers_in_text, _same_number, _table_from_result, orchestrate
 from .db import iso, parse_iso, transaction, utcnow
 from .engineering import chart_for, summarize
 from .errors import PanelError
@@ -68,7 +68,15 @@ def _hybrid_interpretation(
         )
         if not isinstance(answer, str) or not answer.strip():
             return fallback, False
-        return answer.strip(), True
+        answer = answer.strip()
+        known = _numbers_in_text(json.dumps(result, ensure_ascii=False, default=str))
+        known.extend(_numbers_in_text(question))
+        if any(not any(_same_number(number, item) for item in known) for number in _numbers_in_text(answer)):
+            return fallback, False
+        status = str(result.get("status") or "") if isinstance(result, dict) else ""
+        if "pass" in answer.lower() and status.upper() != "PASS":
+            return fallback, False
+        return answer, True
     except (PanelError, ValueError, TypeError, KeyError):
         # Numerical tool results remain available even if LLM interpretation fails.
         return fallback, False
