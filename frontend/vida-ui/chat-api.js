@@ -26,6 +26,7 @@ export async function sendChatMessage(text, {toolLabel, language, t} = {}) {
     throw error;
   }
   const preferred = mapToolSelection(toolLabel, t || ((en) => en));
+  activeConversationId = sessionStorage.getItem('vidaConversationId') || '';
   const payload = {
     content: text,
     conversation_id: activeConversationId || null,
@@ -33,7 +34,13 @@ export async function sendChatMessage(text, {toolLabel, language, t} = {}) {
     language: language || null,
     tool: preferred,
   };
-  const data = await api('/panel/api/chat', {method: 'POST', mutate: true, body: payload});
+  let data;
+  try {
+    data = await api('/panel/api/chat', {method: 'POST', mutate: true, body: payload});
+  } catch (error) {
+    if (error && error.code === 'CONVERSATION_NOT_FOUND') clearConversation();
+    throw error;
+  }
   const conversation = data.conversation || data;
   if (conversation && conversation.id) {
     activeConversationId = conversation.id;

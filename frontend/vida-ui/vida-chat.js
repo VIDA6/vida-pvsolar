@@ -1,12 +1,15 @@
 import {api} from './api-client.js';
 import {logout} from './auth-api.js';
 import {flushStage3Transfer} from './stage3-bridge.js';
+import {conversationIdForSend, releaseInvalidConversation} from './conversation-state.js';
 
 const state = {
   collapsed: window.innerWidth < 801,
   conversations: [],
   messages: [],
   activeId: sessionStorage.getItem('vidaConversationId') || '',
+  createdId: '',
+  listReady: false,
   draft: '',
   pendingId: '',
   pendingText: '',
@@ -37,6 +40,27 @@ function rememberConversation(id) {
   state.activeId = id || '';
   if (state.activeId) sessionStorage.setItem('vidaConversationId', state.activeId);
   else sessionStorage.removeItem('vidaConversationId');
+}
+
+function usableConversationId() {
+  return conversationIdForSend({
+    storedId: state.activeId,
+    conversations: state.conversations,
+    listReady: state.listReady,
+    createdId: state.createdId,
+  });
+}
+
+function forgetStoredConversation() {
+  rememberConversation('');
+  state.createdId = '';
+  state.messages = [];
+}
+
+function forgetConversation() {
+  forgetStoredConversation();
+  state.pendingId = '';
+  state.pendingText = '';
 }
 
 function turnIdFor(text) {
@@ -195,9 +219,11 @@ function errorView() {
                   ? t('The provider is rate-limiting requests. Retry the same attempt shortly.', 'ارائه‌دهنده درخواست‌ها را محدود کرده است. کمی بعد همان تلاش را تکرار کنید.')
                   : code === 'LLM_PROVIDER_ERROR' || code === 'LLM_TRANSPORT_ERROR' || code === 'LLM_RESPONSE_INVALID' || code === 'LLM_REQUEST_REJECTED' || code === 'LLM_ACCESS_DENIED' || code === 'LLM_PROVIDER_UNAVAILABLE'
                     ? t('The language model did not answer. The message above is the provider error, not a calculated result. Retry runs this same attempt again.', 'مدل پاسخ نداد. متن بالا خطای ارائه‌دهنده است، نه نتیجه محاسبه. تلاش مجدد همین شناسه را دوباره اجرا می‌کند.')
-                    : code === 'LLM_NOT_CONFIGURED'
+                      : code === 'LLM_NOT_CONFIGURED'
                       ? t('No language model is connected. A fixed catalog reply is not a live model answer.', 'مدل زبانی متصل نیست. فهرست ثابت، پاسخ مدل زنده نیست.')
-                      : t('The message stayed in the composer. Retry uses the same attempt.', 'پیام در کادر ماند. تلاش مجدد همان شناسه را به کار می‌برد.');
+                      : code === 'CONVERSATION_NOT_FOUND'
+                        ? t('That saved conversation is not in this account. The stored id was cleared. Retry sends this draft in a new conversation for you and does not open someone else’s chat.', 'این گفتگو در این حساب نیست. شناسهٔ ذخیره‌شده پاک شد. تلاش مجدد همین متن را در گفتگوی جدید همین حساب می‌فرستد و گفتگوی شخص دیگری را باز نمی‌کند.')
+                        : t('The message stayed in the composer. Retry uses the same attempt.', 'پیام در کادر ماند. تلاش مجدد همان شناسه را به کار می‌برد.');
   return `<div class="vida-alert" role="alert">
     <p>${context.esc(state.error.message || t('The request failed.', 'درخواست انجام نشد.'))}</p>
     <p>${guidance}</p>
@@ -322,12 +348,27 @@ async function boot() {
     ]);
     state.llm = status.llm || null;
     state.conversations = (list && list.conversations) || [];
+    state.listReady = true;
+    if (usableConversationId() !== state.activeId) forgetStoredConversation();
     const transferred = await flushStage3Transfer(api);
     if (transferred && transferred.conversation_id) {
       rememberConversation(transferred.conversation_id);
-      await openConversation(transferred.conversation_id, false);
-      await refreshList();
-    } else if (state.activeId) await openConversation(state.activeId, false);
+      state.createdId = transferred.conversation_id;
+      try {
+        await openConversation(transferred.conversation_id, false);
+        await refreshList();
+      } catch (error) {
+        if (!releaseInvalidConversation(error.code)) throw error;
+        forgetStoredConversation();
+      }
+    } else if (state.activeId) {
+      try {
+        await openConversation(state.activeId, false);
+      } catch (error) {
+        if (!releaseInvalidConversation(error.code)) throw error;
+        forgetStoredConversation();
+      }
+    }
   } catch (error) {
     state.error = error;
   } finally {
@@ -363,13 +404,20 @@ async function submit(preset) {
   state.focusComposer = false;
   paint();
   try {
-    if (!state.activeId) {
+    if (!usableConversationId()) {
+      if (state.activeId) forgetStoredConversation();
       const created = await api('/panel/api/conversations', {
         method: 'POST',
         mutate: true,
         body: {title: text.slice(0, 80)},
       });
+      if (!created || !created.id) {
+        const missing = new Error('Conversation was not created.');
+        missing.code = 'CONVERSATION_NOT_FOUND';
+        throw missing;
+      }
       rememberConversation(created.id);
+      state.createdId = created.id;
     }
     const data = await api('/panel/api/chat', {
       method: 'POST',
@@ -389,6 +437,7 @@ async function submit(preset) {
     await refreshList();
   } catch (error) {
     state.error = error;
+    if (releaseInvalidConversation(error.code)) forgetConversation();
     if (error.status === 401) context.go('login');
   } finally {
     state.busy = false;
@@ -405,14 +454,14 @@ function onClick(event) {
     state.collapsed = !state.collapsed;
     paint();
   } else if (action === 'new') {
-    rememberConversation('');
-    state.messages = [];
+    forgetConversation();
     state.error = null;
     state.focusComposer = true;
     if (window.innerWidth < 801) state.collapsed = true;
     paint();
   } else if (action === 'open') {
     openConversation(button.dataset.id).then(paint).catch((error) => {
+      if (releaseInvalidConversation(error.code)) forgetConversation();
       state.error = error;
       paint();
     });
@@ -422,8 +471,7 @@ function onClick(event) {
     submit();
   } else if (action === 'logout') {
     logout().finally(() => {
-      rememberConversation('');
-      state.messages = [];
+      forgetConversation();
       state.error = null;
       context.go('login');
     });
