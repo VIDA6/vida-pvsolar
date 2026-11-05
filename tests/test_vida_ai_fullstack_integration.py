@@ -461,8 +461,13 @@ def test_model_asks_then_runs_the_real_tool_with_persian_digits(client, env, mon
 
     def respond(messages, **kwargs):
         calls["n"] += 1
-        assert {tool["function"]["name"] for tool in kwargs["tools"]} == {
+        names = {tool["function"]["name"] for tool in kwargs["tools"]}
+        assert {
             "system_sizing", "string_sizing", "bess_sizing", "yield_estimate", "financial_model", "cable_calculation",
+        } <= names
+        assert names <= {
+            "system_sizing", "string_sizing", "bess_sizing", "yield_estimate", "financial_model", "cable_calculation",
+            "equipment_search", "read_web_source",
         }
         user_text = messages[-1]["content"]
         if "۸۰" in user_text or "80" in user_text:
@@ -796,7 +801,11 @@ def test_chat_module_is_served(client):
     module = client.get("/vida-chat.js").text
     assert "client_turn_id" in module
     assert "Shift" in module
-    assert "type=\"file\"" not in module
+    assert "id=\"vida-file\"" in module
+    assert "label_fa" in module
+    assert "جست‌وجو انجام شد" in module
+    assert "خواندن فایل انجام شد" in module
+    assert "محاسبه انجام شد" in module
     assert "data-vida=\"retry\"" in module
     shell = client.get("/app.js").text
     assert "mountVidaChat" in shell

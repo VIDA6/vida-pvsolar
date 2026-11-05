@@ -253,6 +253,7 @@ def _responses_payload(
     messages: list[dict[str, Any]],
     *,
     tools: list[dict[str, Any]] | None,
+    include_web_search: bool = False,
 ) -> dict[str, Any]:
     instructions: list[str] = []
     items: list[dict[str, str]] = []
@@ -284,6 +285,10 @@ def _responses_payload(
                 "parameters": function.get("parameters") or {"type": "object", "properties": {}},
             })
         payload["tools"] = converted
+        payload["tool_choice"] = "auto"
+    if include_web_search:
+        payload.setdefault("tools", [])
+        payload["tools"].append({"type": "web_search"})
         payload["tool_choice"] = "auto"
     return payload
 
@@ -336,7 +341,7 @@ def _parse_chat(response: httpx.Response) -> dict[str, Any]:
     refusal = message.get("refusal") if isinstance(message.get("refusal"), str) else ""
     if refusal.strip() and not content.strip() and not tool_calls:
         raise PanelError(502, "LLM_RESPONSE_REFUSED", "مدل از دادن پاسخ خودداری کرد. این خودداری نتیجه محاسبه نیست.")
-    return {"content": content, "tool_calls": tool_calls}
+    return {"content": content, "tool_calls": tool_calls, "citations": []}
 
 
 def _parse_responses(response: httpx.Response) -> dict[str, Any]:
@@ -358,6 +363,7 @@ def _parse_responses(response: httpx.Response) -> dict[str, Any]:
         incomplete_reason = _safe_token(details.get("reason"))
     texts: list[str] = []
     tool_calls = []
+    citations: list[dict[str, Any]] = []
     output_types: list[str] = []
     part_types: list[str] = []
     refusal = False
@@ -384,7 +390,16 @@ def _parse_responses(response: httpx.Response) -> dict[str, Any]:
                     refusal = True
                     continue
                 if part_type == "output_text" and isinstance(part.get("text"), str) and part["text"].strip():
-                    texts.append(part["text"].strip())
+                    raw_text = part["text"]
+                    texts.append(raw_text.strip())
+                    for annotation in part.get("annotations") or []:
+                        cite = _url_citation(annotation)
+                        if cite:
+                            start = cite.get("start")
+                            end = cite.get("end")
+                            if isinstance(start, int) and isinstance(end, int) and 0 <= start < end <= len(raw_text):
+                                cite["excerpt"] = raw_text[start:end]
+                            citations.append(cite)
     if not texts and not refusal and isinstance(body.get("output_text"), str) and body["output_text"].strip():
         texts.append(body["output_text"].strip())
     content = "\n".join(texts)
@@ -404,7 +419,20 @@ def _parse_responses(response: httpx.Response) -> dict[str, Any]:
         raise PanelError(502, "LLM_RESPONSE_INCOMPLETE", "پاسخ مدل ناقص بود و قابل پردازش نیست.")
     if refusal and not content:
         raise PanelError(502, "LLM_RESPONSE_REFUSED", "مدل از دادن پاسخ خودداری کرد. این خودداری نتیجه محاسبه نیست.")
-    return {"content": content, "tool_calls": tool_calls}
+    return {"content": content, "tool_calls": tool_calls, "citations": citations}
+
+
+def _url_citation(annotation: Any) -> dict[str, Any] | None:
+    """Keep an https citation the provider attached. Page text is not a tool call."""
+    if not isinstance(annotation, dict) or annotation.get("type") != "url_citation":
+        return None
+    url = annotation.get("url")
+    if not isinstance(url, str) or not url.startswith("https://") or len(url) > 2000:
+        return None
+    title = annotation.get("title") if isinstance(annotation.get("title"), str) else ""
+    start = annotation.get("start_index") if isinstance(annotation.get("start_index"), int) else None
+    end = annotation.get("end_index") if isinstance(annotation.get("end_index"), int) else None
+    return {"url": url, "title": title[:180], "start": start, "end": end}
 
 
 def complete_chat(
@@ -414,6 +442,7 @@ def complete_chat(
     response_format: dict[str, Any] | None = None,
     tools: list[dict[str, Any]] | None = None,
     tool_choice: str | None = None,
+    include_web_search: bool = False,
 ) -> dict[str, Any]:
     """Call the official OpenAI API. The key stays in the header and is not logged.
 
@@ -423,11 +452,11 @@ def complete_chat(
     config = load_llm_config()
     if not config.enabled or active_adapter(config) is None:
         raise PanelError(503, "LLM_NOT_CONFIGURED", config.reason)
-    if tools and _tools_need_responses(config.model):
+    if (tools or include_web_search) and _tools_need_responses(config.model):
         response = _post(
             config,
             f"{config.base_url}/responses",
-            _responses_payload(config, messages, tools=tools),
+            _responses_payload(config, messages, tools=tools, include_web_search=include_web_search),
         )
         return _parse_responses(response)
     response = _post(

@@ -224,11 +224,24 @@ CREATE TABLE IF NOT EXISTS usage_events (
     subscription_id TEXT
 );
 
+CREATE TABLE IF NOT EXISTS assistant_files (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id),
+    filename TEXT NOT NULL,
+    media_type TEXT NOT NULL,
+    size_bytes INTEGER NOT NULL,
+    sha256 TEXT NOT NULL,
+    payload BLOB NOT NULL,
+    extraction_json TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+
 CREATE INDEX IF NOT EXISTS idx_codes_email ON email_codes(email, created_at);
 CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
 CREATE INDEX IF NOT EXISTS idx_projects_user ON projects(user_id, updated_at);
 CREATE INDEX IF NOT EXISTS idx_analyses_user ON analyses(user_id, created_at);
 CREATE INDEX IF NOT EXISTS idx_subscriptions_user ON subscriptions(user_id, status);
+CREATE INDEX IF NOT EXISTS idx_assistant_files_user ON assistant_files(user_id, created_at);
 CREATE INDEX IF NOT EXISTS idx_transactions_user ON transactions(user_id, created_at);
 CREATE INDEX IF NOT EXISTS idx_rate_hits ON rate_hits(bucket, created_at);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_tx_authority
