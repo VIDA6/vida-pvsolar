@@ -6,7 +6,7 @@ import re
 from datetime import timedelta, timezone
 from typing import Any
 
-from .ai_orchestrator import _numbers_in_text, _same_number, _table_from_result, orchestrate
+from .ai_orchestrator import _numbers_in_text, _origin_note, _same_number, _table_from_result, orchestrate
 from .assistant_eval import record as record_eval
 from .db import iso, parse_iso, transaction, utcnow
 from .engineering import chart_for, summarize
@@ -15,6 +15,7 @@ from .security import new_token
 from .subscriptions import charge, sync_user
 from .tool_registry import execute_registered_tool, get_tool
 from . import records, llm_provider
+from .stage3_import import project_inputs_for
 
 _TURN_ID = re.compile(r"^[A-Za-z0-9_-]{8,80}$")
 
@@ -38,6 +39,7 @@ def _authoritative_message(
     result: dict[str, Any],
     analysis_id: str,
     language: str,
+    origins: dict[str, str] | None = None,
 ) -> str:
     """Server-owned result. The model cannot replace this block."""
     tool = get_tool(tool_id)
@@ -61,6 +63,9 @@ def _authoritative_message(
             lines.append("محدودیت‌ها: " + "؛ ".join(str(item) for item in limitations[:4]))
         if status.upper() != "PASS":
             lines.append("وضعیت موتور PASS نیست؛ این خروجی را طراحی نهایی در نظر نگیرید.")
+        note = _origin_note(origins, inputs, language)
+        if note:
+            lines.append(note)
         return "\n".join(lines)
     lines = [
         f"Authoritative VIDA engine result for analysis {analysis_id} (engine status: {status}).",
@@ -75,6 +80,9 @@ def _authoritative_message(
         lines.append("Limitations: " + "; ".join(str(item) for item in limitations[:4]))
     if status.upper() != "PASS":
         lines.append("The engine status is not PASS. Do not treat this output as a final design.")
+    note = _origin_note(origins, inputs, language)
+    if note:
+        lines.append(note)
     return "\n".join(lines)
 
 
@@ -247,6 +255,7 @@ def _message_meta(orchestration: dict[str, Any], analysis_id: str | None) -> str
                 for item in (orchestration.get("sources") or [])
                 if isinstance(item, dict)
             ],
+            "input_origins": orchestration.get("input_origins") or {},
         },
         ensure_ascii=False,
         default=str,
@@ -381,6 +390,7 @@ def _perform_turn(
         preferred_tool=preferred_tool,
         language_hint=language,
         execute=False,
+        project_inputs=project_inputs_for(user["id"], conversation),
     )
 
     now = iso()
@@ -422,6 +432,7 @@ def _perform_turn(
                 result=engine_result,
                 analysis_id=analysis_id,
                 language=lang,
+                origins=decision.get("input_origins") if isinstance(decision.get("input_origins"), dict) else None,
             )
             explanation, hybrid_used = _hybrid_interpretation(
                 question=content,
@@ -458,6 +469,7 @@ def _perform_turn(
                 "needs_clarification": False,
                 "assistant_message": assistant_text,
                 "collected_inputs": executed["inputs"],
+                "input_origins": decision.get("input_origins") or {},
                 "tables": _table_from_result(tool_id, engine_result, lang),
                 "charts": chart_for(tool_id, engine_result),
                 "analysis": {

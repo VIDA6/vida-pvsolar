@@ -72,6 +72,7 @@ FRONTEND_MODULES = frozenset(
         "auth-api.js",
         "chat-api.js",
         "vida-chat.js",
+        "stage3-bridge.js",
         "api-client.js",
         "style.css",
         "TRANSFER.md",
@@ -164,6 +165,7 @@ def spa_pages_nonconflicting():
 @router.get("/auth-api.js")
 @router.get("/chat-api.js")
 @router.get("/vida-chat.js")
+@router.get("/stage3-bridge.js")
 @router.get("/api-client.js")
 @router.get("/style.css")
 @router.get("/TRANSFER.md")
