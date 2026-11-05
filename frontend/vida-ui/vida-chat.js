@@ -1,4 +1,4 @@
-import {api} from './api-client.js';
+import {api, csrfToken} from './api-client.js';
 import {logout} from './auth-api.js';
 import {flushStage3Transfer} from './stage3-bridge.js';
 import {conversationIdForSend, releaseInvalidConversation} from './conversation-state.js';
@@ -16,6 +16,10 @@ const state = {
   busy: false,
   error: null,
   llm: null,
+  webSearch: null,
+  files: null,
+  file: null,
+  activity: '',
   booted: false,
   loaded: false,
   focusComposer: false,
@@ -145,6 +149,44 @@ function resultChart(meta) {
   }).join('')}</div>`;
 }
 
+const DONE = {
+  search: ['Search finished', 'جست‌وجو انجام شد'],
+  file: ['File reading finished', 'خواندن فایل انجام شد'],
+  calc: ['Calculation finished', 'محاسبه انجام شد'],
+  catalog: ['Catalog search finished', 'جست‌وجوی کاتالوگ انجام شد'],
+  read: ['Source reading finished', 'خواندن منبع انجام شد'],
+};
+
+function activityList(meta) {
+  const items = (meta && meta.activities) || [];
+  if (!items.length) return '';
+  const t = context.t;
+  return `<ul class="vida-activities">${items.map((item) => {
+    const pair = DONE[item];
+    return `<li>${pair ? t(pair[0], pair[1]) : context.esc(item)}</li>`;
+  }).join('')}</ul>`;
+}
+
+function sourceList(meta) {
+  const t = context.t;
+  const esc = context.esc;
+  const web = ((meta && meta.web_sources) || []).filter((item) => item && /^https:\/\//.test(item.url || ''));
+  const docs = ((meta && meta.sources) || []).filter((item) => item && item.source);
+  const file = meta && meta.file;
+  const parts = [];
+  if (web.length) {
+    parts.push(`<div><b>${t('Web sources', 'منابع وب')}</b><ul>${web.map((item) => `<li><a dir="ltr" href="${esc(item.url)}">${esc(item.title || item.url)}</a></li>`).join('')}</ul></div>`);
+  }
+  if (docs.length) {
+    parts.push(`<div><b>${t('VIDA references', 'مراجع ویدا')}</b><ul>${docs.map((item) => `<li dir="ltr">${esc(item.source)}@${esc(item.version || '')} ${esc(item.title || '')}</li>`).join('')}</ul></div>`);
+  }
+  if (file && file.filename) {
+    const warnings = (file.warnings || []).slice(0, 4).map((item) => esc(item)).join(' ');
+    parts.push(`<p>${t('File', 'فایل')}: ${esc(file.filename)} (${esc(file.status || '')}) ${warnings}</p>`);
+  }
+  return parts.length ? `<div class="vida-sources">${parts.join('')}</div>` : '';
+}
+
 function inputList(meta) {
   const inputs = meta && meta.collected_inputs;
   if (!inputs || typeof inputs !== 'object') return '';
@@ -166,6 +208,7 @@ function badge(meta, role) {
     ? t('Conversational reply', 'پاسخ گفتگویی')
     : t('Conversational reply, no language model', 'پاسخ گفتگویی، بدون مدل زبانی');
   if (mode === 'clarification') label = t('Inputs required before a tool runs', 'پیش از اجرای ابزار ورودی لازم است');
+  if (mode === 'reference_result') label = t('Catalog or source lookup', 'مراجعه به کاتالوگ یا منبع');
   if (mode === 'engineering_result') {
     label = status
       ? t(`VIDA engine result: ${status}`, `نتیجه موتور ویدا: ${status}`)
@@ -189,6 +232,8 @@ function messageView(message, index) {
       <button type="button" data-vida="copy" data-index="${index}" aria-label="${t('Copy reply', 'کپی پاسخ')}">${t('Copy', 'کپی')}</button>
     </div>
     <div class="vida-md">${renderMarkdown(message.content)}</div>
+    ${activityList(meta)}
+    ${sourceList(meta)}
     ${inputList(meta)}
     ${resultTable(meta)}
     ${resultChart(meta)}
@@ -246,24 +291,41 @@ function transcript() {
       <img src="/assets/vida-logo.png" alt="">
       <h1>${t('VIDA AI', 'هوش مصنوعی ویدا')}</h1>
       <p>${t('Ask an engineering question, or start one of the connected calculations. Missing inputs are requested before a tool runs.', 'سؤال مهندسی بپرسید یا یکی از محاسبات متصل را شروع کنید. اگر ورودی کم باشد، پیش از اجرای ابزار پرسیده می‌شود.')}</p>
-      <p>${t('Connected tools: system sizing, string layout, battery, yield, financial model, and cable voltage drop.', 'ابزارهای متصل: اندازه‌گذاری سامانه، آرایش رشته، باتری، برآورد تولید، مدل مالی و افت ولتاژ کابل.')}</p>
+      <p>${t('Connected calculations: system sizing, string layout, battery, yield, financial model, and cable voltage drop. The equipment catalog is a lookup, not a calculation.', 'محاسبات متصل: اندازه‌گذاری سامانه، آرایش رشته، باتری، برآورد تولید، مدل مالی و افت ولتاژ کابل. کاتالوگ تجهیزات مراجعه است، نه محاسبه.')}</p>
+      <p>${fileNote()}</p>
       <div class="vida-suggestions">${SUGGESTIONS.map((pair, index) => `<button type="button" data-vida="suggest" data-index="${index}">${context.esc(textOf(pair))}</button>`).join('')}</div>
     </div>`;
   }
   return state.messages.map(messageView).join('');
 }
 
-function modelNote() {
+function fileNote() {
   const t = context.t;
-  if (!state.llm) return '';
-  if (state.llm.enabled) {
-    const model = state.llm.model ? ` (${state.llm.model})` : '';
-    return t(`Server language model is connected${model}.`, `مدل زبانی سرور متصل است${model}.`);
+  if (state.files && state.files.image_text) {
+    return t('PDF, text, CSV, Excel, and image text can be read on this server.', 'خواندن PDF، متن، CSV، Excel و متن تصویر روی این سرور فعال است.');
   }
   return t(
+    'PDF, text, CSV, and Excel can be attached. Image text stays unread until VIDA_OCR_SERVICE_URL is set.',
+    'PDF، متن، CSV و Excel را می‌توان پیوست کرد. متن تصویر تا تنظیم VIDA_OCR_SERVICE_URL خوانده نمی‌شود.',
+  );
+}
+
+function modelNote() {
+  const t = context.t;
+  const web = state.webSearch
+    ? (state.webSearch.enabled
+      ? t(' Web search is on.', ' جست‌وجوی وب فعال است.')
+      : t(` Web search is off. ${state.webSearch.reason || ''}`, ` جست‌وجوی وب خاموش است. ${state.webSearch.reason || ''}`))
+    : '';
+  if (state.llm && state.llm.enabled) {
+    const model = state.llm.model ? ` (${state.llm.model})` : '';
+    return t(`Server language model is connected${model}.`, `مدل زبانی سرور متصل است${model}.`) + web;
+  }
+  const offline = t(
     'No server language model is connected. General replies use VIDA’s deterministic orchestrator. Numbers come only from a real tool run.',
     'مدل زبانی روی سرور متصل نیست. پاسخ عمومی از منطق قطعی ویدا می‌آید و عدد قطعی فقط پس از اجرای واقعی ابزار ساخته می‌شود.',
   );
+  return state.llm || state.webSearch ? offline + web : '';
 }
 
 function shell() {
@@ -291,12 +353,15 @@ function shell() {
       </div>
       <div class="vida-log" role="log" aria-live="polite" aria-busy="${state.busy ? 'true' : 'false'}">${transcript()}</div>
       <div class="composer-area">
-        <p class="vida-status" role="status">${state.busy ? t('VIDA is reading the message. A complete tool request runs once.', 'ویدا در حال خواندن پیام است. درخواست کامل ابزار یک‌بار اجرا می‌شود.') : context.esc(state.error ? '' : modelNote())}</p>
+        <p class="vida-status" role="status">${state.busy ? context.esc(state.activity || t('VIDA is reading the message. A complete tool request runs once.', 'ویدا در حال خواندن پیام است. درخواست کامل ابزار یک‌بار اجرا می‌شود.')) : context.esc(state.error ? '' : modelNote())}</p>
         <form id="vida-composer-form">
           <div class="composer">
             <label class="sr-only" for="vida-composer">${t('Message', 'پیام')}</label>
             <textarea id="vida-composer" class="vida-input" rows="1" dir="auto" autocomplete="off" placeholder="${t('Write a message', 'پیام بنویسید')}"></textarea>
             <div class="composer-tools">
+              <input id="vida-file" type="file" hidden accept=".pdf,.txt,.md,.csv,.xlsx,.png,.jpg,.jpeg,.webp">
+              <button type="button" data-vida="file" ${state.busy ? 'disabled' : ''}>${t('Attach file', 'پیوست فایل')}</button>
+              ${state.file ? `<span class="fineprint">${context.esc(state.file.filename)} <button type="button" data-vida="clear-file">${t('Remove', 'برداشتن')}</button></span>` : ''}
               <span class="fineprint" dir="auto">${t('Enter sends. Shift+Enter adds a line.', 'با Enter پیام ارسال می‌شود. با Shift+Enter خط جدید اضافه می‌شود.')}</span>
               <button type="submit" class="primary" ${state.busy ? 'disabled' : ''} aria-label="${t('Send message', 'ارسال پیام')}">${t('Send', 'ارسال')}</button>
             </div>
@@ -337,6 +402,14 @@ function bind() {
     event.preventDefault();
     submit();
   });
+  root.querySelector('#vida-file')?.addEventListener('change', (event) => {
+    const selected = event.target.files && event.target.files[0];
+    if (!selected) return;
+    uploadFile(selected).catch((error) => {
+      state.error = error;
+      paint();
+    });
+  });
   root.querySelector('.vida-log')?.scrollTo(0, root.querySelector('.vida-log').scrollHeight);
 }
 
@@ -353,6 +426,8 @@ async function boot() {
       api('/panel/api/conversations'),
     ]);
     state.llm = status.llm || null;
+    state.webSearch = status.web_search || null;
+    state.files = status.files || null;
     state.conversations = (list && list.conversations) || [];
     state.listReady = true;
     if (usableConversationId() !== state.activeId) forgetStoredConversation();
@@ -406,6 +481,7 @@ async function submit(preset) {
   if (preset !== undefined) state.draft = text;
   const turnId = turnIdFor(text);
   state.busy = true;
+  state.activity = '';
   state.error = null;
   state.focusComposer = false;
   paint();
@@ -425,18 +501,16 @@ async function submit(preset) {
       rememberConversation(created.id);
       state.createdId = created.id;
     }
-    const data = await api('/panel/api/chat', {
-      method: 'POST',
-      mutate: true,
-      body: {
-        content: text,
-        conversation_id: state.activeId,
-        client_turn_id: turnId,
-        language: context.lang(),
-      },
+    const data = await postChat({
+      content: text,
+      conversation_id: state.activeId,
+      client_turn_id: turnId,
+      language: context.lang(),
+      file_id: state.file ? state.file.id : undefined,
     });
     state.messages = (data.conversation && data.conversation.messages) || state.messages;
     state.draft = '';
+    state.file = null;
     state.pendingId = '';
     state.pendingText = '';
     state.error = null;
@@ -447,9 +521,102 @@ async function submit(preset) {
     if (error.status === 401) context.go('login');
   } finally {
     state.busy = false;
+    state.activity = '';
     state.focusComposer = true;
     paint();
   }
+}
+
+async function postChat(body) {
+  const headers = {
+    'X-VIDA-Panel': '1',
+    'Content-Type': 'application/json',
+    Accept: 'text/event-stream',
+  };
+  const csrf = csrfToken();
+  if (csrf) headers['X-CSRF-Token'] = csrf;
+  const response = await fetch('/panel/api/chat', {
+    method: 'POST',
+    credentials: 'include',
+    headers,
+    body: JSON.stringify(body),
+  });
+  const type = response.headers.get('content-type') || '';
+  if (!type.includes('text/event-stream')) {
+    const data = await response.json();
+    if (!response.ok) {
+      const error = new Error((data && data.message) || `HTTP ${response.status}`);
+      error.status = response.status;
+      error.code = data && data.code;
+      throw error;
+    }
+    return data;
+  }
+  const reader = response.body ? response.body.getReader() : null;
+  if (!response.ok || !reader) {
+    const error = new Error(`HTTP ${response.status}`);
+    error.status = response.status;
+    throw error;
+  }
+  const decoder = new TextDecoder();
+  let buffer = '';
+  let result = null;
+  while (true) {
+    const step = await reader.read();
+    if (step.done) break;
+    buffer += decoder.decode(step.value, {stream: true});
+    const chunks = buffer.split('\n\n');
+    buffer = chunks.pop() || '';
+    for (const chunk of chunks) {
+      const lines = chunk.split('\n');
+      const eventLine = lines.find((line) => line.startsWith('event: '));
+      const dataLine = lines.filter((line) => line.startsWith('data: ')).map((line) => line.slice(6)).join('\n');
+      const event = eventLine ? eventLine.slice(7).trim() : 'message';
+      const payload = dataLine ? JSON.parse(dataLine) : null;
+      if (event === 'activity' && payload) {
+        state.activity = context.lang() === 'fa' ? payload.label_fa : payload.label_en;
+        const status = root.querySelector('.vida-status');
+        if (status) status.textContent = state.activity;
+      } else if (event === 'error') {
+        const error = new Error((payload && payload.message) || context.t('The request failed.', 'درخواست انجام نشد.'));
+        error.status = payload && payload.status;
+        error.code = payload && payload.code;
+        throw error;
+      } else if (event === 'result') {
+        result = payload;
+      }
+    }
+  }
+  if (!result) {
+    const error = new Error(context.t('The request failed.', 'درخواست انجام نشد.'));
+    error.code = 'CHAT_FAILED';
+    throw error;
+  }
+  return result;
+}
+
+async function uploadFile(file) {
+  const body = new FormData();
+  body.append('file', file);
+  const headers = {'X-VIDA-Panel': '1'};
+  const csrf = csrfToken();
+  if (csrf) headers['X-CSRF-Token'] = csrf;
+  const response = await fetch('/panel/api/files', {
+    method: 'POST',
+    credentials: 'include',
+    headers,
+    body,
+  });
+  const data = await response.json();
+  if (!response.ok) {
+    const error = new Error((data && data.message) || `HTTP ${response.status}`);
+    error.status = response.status;
+    error.code = data && data.code;
+    throw error;
+  }
+  state.file = data;
+  state.error = null;
+  paint();
 }
 
 function onClick(event) {
@@ -481,6 +648,11 @@ function onClick(event) {
       state.error = null;
       context.go('login');
     });
+  } else if (action === 'file') {
+    root.querySelector('#vida-file')?.click();
+  } else if (action === 'clear-file') {
+    state.file = null;
+    paint();
   } else if (action === 'copy') {
     const value = state.messages[Number(button.dataset.index)]?.content || '';
     navigator.clipboard?.writeText(value).then(

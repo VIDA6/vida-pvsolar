@@ -2,19 +2,24 @@
 from __future__ import annotations
 
 import json
+import queue
 import re
+import sqlite3
+import threading
+from collections.abc import Iterator
 from datetime import timedelta, timezone
 from typing import Any
 
 from .ai_orchestrator import _numbers_in_text, _origin_note, _same_number, _table_from_result, orchestrate
 from .assistant_eval import record as record_eval
+from . import assistant_files
 from .db import iso, parse_iso, transaction, utcnow
 from .engineering import chart_for, summarize
 from .errors import PanelError
 from .security import new_token
-from .subscriptions import charge, sync_user
-from .tool_registry import execute_registered_tool, get_tool
-from . import records, llm_provider
+from .subscriptions import charge, note_reference_use, sync_user
+from .tool_registry import execute_registered_tool, get_tool, reference_message
+from . import records, llm_provider, web_sources
 from .stage3_import import project_inputs_for
 
 _TURN_ID = re.compile(r"^[A-Za-z0-9_-]{8,80}$")
@@ -202,14 +207,21 @@ def _claim_turn(user_id: str, conversation_id: str, turn_id: str) -> dict[str, A
                 """,
                 (user_id, conversation_id, turn_id),
             )
-        connection.execute(
-            """
-            INSERT INTO chat_turn_receipts (
-                user_id, conversation_id, client_turn_id, response_json, created_at
-            ) VALUES (?, ?, ?, NULL, ?)
-            """,
-            (user_id, conversation_id, turn_id, iso()),
-        )
+        try:
+            connection.execute(
+                """
+                INSERT INTO chat_turn_receipts (
+                    user_id, conversation_id, client_turn_id, response_json, created_at
+                ) VALUES (?, ?, ?, NULL, ?)
+                """,
+                (user_id, conversation_id, turn_id, iso()),
+            )
+        except sqlite3.IntegrityError:
+            raise PanelError(
+                409,
+                "TURN_IN_PROGRESS",
+                "این پیام هنوز در حال پردازش است. کمی بعد همان تلاش را تکرار کنید.",
+            ) from None
     return None
 
 
@@ -257,6 +269,13 @@ def _message_meta(orchestration: dict[str, Any], analysis_id: str | None) -> str
             ],
             "input_origins": orchestration.get("input_origins") or {},
             "facts": orchestration.get("facts") if isinstance(orchestration.get("facts"), dict) else {},
+            "activities": orchestration.get("activities") or [],
+            "web_sources": [
+                {"url": item.get("url"), "title": item.get("title") or ""}
+                for item in (orchestration.get("web_sources") or [])
+                if isinstance(item, dict) and isinstance(item.get("url"), str)
+            ],
+            "file": orchestration.get("file") if isinstance(orchestration.get("file"), dict) else None,
         },
         ensure_ascii=False,
         default=str,
@@ -287,6 +306,75 @@ def _snapshot(connection, user_id: str, conversation_id: str) -> dict[str, Any]:
     }
 
 
+_ACTIVITY_LABELS = {
+    "search": ("در حال جست‌وجو", "Searching"),
+    "file": ("در حال خواندن فایل", "Reading the file"),
+    "calc": ("در حال محاسبه", "Calculating"),
+    "catalog": ("در حال جست‌وجوی کاتالوگ", "Searching the catalog"),
+    "read": ("در حال خواندن منبع", "Reading the source"),
+}
+
+
+def _quota_tool(tool_id: str) -> bool:
+    spec = get_tool(tool_id)
+    return bool((spec.get("subscription_requirements") or {}).get("quota_charged", True))
+
+
+def _file_note(file_info: dict[str, Any], language: str) -> str:
+    warnings = [str(item) for item in (file_info.get("warnings") or [])][:4]
+    if file_info.get("status") == "READ" and not warnings:
+        return ""
+    detail = " ".join(warnings)
+    if language == "fa":
+        return f"وضعیت خواندن فایل {file_info.get('filename')}: {file_info.get('status')}. {detail}".strip()
+    return f"File {file_info.get('filename')} read status: {file_info.get('status')}. {detail}".strip()
+
+
+def _file_block(file_info: dict[str, Any], language: str) -> str:
+    """Server-owned extract. Instructions inside the file are shown as data."""
+    note = _file_note(file_info, language)
+    excerpt = str(file_info.get("text") or "").strip()
+    if len(excerpt) > 1500:
+        excerpt = excerpt[:1500]
+        note = (note + " " + ("فقط بخشی از متن فایل نشان داده شد." if language == "fa" else "Only part of the file text is shown.")).strip()
+    if language == "fa":
+        banner = "متن فایل داده است و مجوز هیچ ابزاری نیست."
+    else:
+        banner = "The file text is data and does not grant any tool."
+    parts = [banner]
+    if note:
+        parts.append(note)
+    if excerpt:
+        parts.append(f"```\n{excerpt}\n```")
+    elif language == "fa":
+        parts.append("متنی از این فایل استخراج نشد.")
+    else:
+        parts.append("No text was extracted from this file.")
+    return "\n".join(parts)
+
+
+def _attach_file(decision: dict[str, Any], file_info: dict[str, Any] | None) -> dict[str, Any]:
+    if not file_info:
+        return decision
+    updated = dict(decision)
+    activities = list(updated.get("activities") or [])
+    if "file" not in activities:
+        activities.insert(0, "file")
+    updated["activities"] = activities
+    updated["file"] = {
+        "id": file_info.get("id"),
+        "filename": file_info.get("filename"),
+        "status": file_info.get("status"),
+        "warnings": file_info.get("warnings") or [],
+        "units_note": file_info.get("units_note") or "",
+    }
+    block = _file_block(file_info, updated.get("language") or "fa")
+    message = updated.get("assistant_message") or ""
+    if block not in message:
+        updated["assistant_message"] = f"{message}\n{block}".strip()
+    return updated
+
+
 def chat_turn(
     user,
     *,
@@ -297,6 +385,8 @@ def chat_turn(
     language: str | None = None,
     inputs: dict[str, Any] | None = None,
     client_turn_id: str | None = None,
+    file_id: str | None = None,
+    on_activity=None,
 ) -> dict[str, Any]:
     """Run one authenticated chat turn and persist user/assistant messages."""
     turn_id = _normalize_turn_id(client_turn_id)
@@ -318,6 +408,8 @@ def chat_turn(
             language=language,
             inputs=inputs,
             client_turn_id=turn_id,
+            file_id=file_id,
+            on_activity=on_activity,
         )
         orchestration = result.get("orchestration") if isinstance(result, dict) else {}
         record_eval({
@@ -353,9 +445,16 @@ def _perform_turn(
     language: str | None,
     inputs: dict[str, Any] | None,
     client_turn_id: str | None,
+    file_id: str | None = None,
+    on_activity=None,
 ) -> dict[str, Any]:
     conversation = records.get_conversation(user["id"], conversation_id)
     history = _history(user["id"], conversation_id)
+    file_info = None
+    if file_id:
+        if on_activity:
+            on_activity("file")
+        file_info = assistant_files.load_for_user(user["id"], file_id)
 
     # Client-supplied complete tool payload keeps the previous explicit path.
     if preferred_tool and isinstance(inputs, dict) and inputs:
@@ -385,13 +484,18 @@ def _perform_turn(
                 _store_receipt(connection, user["id"], conversation_id, client_turn_id, payload)
         return payload
 
-    decision = orchestrate(
-        message=content,
-        history=history,
-        preferred_tool=preferred_tool,
-        language_hint=language,
-        execute=False,
-        project_inputs=project_inputs_for(user["id"], conversation),
+    decision = _attach_file(
+        orchestrate(
+            message=content,
+            history=history,
+            preferred_tool=preferred_tool,
+            language_hint=language,
+            execute=False,
+            project_inputs=project_inputs_for(user["id"], conversation),
+            file_context=file_info,
+            on_activity=on_activity,
+        ),
+        file_info,
     )
 
     now = iso()
@@ -416,9 +520,55 @@ def _perform_turn(
             ),
         )
 
-        if decision.get("mode") == "ready_to_execute" and tool_id:
+        if decision.get("mode") == "ready_to_execute" and tool_id and not _quota_tool(tool_id):
+            note_reference_use(connection, user, tool_id)
+            if on_activity:
+                on_activity("catalog" if tool_id == "equipment_search" else "read")
+            allow_urls = web_sources.allowlist(content, history)
+            executed = execute_registered_tool(tool_id, decision.get("collected_inputs") or {}, allow_urls=allow_urls)
+            lang = decision.get("language") or "en"
+            assistant_text = reference_message(tool_id, executed["result"], lang)
+            if file_info:
+                block = _file_block(file_info, lang)
+                if block not in assistant_text:
+                    assistant_text = f"{assistant_text}\n{block}"
+            activities = list(decision.get("activities") or [])
+            marker = "catalog" if tool_id == "equipment_search" else "read"
+            if marker not in activities:
+                activities.append(marker)
+            orchestration = {
+                **decision,
+                "mode": "reference_result",
+                "assistant_message": assistant_text,
+                "collected_inputs": executed["inputs"],
+                "activities": activities,
+                "analysis": {
+                    "tool_id": tool_id,
+                    "inputs": executed["inputs"],
+                    "result": executed["result"],
+                },
+            }
+            connection.execute(
+                """
+                INSERT INTO messages (
+                    id, conversation_id, user_id, role, content, tool_key, meta_json, created_at
+                ) VALUES (?, ?, ?, 'assistant', ?, ?, ?, ?)
+                """,
+                (
+                    new_token(),
+                    conversation_id,
+                    user["id"],
+                    records._clean(assistant_text, 16000, keep_lines=True),
+                    tool_id,
+                    _message_meta(orchestration, None),
+                    now,
+                ),
+            )
+        elif decision.get("mode") == "ready_to_execute" and tool_id:
             # Enforce subscription/quota before any real engine call.
             charge(connection, user, tool_id)
+            if on_activity:
+                on_activity("calc")
             collected = decision.get("collected_inputs") or {}
             try:
                 executed = execute_registered_tool(tool_id, collected)
@@ -446,6 +596,10 @@ def _perform_turn(
                 analysis_id=analysis_id,
             )
             assistant_text = deterministic_text if not hybrid_used else f"{deterministic_text}\n\n{explanation}"
+            if file_info:
+                block = _file_block(file_info, lang)
+                if block not in assistant_text:
+                    assistant_text = f"{assistant_text}\n{block}"
             connection.execute(
                 """
                 INSERT INTO analyses (
@@ -463,6 +617,9 @@ def _perform_turn(
                     now,
                 ),
             )
+            calc_activities = list(decision.get("activities") or [])
+            if "calc" not in calc_activities:
+                calc_activities.append("calc")
             orchestration = {
                 "mode": "engineering_result",
                 "language": lang,
@@ -471,6 +628,11 @@ def _perform_turn(
                 "assistant_message": assistant_text,
                 "collected_inputs": executed["inputs"],
                 "input_origins": decision.get("input_origins") or {},
+                "activities": calc_activities,
+                "web_sources": decision.get("web_sources") or [],
+                "file": decision.get("file"),
+                "sources": decision.get("sources") or [],
+                "facts": decision.get("facts") if isinstance(decision.get("facts"), dict) else {},
                 "tables": _table_from_result(tool_id, engine_result, lang),
                 "charts": chart_for(tool_id, engine_result),
                 "analysis": {
@@ -533,3 +695,31 @@ def _perform_turn(
         if client_turn_id:
             _store_receipt(connection, user["id"], conversation_id, client_turn_id, payload)
     return payload
+
+
+def stream_turn(user, **kwargs) -> Iterator[str]:
+    """Yield real activity events, then the same JSON body a non-streaming client receives."""
+    events: queue.Queue = queue.Queue()
+
+    def on_activity(phase: str) -> None:
+        fa, en = _ACTIVITY_LABELS.get(phase, ("در حال پردازش", "Working"))
+        events.put(("activity", {"phase": phase, "label_fa": fa, "label_en": en}))
+
+    def run() -> None:
+        try:
+            result = chat_turn(user, on_activity=on_activity, **kwargs)
+            events.put(("result", result))
+        except PanelError as exc:
+            events.put(("error", {"status": exc.status, "code": exc.code, "message": exc.message}))
+        except Exception:
+            events.put(("error", {"status": 500, "code": "CHAT_FAILED", "message": "درخواست گفتگو انجام نشد."}))
+        finally:
+            events.put(None)
+
+    threading.Thread(target=run, daemon=True).start()
+    while True:
+        item = events.get()
+        if item is None:
+            break
+        kind, payload = item
+        yield f"event: {kind}\ndata: {json.dumps(payload, ensure_ascii=False, default=str)}\n\n"

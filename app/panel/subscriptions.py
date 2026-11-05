@@ -240,6 +240,24 @@ def charge(connection: sqlite3.Connection, user, tool_key: str) -> str | None:
     return subscription_id
 
 
+def note_reference_use(connection: sqlite3.Connection, user, tool_key: str) -> None:
+    """Record a read-only lookup. An active subscription is required; calculation quota is not spent."""
+    view = subscription_view(user, connection=connection)
+    if not view["active"]:
+        raise PanelError(
+            403,
+            "SUBSCRIPTION_REQUIRED",
+            "برای این مراجعه، اشتراک فعال لازم است. سهمیه محاسبه کم نشده است.",
+        )
+    connection.execute(
+        """
+        INSERT INTO usage_events (id, user_id, tool_key, quota_charged, created_at, subscription_id)
+        VALUES (?, ?, ?, 0, ?, ?)
+        """,
+        (new_token(), user["id"], tool_key, iso(), view.get("id")),
+    )
+
+
 def _supersede(connection: sqlite3.Connection, user_id: str) -> None:
     connection.execute(
         """

@@ -3,11 +3,22 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from fastapi import APIRouter, FastAPI, Request
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
+from fastapi import APIRouter, FastAPI, File, Request, UploadFile
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import auth_service, chat_service, connector, llm_provider, payments, records, settings, stage3_import
+from . import (
+    assistant_files,
+    auth_service,
+    chat_service,
+    connector,
+    llm_provider,
+    payments,
+    records,
+    settings,
+    stage3_import,
+    web_sources,
+)
 from .db import read
 from .engineering import tool_catalog
 from .errors import PanelError
@@ -33,7 +44,7 @@ from .subscriptions import (
     subscription_view,
     update_plan,
 )
-from .tool_registry import list_registry
+from .tool_registry import equipment_catalog_state, list_registry
 
 router = APIRouter(tags=["vida-ai-panel"])
 STATIC = Path(__file__).with_name("static")
@@ -125,6 +136,7 @@ class ChatTurnWrite(BaseModel):
     project_id: str | None = None
     language: str | None = None
     client_turn_id: str | None = Field(default=None, max_length=80)
+    file_id: str | None = Field(default=None, max_length=80)
 
 
 class AnalysisWrite(BaseModel):
@@ -259,6 +271,9 @@ def status():
         "engineering_tools": [item["key"] for item in tool_catalog()],
         "tool_registry": [row["tool_id"] for row in list_registry()],
         "llm": llm_provider.provider_status(),
+        "web_search": web_sources.status(),
+        "files": assistant_files.capability(),
+        "equipment_catalog": equipment_catalog_state(),
         "ui": {
             "corrected_spa": "/vida-ui",
             "legacy_panel": "/panel",
@@ -428,7 +443,7 @@ def stage3_import_endpoint(body: Stage3Import, request: Request):
 
 
 @router.post("/panel/api/chat")
-def chat_endpoint(body: ChatTurnWrite, request: Request):
+async def chat_endpoint(body: ChatTurnWrite, request: Request):
     """Intelligent chat entry: orchestrator → tool registry → engineering engines."""
     user = _actor(request, mutate=True)
     conversation_id = body.conversation_id
@@ -439,16 +454,30 @@ def chat_endpoint(body: ChatTurnWrite, request: Request):
             body.project_id,
         )
         conversation_id = created["id"]
-    return chat_service.chat_turn(
-        user,
-        conversation_id=conversation_id,
-        content=body.content,
-        preferred_tool=body.tool,
-        project_id=body.project_id,
-        language=body.language,
-        inputs=body.inputs,
-        client_turn_id=body.client_turn_id,
-    )
+    arguments = {
+        "conversation_id": conversation_id,
+        "content": body.content,
+        "preferred_tool": body.tool,
+        "project_id": body.project_id,
+        "language": body.language,
+        "inputs": body.inputs,
+        "client_turn_id": body.client_turn_id,
+        "file_id": body.file_id,
+    }
+    if "text/event-stream" in (request.headers.get("accept") or ""):
+        return StreamingResponse(
+            chat_service.stream_turn(user, **arguments),
+            media_type="text/event-stream",
+            headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+        )
+    return chat_service.chat_turn(user, **arguments)
+
+
+@router.post("/panel/api/files")
+def upload_assistant_file(request: Request, file: UploadFile = File(...)):
+    """Store one chat file for the signed-in user. Another user's id cannot read it."""
+    user = _actor(request, mutate=True)
+    return assistant_files.store(user["id"], file.filename or "", file.file.read())
 
 
 @router.get("/panel/api/engineering/tools")
