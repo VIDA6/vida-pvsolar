@@ -314,13 +314,16 @@ def _tool_call(name: Any, raw_arguments: Any, call_id: Any) -> dict[str, Any] | 
     return {"id": str(call_id or ""), "name": name.strip(), "arguments": _arguments(raw_arguments)}
 
 
+_UNPROCESSABLE = "پاسخ مدل قابل پردازش نبود."
+
+
 def _parse_chat(response: httpx.Response) -> dict[str, Any]:
     try:
         message = response.json()["choices"][0]["message"]
     except (KeyError, IndexError, TypeError, json.JSONDecodeError):
-        raise PanelError(502, "LLM_RESPONSE_INVALID", "پاسخ مدل قابل تفسیر نبود.") from None
+        raise PanelError(502, "LLM_RESPONSE_INVALID", _UNPROCESSABLE) from None
     if not isinstance(message, dict):
-        raise PanelError(502, "LLM_RESPONSE_INVALID", "پاسخ مدل قابل تفسیر نبود.")
+        raise PanelError(502, "LLM_RESPONSE_INVALID", _UNPROCESSABLE)
     tool_calls = []
     for call in message.get("tool_calls") or []:
         if not isinstance(call, dict):
@@ -329,33 +332,79 @@ def _parse_chat(response: httpx.Response) -> dict[str, Any]:
         parsed = _tool_call(function.get("name"), function.get("arguments"), call.get("id"))
         if parsed:
             tool_calls.append(parsed)
-    content = message.get("content")
-    return {"content": content if isinstance(content, str) else "", "tool_calls": tool_calls}
+    content = message.get("content") if isinstance(message.get("content"), str) else ""
+    refusal = message.get("refusal") if isinstance(message.get("refusal"), str) else ""
+    if refusal.strip() and not content.strip() and not tool_calls:
+        raise PanelError(502, "LLM_RESPONSE_REFUSED", "مدل از دادن پاسخ خودداری کرد. این خودداری نتیجه محاسبه نیست.")
+    return {"content": content, "tool_calls": tool_calls}
 
 
 def _parse_responses(response: httpx.Response) -> dict[str, Any]:
+    """Read a Responses API body. Only output_text and completed function calls are usable.
+
+    Refusal, incomplete output, and a failed generation are separate errors.
+    Text that merely contains JSON is not turned into a tool call.
+    """
     try:
         body = response.json()
     except (json.JSONDecodeError, ValueError):
-        raise PanelError(502, "LLM_RESPONSE_INVALID", "پاسخ مدل قابل تفسیر نبود.") from None
+        raise PanelError(502, "LLM_RESPONSE_INVALID", _UNPROCESSABLE) from None
     if not isinstance(body, dict):
-        raise PanelError(502, "LLM_RESPONSE_INVALID", "پاسخ مدل قابل تفسیر نبود.")
+        raise PanelError(502, "LLM_RESPONSE_INVALID", _UNPROCESSABLE)
+    status = body.get("status") if isinstance(body.get("status"), str) else ""
+    incomplete_reason = ""
+    details = body.get("incomplete_details")
+    if isinstance(details, dict) and isinstance(details.get("reason"), str):
+        incomplete_reason = _safe_token(details.get("reason"))
     texts: list[str] = []
     tool_calls = []
+    output_types: list[str] = []
+    part_types: list[str] = []
+    refusal = False
+    response_incomplete = status == "incomplete"
     for item in body.get("output") or []:
         if not isinstance(item, dict):
             continue
-        if item.get("type") == "function_call":
+        item_type = item.get("type") if isinstance(item.get("type"), str) else ""
+        output_types.append(_safe_token(item_type) or "-")
+        item_incomplete = item.get("status") == "incomplete"
+        if item_type == "function_call":
+            if response_incomplete or item_incomplete:
+                continue
             parsed = _tool_call(item.get("name"), item.get("arguments"), item.get("call_id") or item.get("id"))
             if parsed:
                 tool_calls.append(parsed)
-        elif item.get("type") == "message":
+        elif item_type == "message":
             for part in item.get("content") or []:
-                if isinstance(part, dict) and isinstance(part.get("text"), str) and part["text"].strip():
+                if not isinstance(part, dict):
+                    continue
+                part_type = part.get("type") if isinstance(part.get("type"), str) else ""
+                part_types.append(_safe_token(part_type) or "-")
+                if part_type == "refusal":
+                    refusal = True
+                    continue
+                if part_type == "output_text" and isinstance(part.get("text"), str) and part["text"].strip():
                     texts.append(part["text"].strip())
-    if not texts and isinstance(body.get("output_text"), str) and body["output_text"].strip():
+    if not texts and not refusal and isinstance(body.get("output_text"), str) and body["output_text"].strip():
         texts.append(body["output_text"].strip())
-    return {"content": "\n".join(texts), "tool_calls": tool_calls}
+    content = "\n".join(texts)
+    logger.info(
+        "llm response shape status=%s output=%s parts=%s refusal=%s incomplete=%s text_chars=%s tools=%s",
+        _safe_token(status) or "-",
+        ",".join(output_types) or "-",
+        ",".join(part_types) or "-",
+        refusal,
+        incomplete_reason or "-",
+        len(content),
+        len(tool_calls),
+    )
+    if status in {"failed", "cancelled"} and not content and not tool_calls:
+        raise PanelError(502, "LLM_NO_OUTPUT", "مدل پاسخ نداد.")
+    if response_incomplete and not content:
+        raise PanelError(502, "LLM_RESPONSE_INCOMPLETE", "پاسخ مدل ناقص بود و قابل پردازش نیست.")
+    if refusal and not content:
+        raise PanelError(502, "LLM_RESPONSE_REFUSED", "مدل از دادن پاسخ خودداری کرد. این خودداری نتیجه محاسبه نیست.")
+    return {"content": content, "tool_calls": tool_calls}
 
 
 def complete_chat(
@@ -410,5 +459,5 @@ def chat_completions(
     )
     content = message.get("content") or ""
     if not content.strip():
-        raise PanelError(502, "LLM_RESPONSE_INVALID", "پاسخ مدل قابل تفسیر نبود.")
+        raise PanelError(502, "LLM_RESPONSE_INVALID", _UNPROCESSABLE)
     return content

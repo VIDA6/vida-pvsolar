@@ -217,9 +217,15 @@ function errorView() {
                 ? t('The provider account has no remaining credit. This is not a VIDA tool-quota charge.', 'اعتبار حساب ارائه‌دهنده تمام شده است. این کسر سهمیه ابزار ویدا نیست.')
                 : code === 'LLM_RATE_LIMITED'
                   ? t('The provider is rate-limiting requests. Retry the same attempt shortly.', 'ارائه‌دهنده درخواست‌ها را محدود کرده است. کمی بعد همان تلاش را تکرار کنید.')
-                  : code === 'LLM_PROVIDER_ERROR' || code === 'LLM_TRANSPORT_ERROR' || code === 'LLM_RESPONSE_INVALID' || code === 'LLM_REQUEST_REJECTED' || code === 'LLM_ACCESS_DENIED' || code === 'LLM_PROVIDER_UNAVAILABLE'
-                    ? t('The language model did not answer. The message above is the provider error, not a calculated result. Retry runs this same attempt again.', 'مدل پاسخ نداد. متن بالا خطای ارائه‌دهنده است، نه نتیجه محاسبه. تلاش مجدد همین شناسه را دوباره اجرا می‌کند.')
-                      : code === 'LLM_NOT_CONFIGURED'
+                  : code === 'LLM_RESPONSE_INVALID'
+                    ? t('The model response could not be processed. No tool ran and quota was not charged. Retry sends this same attempt again.', 'پاسخ مدل قابل پردازش نبود. ابزاری اجرا نشد و سهمیه کم نشد. تلاش مجدد همین شناسه را دوباره می‌فرستد.')
+                    : code === 'LLM_RESPONSE_REFUSED'
+                      ? t('The model refused to answer. That refusal is not a calculation. Retry sends this same attempt again.', 'مدل از دادن پاسخ خودداری کرد. این خودداری نتیجه محاسبه نیست. تلاش مجدد همین شناسه را دوباره می‌فرستد.')
+                      : code === 'LLM_RESPONSE_INCOMPLETE'
+                        ? t('The model response was incomplete and could not be processed. No tool ran. Retry sends this same attempt again.', 'پاسخ مدل ناقص بود و قابل پردازش نیست. ابزاری اجرا نشد. تلاش مجدد همین شناسه را دوباره می‌فرستد.')
+                        : code === 'LLM_PROVIDER_ERROR' || code === 'LLM_TRANSPORT_ERROR' || code === 'LLM_REQUEST_REJECTED' || code === 'LLM_ACCESS_DENIED' || code === 'LLM_PROVIDER_UNAVAILABLE' || code === 'LLM_NO_OUTPUT'
+                          ? t('The language model did not answer. The message above is the provider error, not a calculated result. Retry runs this same attempt again.', 'مدل پاسخ نداد. متن بالا خطای ارائه‌دهنده است، نه نتیجه محاسبه. تلاش مجدد همین شناسه را دوباره اجرا می‌کند.')
+                          : code === 'LLM_NOT_CONFIGURED'
                       ? t('No language model is connected. A fixed catalog reply is not a live model answer.', 'مدل زبانی متصل نیست. فهرست ثابت، پاسخ مدل زنده نیست.')
                       : code === 'CONVERSATION_NOT_FOUND'
                         ? t('That saved conversation is not in this account. The stored id was cleared. Retry sends this draft in a new conversation for you and does not open someone else’s chat.', 'این گفتگو در این حساب نیست. شناسهٔ ذخیره‌شده پاک شد. تلاش مجدد همین متن را در گفتگوی جدید همین حساب می‌فرستد و گفتگوی شخص دیگری را باز نمی‌کند.')

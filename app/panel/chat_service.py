@@ -256,6 +256,7 @@ def _message_meta(orchestration: dict[str, Any], analysis_id: str | None) -> str
                 if isinstance(item, dict)
             ],
             "input_origins": orchestration.get("input_origins") or {},
+            "facts": orchestration.get("facts") if isinstance(orchestration.get("facts"), dict) else {},
         },
         ensure_ascii=False,
         default=str,
