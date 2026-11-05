@@ -1,5 +1,7 @@
-// Capabilities the VIDA AI panel actually runs for every paid plan.
-// Prices, access length, and tool-run quota come from GET /panel/api/plans/public.
+// Capabilities the panel runs for every paid plan. Prices, access length, and
+// tool-run quota are not stored here; they come from GET /panel/api/plans/public.
+// Wind, exergy, thermodynamics, and optimization stay off this list: they are
+// not in the panel tool registry.
 export const SHARED_CAPABILITIES = [
   ['Engineering chat', 'گفتگوی مهندسی'],
   ['Preliminary PV system sizing', 'اندازه‌گذاری مقدماتی سامانه خورشیدی'],

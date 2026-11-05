@@ -82,7 +82,7 @@ function selectedPlanLabel(c){
   return plan?planTitle(plan,c):safe(id);
 }
 function sharedCapabilities(c){
-  return `<div class="shared-capabilities"><h3>${c.t('Shared by all three plans','امکانات مشترک هر سه پلن')}</h3><ul>${SHARED_CAPABILITIES.map(item=>`<li>${text(item,c)}</li>`).join('')}</ul></div>`;
+  return `<div class="shared-capabilities"><h3>${c.t('Shared by all three plans','امکانات مشترک هر سه پلن')}</h3><ul>${SHARED_CAPABILITIES.map(item=>`<li><span aria-hidden="true">✓</span>${text(item,c)}</li>`).join('')}</ul></div>`;
 }
 function comparisonTable(plans,c){
   const head=`<tr><th>${c.t('Detail','مشخصات')}</th>${plans.map(plan=>`<th>${planTitle(plan,c)}</th>`).join('')}</tr>`;
@@ -102,7 +102,7 @@ function planCard(plan,c){
 export function planCatalogHtml(plans,c){
   const life=plans.find(plan=>plan.lifetime||plan.duration_days==null);
   const lifeHtml=life?`<p class="pricing-disclaimer">${lifetimeNote(life,c)}</p>`:'';
-  return `<div class="grid">${plans.map(plan=>planCard(plan,c)).join('')}</div>${sharedCapabilities(c)}<div class="comparison"><h3>${c.t('Compare the plans','پلن‌ها را مقایسه کنید')}</h3><p>${c.t('Shared capabilities, with different access length and tool-run quota.','امکانات مشترک، با مدت دسترسی و سهمیهٔ اجرای ابزار متفاوت.')}</p><div class="table-scroll">${comparisonTable(plans,c)}</div><p class="pricing-disclaimer">${c.t('Quota is consumed when a calculation tool runs. Chat without a tool run does not use this quota.','سهمیه هنگام اجرای ابزار محاسباتی مصرف می‌شود. گفتگوی بدون اجرای ابزار از این سهمیه کم نمی‌کند.')}</p>${lifeHtml}</div>`;
+  return `<div class="grid">${plans.map(plan=>planCard(plan,c)).join('')}</div><div class="comparison"><h3>${c.t('Compare the plans','پلن‌ها را مقایسه کنید')}</h3><p>${c.t('Shared capabilities, with different access length and tool-run quota.','امکانات مشترک، با مدت دسترسی و سهمیهٔ اجرای ابزار متفاوت.')}</p>${sharedCapabilities(c)}<div class="table-scroll">${comparisonTable(plans,c)}</div><p class="pricing-disclaimer">${c.t('Quota is consumed when a calculation tool runs. Chat without a tool run does not use this quota.','سهمیه هنگام اجرای ابزار محاسباتی مصرف می‌شود. گفتگوی بدون اجرای ابزار از این سهمیه کم نمی‌کند.')}</p>${lifeHtml}</div>`;
 }
 function planStatusHtml(c,kind){
   if(kind==='loading')return `<p class="pricing-disclaimer" role="status">${c.t('Loading plan settings…','در حال دریافت تنظیمات پلن‌ها…')}</p>`;
