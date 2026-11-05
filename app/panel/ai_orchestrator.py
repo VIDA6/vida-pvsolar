@@ -339,6 +339,304 @@ def _conceptual_question(message: str) -> bool:
     )
 
 
+_DIGIT_TRANSLATION = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
+_FORBIDDEN_MODEL_KEYS = frozenset({
+    "user_id", "project_id", "owner", "owner_id", "conversation_id", "analysis_id",
+    "role", "quota", "tool_id", "tool_name", "status", "result", "report", "success",
+})
+_UNIT_RULES: dict[str, tuple[tuple[str, str], ...]] = {
+    "system_sizing": (
+        (r"کیلووات[\s\u200c\-]*ساعت|kwh", "required_daily_energy_kwh"),
+        (r"کیلووات[\s\u200c\-]*پیک|kwp", "peak_load_kw"),
+        (r"کیلووات|kw", "peak_load_kw"),
+        (r"وات|\bw\b", "module_power_w"),
+    ),
+    "bess_sizing": (
+        (r"کیلووات[\s\u200c\-]*ساعت|kwh", "required_energy_kwh"),
+        (r"ساعت|hours?", "autonomy_hours"),
+        (r"کیلووات|kw", "peak_power_kw"),
+    ),
+    "yield_estimate": (
+        (r"کیلووات[\s\u200c\-]*ساعت[\s\u200c\-]*بر[\s\u200c\-]*کیلووات|kwh\s*/\s*kwp", "annual_specific_yield_kwh_per_kwp"),
+        (r"کیلووات[\s\u200c\-]*پیک|kwp", "installed_dc_kwp"),
+    ),
+}
+
+
+def _western_digits(text: str) -> str:
+    return text.translate(_DIGIT_TRANSLATION).replace("٫", ".").replace("٬", "")
+
+
+def _number_token(raw: str) -> int | float | None:
+    token = _western_digits(raw).strip().replace(" ", "")
+    if token.count(",") == 1 and "." not in token:
+        left, right = token.split(",")
+        token = f"{left}.{right}" if len(right) <= 2 else left + right
+    else:
+        token = token.replace(",", "")
+    if re.fullmatch(r"-?\d+", token):
+        return int(token)
+    if re.fullmatch(r"-?\d+\.\d+", token):
+        return float(token)
+    return None
+
+
+def _numbers_in_text(text: str) -> list[int | float]:
+    normalized = _western_digits(text)
+    found: list[int | float] = []
+    for match in re.finditer(r"-?\d+(?:\.\d+)?", normalized):
+        value = _number_token(match.group(0))
+        if value is not None:
+            found.append(value)
+    return found
+
+
+def _same_number(left: Any, right: Any) -> bool:
+    try:
+        return float(left) == float(right)
+    except (TypeError, ValueError):
+        return False
+
+
+def _field_map(tool_id: str) -> dict[str, dict[str, Any]]:
+    tool = get_tool(tool_id)
+    fields: dict[str, dict[str, Any]] = {}
+    for field in tool["fields"]:
+        name = str(field["name"])
+        key = f"{field['group']}.{name}" if field.get("group") else name
+        fields[key] = field
+    return fields
+
+
+def _explicit_user_inputs(tool_id: str | None, text: str) -> dict[str, Any]:
+    if not tool_id:
+        return {}
+    found = _parse_labeled_inputs(tool_id, _western_digits(text))
+    normalized = _western_digits(text)
+    occupied: set[int] = set()
+    for pattern, key in _UNIT_RULES.get(tool_id, ()):
+        for match in re.finditer(rf"(\d+(?:\.\d+)?)\s*(?:{pattern})\b", normalized, re.I):
+            if match.start() in occupied or key in found:
+                continue
+            value = _number_token(match.group(1))
+            if value is None:
+                continue
+            found[key] = value
+            occupied.add(match.start())
+    return found
+
+
+def _coerce_model_value(field: dict[str, Any], raw: Any, allowed: list[int | float]) -> Any:
+    kind = field.get("type", "number")
+    options = [str(item) for item in (field.get("options") or [])]
+    if kind == "select":
+        text = str(raw).strip()
+        for option in options:
+            if option.lower() == text.lower():
+                return option
+        return None
+    if kind == "text":
+        text = str(raw).strip()
+        return text or None
+    if isinstance(raw, bool) or raw is None:
+        return None
+    if isinstance(raw, (int, float)):
+        value: int | float | None = int(raw) if isinstance(raw, float) and raw.is_integer() else raw
+    else:
+        value = _number_token(str(raw))
+    if value is None or not any(_same_number(value, item) for item in allowed):
+        return None
+    if isinstance(value, float) and value.is_integer() and "." not in str(raw):
+        return int(value)
+    return value
+
+
+def _filter_model_inputs(
+    tool_id: str,
+    raw: dict[str, Any],
+    user_text: str,
+    prior: dict[str, Any],
+) -> dict[str, Any]:
+    fields = _field_map(tool_id)
+    allowed = _numbers_in_text(user_text) + [
+        value for value in prior.values() if isinstance(value, (int, float)) and not isinstance(value, bool)
+    ]
+    accepted: dict[str, Any] = {}
+    for key, raw_value in raw.items():
+        if key in _FORBIDDEN_MODEL_KEYS or key not in fields:
+            continue
+        value = _coerce_model_value(fields[key], raw_value, allowed)
+        if value is None:
+            continue
+        if fields[key].get("type") in {"text", "select"}:
+            if str(value).lower() not in _western_digits(user_text).lower() and prior.get(key) != value:
+                continue
+        accepted[key] = value
+    return accepted
+
+
+def _bind_single_missing(tool_id: str, inputs: dict[str, Any], text: str) -> dict[str, Any]:
+    fields = _field_map(tool_id)
+    missing = [key for key, field in fields.items() if field.get("required") and key not in inputs]
+    numbers = _numbers_in_text(text)
+    if len(missing) != 1 or len(numbers) != 1 or fields[missing[0]].get("type") != "number":
+        return inputs
+    value = numbers[0]
+    if isinstance(value, float) and value.is_integer():
+        value = int(value)
+    return {**inputs, missing[0]: value}
+
+
+def _safe_model_text(content: str, user_text: str) -> str | None:
+    text = content.strip()
+    if not text or len(text) > 1200:
+        return None
+    lowered = text.lower()
+    if any(token in lowered for token in ("pass", "annual_energy_kwh", "نتیجه موتور", "محاسبه انجام شد")):
+        return None
+    invented = [number for number in _numbers_in_text(text) if not any(_same_number(number, item) for item in _numbers_in_text(user_text))]
+    if invented:
+        return None
+    return text
+
+
+def _openai_tools() -> list[dict[str, Any]]:
+    tools: list[dict[str, Any]] = []
+    for row in list_registry():
+        schema = dict(row["input_schema"])
+        schema["additionalProperties"] = False
+        tools.append(
+            {
+                "type": "function",
+                "function": {
+                    "name": row["tool_id"],
+                    "description": row["description"],
+                    "parameters": schema,
+                },
+            }
+        )
+    return tools
+
+
+def _orchestrate_with_model(
+    *,
+    text: str,
+    history: list[dict[str, Any]],
+    preferred_tool: str | None,
+    lang: str,
+    registered: set[str],
+    llm_meta: dict[str, Any],
+) -> dict[str, Any]:
+    """Let the configured model read the conversation. Numbers come from the user."""
+    prior_tool, prior_inputs, prior_mode = _prior_collection(history)
+    messages: list[dict[str, Any]] = [
+        {
+            "role": "system",
+            "content": (
+                "You are VIDA AI. Reply in Persian when language is fa, otherwise in English. "
+                "Use at most one registered engineering tool. Never invent measurements, prices, "
+                "yields, or a finished calculation. If a required input is missing or ambiguous, "
+                "ask one short question and do not call a tool. Educational questions get a direct "
+                "answer and no tool call. Do not set user, project, or ownership fields."
+            ),
+        }
+    ]
+    if prior_tool and prior_mode == "clarification":
+        messages.append(
+            {
+                "role": "system",
+                "content": json.dumps(
+                    {"continue_tool": prior_tool, "already_collected": prior_inputs, "language": lang},
+                    ensure_ascii=False,
+                ),
+            }
+        )
+    for item in history[-8:]:
+        if item.get("role") in {"user", "assistant"} and isinstance(item.get("content"), str):
+            messages.append({"role": item["role"], "content": item["content"]})
+    messages.append({"role": "user", "content": text})
+    completion = llm_provider.complete_chat(messages, tools=_openai_tools(), tool_choice="auto")
+    calls = completion["tool_calls"]
+    model_text = _safe_model_text(completion.get("content") or "", text)
+    if len(calls) > 1:
+        names = ", ".join(call["name"] for call in calls[:4])
+        question = model_text or (
+            f"چند محاسبه با هم خواسته شد ({names}). یکی را مشخص کنید."
+            if lang == "fa"
+            else f"Several calculations were requested ({names}). Name one."
+        )
+        return {
+            "mode": "clarification",
+            "language": lang,
+            "tool_id": None,
+            "needs_clarification": True,
+            "assistant_message": question,
+            "collected_inputs": {},
+            "tables": [],
+            "charts": None,
+            "analysis": None,
+            "llm": {"used": True, "status": llm_meta},
+        }
+    model_tool = calls[0]["name"] if calls else None
+    model_args = calls[0]["arguments"] if calls and isinstance(calls[0]["arguments"], dict) else {}
+    if model_tool not in registered:
+        model_tool = None
+        model_args = {}
+    tool_id = preferred_tool if preferred_tool in registered else model_tool
+    if tool_id is None and prior_mode == "clarification" and prior_tool in registered:
+        tool_id = prior_tool
+    stated = _explicit_user_inputs(tool_id, text)
+    accepted = _filter_model_inputs(tool_id, model_args, text, prior_inputs) if tool_id else {}
+    if tool_id and prior_tool == tool_id and prior_mode == "clarification":
+        inputs = {**prior_inputs, **stated, **accepted}
+    else:
+        inputs = {**stated, **accepted}
+    if tool_id:
+        inputs = _bind_single_missing(tool_id, inputs, text)
+    inputs = {key: value for key, value in inputs.items() if value not in (None, "")}
+    if tool_id is None:
+        if not model_text:
+            raise PanelError(502, "LLM_RESPONSE_INVALID", "پاسخ مدل قابل تفسیر نبود.")
+        return {
+            "mode": "conversation",
+            "language": lang,
+            "tool_id": None,
+            "needs_clarification": False,
+            "assistant_message": model_text,
+            "tables": [],
+            "charts": None,
+            "analysis": None,
+            "llm": {"used": True, "status": llm_meta},
+        }
+    missing = _missing_required(tool_id, inputs)
+    if missing or not inputs:
+        return {
+            "mode": "clarification",
+            "language": lang,
+            "tool_id": tool_id,
+            "needs_clarification": True,
+            "missing_parameters": missing,
+            "assistant_message": model_text or _clarify_message(tool_id, missing, lang),
+            "collected_inputs": inputs,
+            "tables": [],
+            "charts": None,
+            "analysis": None,
+            "llm": {"used": True, "status": llm_meta},
+        }
+    return {
+        "mode": "ready_to_execute",
+        "language": lang,
+        "tool_id": tool_id,
+        "needs_clarification": False,
+        "collected_inputs": inputs,
+        "assistant_message": "",
+        "tables": [],
+        "charts": None,
+        "analysis": None,
+        "llm": {"used": True, "status": llm_meta},
+    }
+
+
 def _engineering_chat(message: str, history: list[dict[str, str]], lang: str) -> str:
     """Free-form scientific explanation; calculations remain in the tool path."""
     system = (
@@ -375,12 +673,21 @@ def orchestrate(
         raise PanelError(413, "MESSAGE_TOO_LARGE", "پیام بیش از حد طولانی است.")
 
     lang = language_hint if language_hint in {"fa", "en"} else _detect_language(text)
-    history = history or []
+    history = list(history or [])
     llm_meta = llm_provider.provider_status()
     registered = {row["tool_id"] for row in list_registry()}
 
     # Conceptual questions must not accidentally trigger a calculation tool.
     conceptual = not preferred_tool and _conceptual_question(text)
+    if llm_meta["enabled"] and not conceptual:
+        return _orchestrate_with_model(
+            text=text,
+            history=history,
+            preferred_tool=preferred_tool if preferred_tool in registered else None,
+            lang=lang,
+            registered=registered,
+            llm_meta=llm_meta,
+        )
     routed = None if conceptual else _llm_route(text, history, lang)
     tool_id = preferred_tool if preferred_tool in registered else None
     inputs: dict[str, Any] = {}

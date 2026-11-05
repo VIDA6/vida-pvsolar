@@ -6,7 +6,9 @@ hard-coded. When a provider/key is absent, callers use deterministic fallbacks.
 from __future__ import annotations
 
 import json
+import logging
 import os
+import re
 from dataclasses import dataclass
 from typing import Any
 
@@ -14,8 +16,13 @@ import httpx
 
 from .errors import PanelError
 
+logger = logging.getLogger("vida.llm")
+
 
 SUPPORTED_PROVIDERS = frozenset({"openai", "openai_compatible", "none"})
+_REASONING_EFFORTS = frozenset({"none", "minimal", "low", "medium", "high", "xhigh", "max"})
+_NO_NONE_EFFORT = ("gpt-6-astra", "gpt-6.1-sol")
+_SAFE_TOKEN = re.compile(r"^[A-Za-z0-9_.:-]{1,80}$")
 
 
 @dataclass(frozen=True)
@@ -77,17 +84,301 @@ def load_llm_config() -> LLMConfig:
     )
 
 
+def timeout_seconds() -> float:
+    raw = (os.getenv("VIDA_AI_LLM_TIMEOUT_SECONDS") or "30").strip()
+    try:
+        value = float(raw)
+    except ValueError:
+        value = 30.0
+    return min(60.0, max(5.0, value))
+
+
+def reasoning_effort() -> str | None:
+    raw = (os.getenv("VIDA_AI_LLM_REASONING_EFFORT") or "").strip().lower()
+    if raw in _REASONING_EFFORTS:
+        return raw
+    return None
+
+
+def _sampling_rejected(model: str, effort: str | None) -> bool:
+    """GPT-6 rejects temperature unless reasoning effort is none. Astra has no none."""
+    name = model.strip().lower()
+    if name.startswith(_NO_NONE_EFFORT):
+        return True
+    if name.startswith(("gpt-6", "gpt-5.6", "gpt-5.5", "o1", "o3", "o4")):
+        return effort != "none"
+    return False
+
+
+def _accepted_effort(model: str, effort: str | None) -> str | None:
+    if effort is None:
+        return None
+    if model.strip().lower().startswith(_NO_NONE_EFFORT) and effort == "none":
+        return None
+    return effort
+
+
+def _tools_need_responses(model: str) -> bool:
+    """Official GPT-6 guidance: function calls for these models use the Responses API."""
+    return model.strip().lower().startswith(("gpt-6", "gpt-5.6"))
+
+
 def provider_status() -> dict[str, Any]:
     config = load_llm_config()
+    effort = reasoning_effort()
     return {
         "provider": config.provider,
         "model": config.model if config.enabled else None,
         "base_url": config.base_url if config.enabled else None,
         "enabled": config.enabled,
         "api_key_configured": bool(config.api_key),
+        "timeout_seconds": timeout_seconds(),
+        "max_tool_calls": 1,
+        "reasoning_effort": _accepted_effort(config.model, effort) if config.enabled else None,
+        "sampling_parameters": (not _sampling_rejected(config.model, effort)) if config.enabled else None,
+        "tool_endpoint": (
+            "responses" if config.enabled and _tools_need_responses(config.model) else "chat_completions"
+        ) if config.enabled else None,
         "reason": config.reason,
         "supported_providers": sorted(SUPPORTED_PROVIDERS),
     }
+
+
+def _safe_token(value: Any) -> str:
+    if not isinstance(value, str) or _SAFE_TOKEN.fullmatch(value) is None:
+        return ""
+    return value
+
+
+def _provider_failure(response: httpx.Response, model: str) -> PanelError:
+    """Map an official error object to a Persian message. The body is not returned."""
+    status = response.status_code
+    error_type = ""
+    error_code = ""
+    error_param = ""
+    try:
+        body = response.json()
+    except (json.JSONDecodeError, ValueError):
+        body = None
+    if isinstance(body, dict) and isinstance(body.get("error"), dict):
+        error = body["error"]
+        error_type = _safe_token(error.get("type"))
+        error_code = _safe_token(error.get("code"))
+        error_param = _safe_token(error.get("param"))
+    logger.warning(
+        "llm provider rejected status=%s type=%s code=%s param=%s model=%s",
+        status,
+        error_type or "-",
+        error_code or "-",
+        error_param or "-",
+        model,
+    )
+    detail = f"HTTP {status}"
+    if error_code:
+        detail += f"، کد {error_code}"
+    if error_param:
+        detail += f"، پارامتر {error_param}"
+    if status == 401:
+        return PanelError(502, "LLM_AUTH_REJECTED", "کلید API از طرف ارائه‌دهنده پذیرفته نشد. مقدار کلید نشان داده نمی‌شود.")
+    if status == 403:
+        return PanelError(502, "LLM_ACCESS_DENIED", "حساب اجازه استفاده از این مدل را ندارد.")
+    if status == 404:
+        return PanelError(502, "LLM_MODEL_NOT_FOUND", f"مدل {model} برای این حساب در ارائه‌دهنده پیدا نشد.")
+    if status == 429 and error_code == "insufficient_quota":
+        return PanelError(502, "LLM_ACCOUNT_QUOTA", "اعتبار یا سهمیه حساب ارائه‌دهنده تمام شده است.")
+    if status == 429:
+        return PanelError(429, "LLM_RATE_LIMITED", "ارائه‌دهنده تعداد درخواست را محدود کرد. کمی بعد دوباره تلاش کنید.")
+    if status == 400:
+        return PanelError(502, "LLM_REQUEST_REJECTED", f"ارائه‌دهنده درخواست را نامعتبر دانست ({detail}).")
+    if status >= 500:
+        return PanelError(502, "LLM_PROVIDER_UNAVAILABLE", f"ارائه‌دهنده مدل موقتاً در دسترس نیست ({detail}).")
+    return PanelError(502, "LLM_PROVIDER_ERROR", f"ارائه‌دهنده مدل درخواست را نپذیرفت ({detail}).")
+
+
+def _arguments(raw: Any) -> dict[str, Any]:
+    if isinstance(raw, str):
+        try:
+            parsed = json.loads(raw) if raw.strip() else {}
+        except json.JSONDecodeError:
+            raise PanelError(502, "LLM_RESPONSE_INVALID", "آرگومان ابزار در پاسخ مدل قابل خواندن نبود.") from None
+    elif isinstance(raw, dict):
+        parsed = raw
+    else:
+        parsed = {}
+    if not isinstance(parsed, dict):
+        raise PanelError(502, "LLM_RESPONSE_INVALID", "آرگومان ابزار در پاسخ مدل قابل خواندن نبود.")
+    return parsed
+
+
+def _chat_payload(
+    config: LLMConfig,
+    messages: list[dict[str, Any]],
+    *,
+    temperature: float,
+    response_format: dict[str, Any] | None,
+    tools: list[dict[str, Any]] | None,
+    tool_choice: str | None,
+) -> dict[str, Any]:
+    effort = _accepted_effort(config.model, reasoning_effort())
+    payload: dict[str, Any] = {"model": config.model, "messages": messages}
+    if not _sampling_rejected(config.model, effort):
+        payload["temperature"] = temperature
+    if effort:
+        payload["reasoning_effort"] = effort
+    if response_format is not None:
+        payload["response_format"] = response_format
+    if tools:
+        payload["tools"] = tools
+        payload["tool_choice"] = tool_choice or "auto"
+    return payload
+
+
+def _responses_payload(
+    config: LLMConfig,
+    messages: list[dict[str, Any]],
+    *,
+    tools: list[dict[str, Any]] | None,
+) -> dict[str, Any]:
+    instructions: list[str] = []
+    items: list[dict[str, str]] = []
+    for message in messages:
+        content = message.get("content") if isinstance(message.get("content"), str) else ""
+        role = message.get("role")
+        if role == "system":
+            if content:
+                instructions.append(content)
+        elif role in {"user", "assistant", "developer"} and content:
+            items.append({"role": role, "content": content})
+    payload: dict[str, Any] = {"model": config.model, "input": items, "store": False}
+    if instructions:
+        payload["instructions"] = "\n\n".join(instructions)
+    effort = _accepted_effort(config.model, reasoning_effort())
+    if effort:
+        payload["reasoning"] = {"effort": effort}
+    if tools:
+        converted = []
+        for tool in tools:
+            function = tool.get("function") if isinstance(tool.get("function"), dict) else {}
+            name = function.get("name")
+            if not isinstance(name, str) or not name.strip():
+                continue
+            converted.append({
+                "type": "function",
+                "name": name.strip(),
+                "description": function.get("description") or "",
+                "parameters": function.get("parameters") or {"type": "object", "properties": {}},
+            })
+        payload["tools"] = converted
+        payload["tool_choice"] = "auto"
+    return payload
+
+
+def _post(config: LLMConfig, url: str, payload: dict[str, Any]) -> httpx.Response:
+    try:
+        with httpx.Client(timeout=timeout_seconds()) as client:
+            response = client.post(
+                url,
+                headers={
+                    "Authorization": f"Bearer {config.api_key}",
+                    "Content-Type": "application/json",
+                },
+                json=payload,
+            )
+    except httpx.TimeoutException:
+        raise PanelError(504, "LLM_TIMEOUT", "مهلت پاسخ مدل تمام شد. دوباره تلاش کنید.") from None
+    except httpx.HTTPError:
+        raise PanelError(502, "LLM_TRANSPORT_ERROR", "ارتباط با ارائه‌دهنده مدل برقرار نشد.") from None
+    if response.status_code >= 400:
+        raise _provider_failure(response, config.model)
+    return response
+
+
+def _tool_call(name: Any, raw_arguments: Any, call_id: Any) -> dict[str, Any] | None:
+    if not isinstance(name, str) or not name.strip():
+        return None
+    return {"id": str(call_id or ""), "name": name.strip(), "arguments": _arguments(raw_arguments)}
+
+
+def _parse_chat(response: httpx.Response) -> dict[str, Any]:
+    try:
+        message = response.json()["choices"][0]["message"]
+    except (KeyError, IndexError, TypeError, json.JSONDecodeError):
+        raise PanelError(502, "LLM_RESPONSE_INVALID", "پاسخ مدل قابل تفسیر نبود.") from None
+    if not isinstance(message, dict):
+        raise PanelError(502, "LLM_RESPONSE_INVALID", "پاسخ مدل قابل تفسیر نبود.")
+    tool_calls = []
+    for call in message.get("tool_calls") or []:
+        if not isinstance(call, dict):
+            continue
+        function = call.get("function") if isinstance(call.get("function"), dict) else {}
+        parsed = _tool_call(function.get("name"), function.get("arguments"), call.get("id"))
+        if parsed:
+            tool_calls.append(parsed)
+    content = message.get("content")
+    return {"content": content if isinstance(content, str) else "", "tool_calls": tool_calls}
+
+
+def _parse_responses(response: httpx.Response) -> dict[str, Any]:
+    try:
+        body = response.json()
+    except (json.JSONDecodeError, ValueError):
+        raise PanelError(502, "LLM_RESPONSE_INVALID", "پاسخ مدل قابل تفسیر نبود.") from None
+    if not isinstance(body, dict):
+        raise PanelError(502, "LLM_RESPONSE_INVALID", "پاسخ مدل قابل تفسیر نبود.")
+    texts: list[str] = []
+    tool_calls = []
+    for item in body.get("output") or []:
+        if not isinstance(item, dict):
+            continue
+        if item.get("type") == "function_call":
+            parsed = _tool_call(item.get("name"), item.get("arguments"), item.get("call_id") or item.get("id"))
+            if parsed:
+                tool_calls.append(parsed)
+        elif item.get("type") == "message":
+            for part in item.get("content") or []:
+                if isinstance(part, dict) and isinstance(part.get("text"), str) and part["text"].strip():
+                    texts.append(part["text"].strip())
+    if not texts and isinstance(body.get("output_text"), str) and body["output_text"].strip():
+        texts.append(body["output_text"].strip())
+    return {"content": "\n".join(texts), "tool_calls": tool_calls}
+
+
+def complete_chat(
+    messages: list[dict[str, Any]],
+    *,
+    temperature: float = 0.2,
+    response_format: dict[str, Any] | None = None,
+    tools: list[dict[str, Any]] | None = None,
+    tool_choice: str | None = None,
+) -> dict[str, Any]:
+    """Call the official OpenAI API. The key stays in the header and is not logged.
+
+    GPT-6 function calls use the Responses API. Sampling parameters are omitted
+    when that model family rejects them. At most one tool call is acted on later.
+    """
+    config = load_llm_config()
+    if not config.enabled:
+        raise PanelError(503, "LLM_NOT_CONFIGURED", config.reason)
+    if tools and _tools_need_responses(config.model):
+        response = _post(
+            config,
+            f"{config.base_url}/responses",
+            _responses_payload(config, messages, tools=tools),
+        )
+        return _parse_responses(response)
+    response = _post(
+        config,
+        f"{config.base_url}/chat/completions",
+        _chat_payload(
+            config,
+            messages,
+            temperature=temperature,
+            response_format=response_format,
+            tools=tools,
+            tool_choice=tool_choice,
+        ),
+    )
+    return _parse_chat(response)
 
 
 def chat_completions(
@@ -96,39 +387,13 @@ def chat_completions(
     temperature: float = 0.2,
     response_format: dict[str, Any] | None = None,
 ) -> str:
-    """Call an OpenAI-compatible Chat Completions endpoint when configured."""
-    config = load_llm_config()
-    if not config.enabled:
-        raise PanelError(
-            503,
-            "LLM_NOT_CONFIGURED",
-            config.reason,
-        )
-    payload: dict[str, Any] = {
-        "model": config.model,
-        "messages": messages,
-        "temperature": temperature,
-    }
-    if response_format is not None:
-        payload["response_format"] = response_format
-    headers = {
-        "Authorization": f"Bearer {config.api_key}",
-        "Content-Type": "application/json",
-    }
-    url = f"{config.base_url}/chat/completions"
-    try:
-        with httpx.Client(timeout=45.0) as client:
-            response = client.post(url, headers=headers, json=payload)
-    except httpx.HTTPError as exc:
-        raise PanelError(502, "LLM_TRANSPORT_ERROR", "ارتباط با ارائه‌دهنده مدل برقرار نشد.") from exc
-    if response.status_code >= 400:
-        raise PanelError(
-            502,
-            "LLM_PROVIDER_ERROR",
-            "ارائه‌دهنده مدل درخواست را نپذیرفت.",
-        )
-    try:
-        body = response.json()
-        return body["choices"][0]["message"]["content"]
-    except (KeyError, IndexError, TypeError, json.JSONDecodeError) as exc:
-        raise PanelError(502, "LLM_RESPONSE_INVALID", "پاسخ مدل قابل تفسیر نبود.") from exc
+    """Text reply from the configured model. Tool calls use complete_chat."""
+    message = complete_chat(
+        messages,
+        temperature=temperature,
+        response_format=response_format,
+    )
+    content = message.get("content") or ""
+    if not content.strip():
+        raise PanelError(502, "LLM_RESPONSE_INVALID", "پاسخ مدل قابل تفسیر نبود.")
+    return content
