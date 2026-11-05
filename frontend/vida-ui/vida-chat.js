@@ -1,5 +1,6 @@
 import {api} from './api-client.js';
 import {logout} from './auth-api.js';
+import {flushStage3Transfer} from './stage3-bridge.js';
 
 const state = {
   collapsed: window.innerWidth < 801,
@@ -321,7 +322,12 @@ async function boot() {
     ]);
     state.llm = status.llm || null;
     state.conversations = (list && list.conversations) || [];
-    if (state.activeId) await openConversation(state.activeId, false);
+    const transferred = await flushStage3Transfer(api);
+    if (transferred && transferred.conversation_id) {
+      rememberConversation(transferred.conversation_id);
+      await openConversation(transferred.conversation_id, false);
+      await refreshList();
+    } else if (state.activeId) await openConversation(state.activeId, false);
   } catch (error) {
     state.error = error;
   } finally {

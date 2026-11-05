@@ -442,6 +442,55 @@ def _with_sources(message: str, query: str, lang: str) -> tuple[str, list[dict[s
     return f"{message}\n\n{note}", passages
 
 
+def _apply_project_inputs(
+    tool_id: str | None,
+    inputs: dict[str, Any],
+    project_inputs: dict[str, Any] | None,
+) -> tuple[dict[str, Any], dict[str, str]]:
+    """Fill only missing fields from this project's stage-3 snapshot."""
+    defaults: dict[str, Any] = {}
+    if tool_id and isinstance(project_inputs, dict) and isinstance(project_inputs.get(tool_id), dict):
+        fields = _field_map(tool_id)
+        for key, value in project_inputs[tool_id].items():
+            if key in fields and isinstance(value, (int, float)) and not isinstance(value, bool):
+                defaults[key] = value
+    origins: dict[str, str] = {}
+    merged = dict(inputs)
+    for key, value in defaults.items():
+        if key not in merged:
+            merged[key] = value
+            origins[key] = "solarsanj-stage3"
+        elif _same_number(merged[key], value):
+            origins[key] = "solarsanj-stage3"
+        else:
+            origins[key] = "conversation-override"
+    for key in merged:
+        origins.setdefault(key, "conversation")
+    return merged, origins
+
+
+def _origin_note(origins: dict[str, str] | None, inputs: dict[str, Any], lang: str) -> str:
+    origins = origins or {}
+    borrowed = [key for key, origin in origins.items() if origin == "solarsanj-stage3"]
+    overridden = [key for key, origin in origins.items() if origin == "conversation-override"]
+    lines: list[str] = []
+    if borrowed:
+        shown = ", ".join(f"{key}={inputs.get(key)}" for key in borrowed[:6])
+        lines.append(
+            f"از داده مرحله ۳ سولارسنج همین پروژه استفاده شد: {shown}."
+            if lang == "fa"
+            else f"Values taken from this project's SolarSanj stage 3 data: {shown}."
+        )
+    if overridden:
+        shown = ", ".join(overridden[:6])
+        lines.append(
+            "این مقدارها در همین گفتگو جایگزین شده‌اند و داده سولارسنج بازنویسی نشده است: " + shown + "."
+            if lang == "fa"
+            else "These values were replaced in this conversation. SolarSanj data was not rewritten: " + shown + "."
+        )
+    return " ".join(lines)
+
+
 def _explicit_user_inputs(tool_id: str | None, text: str) -> dict[str, Any]:
     if not tool_id:
         return {}
@@ -560,6 +609,7 @@ def _orchestrate_with_model(
     lang: str,
     registered: set[str],
     llm_meta: dict[str, Any],
+    project_inputs: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Let the configured model read the conversation. Numbers come from the user."""
     prior_tool, prior_inputs, prior_mode = _prior_collection(history)
@@ -651,6 +701,8 @@ def _orchestrate_with_model(
             "analysis": None,
             "llm": {"used": True, "status": llm_meta},
         }
+    inputs, origins = _apply_project_inputs(tool_id, inputs, project_inputs)
+    origin_note = _origin_note(origins, inputs, lang)
     if tool_id is None:
         if not model_text:
             raise PanelError(502, "LLM_RESPONSE_INVALID", "پاسخ مدل قابل تفسیر نبود.")
@@ -669,14 +721,18 @@ def _orchestrate_with_model(
         }
     missing = _missing_required(tool_id, inputs)
     if missing or not inputs:
+        question = model_text or _clarify_message(tool_id, missing, lang)
+        if origin_note:
+            question = f"{question}\n{origin_note}"
         return {
             "mode": "clarification",
             "language": lang,
             "tool_id": tool_id,
             "needs_clarification": True,
             "missing_parameters": missing,
-            "assistant_message": model_text or _clarify_message(tool_id, missing, lang),
+            "assistant_message": question,
             "collected_inputs": inputs,
+            "input_origins": origins,
             "tables": [],
             "charts": None,
             "analysis": None,
@@ -688,7 +744,8 @@ def _orchestrate_with_model(
         "tool_id": tool_id,
         "needs_clarification": False,
         "collected_inputs": inputs,
-        "assistant_message": "",
+        "input_origins": origins,
+        "assistant_message": origin_note,
         "tables": [],
         "charts": None,
         "analysis": None,
@@ -732,6 +789,7 @@ def orchestrate(
     preferred_tool: str | None = None,
     language_hint: str | None = None,
     execute: bool = True,
+    project_inputs: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     text = (message or "").strip()
     if not text:
@@ -768,6 +826,7 @@ def orchestrate(
             lang=lang,
             registered=registered,
             llm_meta=llm_meta,
+            project_inputs=project_inputs,
         )
     routed = None if conceptual else _llm_route(text, history, lang)
     tool_id = preferred_tool if preferred_tool in registered else None
@@ -857,16 +916,22 @@ def orchestrate(
             "analysis": None,
             "llm": {"used": bool(routed), "status": llm_meta},
         }
+    inputs, origins = _apply_project_inputs(tool_id, inputs, project_inputs)
+    origin_note = _origin_note(origins, inputs, lang)
     missing = _missing_required(tool_id, inputs)
     if missing or (assistant_override and routed and routed.get("needs_clarification")):
+        question = assistant_override or _clarify_message(tool_id, missing, lang)
+        if origin_note:
+            question = f"{question}\n{origin_note}"
         return {
             "mode": "clarification",
             "language": lang,
             "tool_id": tool_id,
             "needs_clarification": True,
             "missing_parameters": missing,
-            "assistant_message": assistant_override or _clarify_message(tool_id, missing, lang),
+            "assistant_message": question,
             "collected_inputs": inputs,
+            "input_origins": origins,
             "tables": [],
             "charts": None,
             "analysis": None,
@@ -880,7 +945,8 @@ def orchestrate(
             "tool_id": tool_id,
             "needs_clarification": False,
             "collected_inputs": inputs,
-            "assistant_message": "",
+            "input_origins": origins,
+            "assistant_message": origin_note,
             "tables": [],
             "charts": None,
             "analysis": None,
@@ -890,6 +956,8 @@ def orchestrate(
     executed = execute_registered_tool(tool_id, inputs)
     engine_result = executed["result"]
     interpretation = _interpret(tool_id, engine_result, lang)
+    if origin_note:
+        interpretation = f"{interpretation}\n{origin_note}"
     chart = chart_for(tool_id, engine_result)
     return {
         "mode": "engineering_result",
@@ -898,6 +966,7 @@ def orchestrate(
         "needs_clarification": False,
         "assistant_message": interpretation,
         "collected_inputs": executed["inputs"],
+        "input_origins": origins,
         "tables": _table_from_result(tool_id, engine_result, lang),
         "charts": chart,
         "analysis": {

@@ -7,7 +7,7 @@ from fastapi import APIRouter, FastAPI, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import auth_service, chat_service, connector, llm_provider, payments, records, settings
+from . import auth_service, chat_service, connector, llm_provider, payments, records, settings, stage3_import
 from .db import read
 from .engineering import tool_catalog
 from .errors import PanelError
@@ -104,6 +104,15 @@ class MessageWrite(BaseModel):
     inputs: dict | None = None
     project_id: str | None = None
     language: str | None = None
+
+
+class Stage3Import(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    conversation_id: str = Field(min_length=8, max_length=80)
+    project_id: str | None = None
+    data_version: str | None = Field(default=None, max_length=40)
+    summary: dict | None = None
+    items: list | None = None
 
 
 class ChatTurnWrite(BaseModel):
@@ -404,6 +413,18 @@ def conversation_message(conversation_id: str, body: MessageWrite, request: Requ
         inputs=body.inputs,
     )
     return result["conversation"] if body.tool is None and body.inputs is None else result
+
+
+@router.post("/panel/api/solarsanj/stage3")
+def stage3_import_endpoint(body: Stage3Import, request: Request):
+    """Store one calculator3 snapshot for the signed-in user's conversation."""
+    user = _actor(request, mutate=True)
+    return stage3_import.attach_stage3(
+        user,
+        conversation_id=body.conversation_id,
+        project_id=body.project_id,
+        payload=body.model_dump(),
+    )
 
 
 @router.post("/panel/api/chat")
