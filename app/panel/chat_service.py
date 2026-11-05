@@ -6,13 +6,14 @@ import re
 from datetime import timedelta, timezone
 from typing import Any
 
-from .ai_orchestrator import _interpret, _numbers_in_text, _same_number, _table_from_result, orchestrate
+from .ai_orchestrator import _numbers_in_text, _same_number, _table_from_result, orchestrate
+from .assistant_eval import record as record_eval
 from .db import iso, parse_iso, transaction, utcnow
 from .engineering import chart_for, summarize
 from .errors import PanelError
 from .security import new_token
 from .subscriptions import charge, sync_user
-from .tool_registry import execute_registered_tool
+from .tool_registry import execute_registered_tool, get_tool
 from . import records, llm_provider
 
 _TURN_ID = re.compile(r"^[A-Za-z0-9_-]{8,80}$")
@@ -30,6 +31,68 @@ def _history(user_id: str, conversation_id: str) -> list[dict[str, Any]]:
 
 
 
+def _authoritative_message(
+    *,
+    tool_id: str,
+    inputs: dict[str, Any],
+    result: dict[str, Any],
+    analysis_id: str,
+    language: str,
+) -> str:
+    """Server-owned result. The model cannot replace this block."""
+    tool = get_tool(tool_id)
+    status = str(result.get("status") or "NOT_CHECKED")
+    summary = summarize(tool_id, result)
+    report = f"/panel/api/analyses/{analysis_id}/report"
+    used = ", ".join(f"{key}={value}" for key, value in inputs.items())
+    assumptions = result.get("assumptions") if isinstance(result.get("assumptions"), list) else []
+    limitations = result.get("limitations") if isinstance(result.get("limitations"), list) else []
+    if language == "fa":
+        lines = [
+            f"نتیجه معتبر موتور ویدا برای تحلیل {analysis_id} (وضعیت موتور: {status}).",
+            "این خروجی طراحی نهایی تأییدشده نیست.",
+            summary,
+            f"ورودی‌های استفاده‌شده: {used}" if used else "ورودی ثبت‌شده‌ای در این اجرا نیست.",
+            f"گزارش همین تحلیل: {report}",
+        ]
+        if assumptions:
+            lines.append("فرض‌های ثبت‌شده موتور: " + "؛ ".join(str(item) for item in assumptions[:6]))
+        if limitations:
+            lines.append("محدودیت‌ها: " + "؛ ".join(str(item) for item in limitations[:4]))
+        if status.upper() != "PASS":
+            lines.append("وضعیت موتور PASS نیست؛ این خروجی را طراحی نهایی در نظر نگیرید.")
+        return "\n".join(lines)
+    lines = [
+        f"Authoritative VIDA engine result for analysis {analysis_id} (engine status: {status}).",
+        "This output is not a stamped final design.",
+        summary,
+        f"Inputs used: {used}" if used else "This run has no recorded inputs.",
+        f"Report for this analysis: {report}",
+    ]
+    if assumptions:
+        lines.append("Engine assumptions: " + "; ".join(str(item) for item in assumptions[:6]))
+    if limitations:
+        lines.append("Limitations: " + "; ".join(str(item) for item in limitations[:4]))
+    if status.upper() != "PASS":
+        lines.append("The engine status is not PASS. Do not treat this output as a final design.")
+    return "\n".join(lines)
+
+
+def _explanation_allowed(answer: str, result: dict[str, Any], question: str, analysis_id: str) -> bool:
+    known = _numbers_in_text(json.dumps(result, ensure_ascii=False, default=str))
+    known.extend(_numbers_in_text(question))
+    known.extend(_numbers_in_text(analysis_id))
+    if any(not any(_same_number(number, item) for item in known) for number in _numbers_in_text(answer)):
+        return False
+    status = str(result.get("status") or "") if isinstance(result, dict) else ""
+    if "pass" in answer.lower() and status.upper() != "PASS":
+        return False
+    for found in re.findall(r"/panel/api/analyses/([A-Za-z0-9_-]+)/report", answer):
+        if found != analysis_id:
+            return False
+    return True
+
+
 def _hybrid_interpretation(
     *,
     question: str,
@@ -39,6 +102,7 @@ def _hybrid_interpretation(
     language: str,
     history: list[dict[str, str]],
     fallback: str,
+    analysis_id: str | None = None,
 ) -> tuple[str, bool]:
     """Interpret an already-computed result without changing authoritative numbers."""
     if not llm_provider.provider_status()["enabled"]:
@@ -48,14 +112,25 @@ def _hybrid_interpretation(
         "is authoritative. Explain it in the requested language, including "
         "assumptions, units, uncertainties, and engineering limitations. "
         "Do not invent, recalculate, or alter numeric outputs, citations, "
-        "or tool execution status. If a requested quantity is missing, say so. "
+        "or tool execution status. Do not invent a report link or analysis id. "
+        "If a requested quantity is missing, say so. "
         "Clearly distinguish input assumptions from computed values."
     )
+    labels = {}
+    try:
+        labels = {
+            (f"{field['group']}.{field['name']}" if field.get("group") else field["name"]): field.get("label")
+            for field in get_tool(tool_id)["fields"]
+        }
+    except PanelError:
+        labels = {}
     context = {
         "question": question,
         "language": language,
         "tool_id": tool_id,
         "inputs": inputs,
+        "input_labels": labels,
+        "analysis_id": analysis_id,
         "tool_result": result,
         "history_tail": history[-4:],
     }
@@ -69,12 +144,7 @@ def _hybrid_interpretation(
         if not isinstance(answer, str) or not answer.strip():
             return fallback, False
         answer = answer.strip()
-        known = _numbers_in_text(json.dumps(result, ensure_ascii=False, default=str))
-        known.extend(_numbers_in_text(question))
-        if any(not any(_same_number(number, item) for item in known) for number in _numbers_in_text(answer)):
-            return fallback, False
-        status = str(result.get("status") or "") if isinstance(result, dict) else ""
-        if "pass" in answer.lower() and status.upper() != "PASS":
+        if not _explanation_allowed(answer, result, question, analysis_id or ""):
             return fallback, False
         return answer, True
     except (PanelError, ValueError, TypeError, KeyError):
@@ -172,6 +242,11 @@ def _message_meta(orchestration: dict[str, Any], analysis_id: str | None) -> str
             "result_status": result.get("status"),
             "analysis_id": analysis_id,
             "llm_used": bool((orchestration.get("llm") or {}).get("used")),
+            "sources": [
+                {"source": item.get("source"), "version": item.get("version"), "title": item.get("title")}
+                for item in (orchestration.get("sources") or [])
+                if isinstance(item, dict)
+            ],
         },
         ensure_ascii=False,
         default=str,
@@ -224,7 +299,7 @@ def chat_turn(
             return cached
         claimed = True
     try:
-        return _perform_turn(
+        result = _perform_turn(
             user,
             conversation_id=conversation_id,
             content=content,
@@ -234,7 +309,25 @@ def chat_turn(
             inputs=inputs,
             client_turn_id=turn_id,
         )
-    except Exception:
+        orchestration = result.get("orchestration") if isinstance(result, dict) else {}
+        record_eval({
+            "mode": orchestration.get("mode"),
+            "tool_id": orchestration.get("tool_id"),
+            "error_code": None,
+            "source_count": len(orchestration.get("sources") or []),
+            "llm_used": bool((orchestration.get("llm") or {}).get("used")),
+            "quota_charged": orchestration.get("mode") == "engineering_result",
+        })
+        return result
+    except Exception as exc:
+        record_eval({
+            "mode": None,
+            "tool_id": None,
+            "error_code": getattr(exc, "code", None) or type(exc).__name__,
+            "source_count": 0,
+            "llm_used": False,
+            "quota_charged": False,
+        })
         if claimed and turn_id:
             _release_turn(user["id"], conversation_id, turn_id)
         raise
@@ -322,17 +415,25 @@ def _perform_turn(
                 raise
             engine_result = executed["result"]
             lang = decision.get("language") or "en"
-            deterministic_text = _interpret(tool_id, engine_result, lang)
-            assistant_text, hybrid_used = _hybrid_interpretation(
+            analysis_id = new_token()
+            deterministic_text = _authoritative_message(
+                tool_id=tool_id,
+                inputs=executed["inputs"],
+                result=engine_result,
+                analysis_id=analysis_id,
+                language=lang,
+            )
+            explanation, hybrid_used = _hybrid_interpretation(
                 question=content,
                 tool_id=tool_id,
                 inputs=executed["inputs"],
                 result=engine_result,
                 language=lang,
                 history=history,
-                fallback=deterministic_text,
+                fallback="",
+                analysis_id=analysis_id,
             )
-            analysis_id = new_token()
+            assistant_text = deterministic_text if not hybrid_used else f"{deterministic_text}\n\n{explanation}"
             connection.execute(
                 """
                 INSERT INTO analyses (

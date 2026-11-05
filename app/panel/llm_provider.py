@@ -20,6 +20,11 @@ logger = logging.getLogger("vida.llm")
 
 
 SUPPORTED_PROVIDERS = frozenset({"openai", "openai_compatible", "none"})
+# One tested HTTP adapter. A failed call is not sent to another provider.
+IMPLEMENTED_ADAPTERS = {
+    "openai": "openai_http",
+    "openai_compatible": "openai_http",
+}
 _REASONING_EFFORTS = frozenset({"none", "minimal", "low", "medium", "high", "xhigh", "max"})
 _NO_NONE_EFFORT = ("gpt-6-astra", "gpt-6.1-sol")
 _SAFE_TOKEN = re.compile(r"^[A-Za-z0-9_.:-]{1,80}$")
@@ -123,6 +128,13 @@ def _tools_need_responses(model: str) -> bool:
     return model.strip().lower().startswith(("gpt-6", "gpt-5.6"))
 
 
+def active_adapter(config: LLMConfig | None = None) -> str | None:
+    config = config or load_llm_config()
+    if not config.enabled:
+        return None
+    return IMPLEMENTED_ADAPTERS.get(config.provider)
+
+
 def provider_status() -> dict[str, Any]:
     config = load_llm_config()
     effort = reasoning_effort()
@@ -131,6 +143,9 @@ def provider_status() -> dict[str, Any]:
         "model": config.model if config.enabled else None,
         "base_url": config.base_url if config.enabled else None,
         "enabled": config.enabled,
+        "adapter": active_adapter(config),
+        "implemented_adapters": sorted(set(IMPLEMENTED_ADAPTERS.values())),
+        "provider_failover": False,
         "api_key_configured": bool(config.api_key),
         "timeout_seconds": timeout_seconds(),
         "max_tool_calls": 1,
@@ -357,7 +372,7 @@ def complete_chat(
     when that model family rejects them. At most one tool call is acted on later.
     """
     config = load_llm_config()
-    if not config.enabled:
+    if not config.enabled or active_adapter(config) is None:
         raise PanelError(503, "LLM_NOT_CONFIGURED", config.reason)
     if tools and _tools_need_responses(config.model):
         response = _post(
