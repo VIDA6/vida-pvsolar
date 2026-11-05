@@ -184,11 +184,19 @@ function errorView() {
         ? t('The same request is still processing. Retry uses the same attempt and does not start a second one.', 'همان درخواست هنوز در حال پردازش است. تلاش مجدد همان شناسه را ادامه می‌دهد.')
         : code === 'LLM_TIMEOUT'
           ? t('The language model timed out. No tool ran and this is not a model answer.', 'مهلت مدل تمام شد. ابزاری اجرا نشد و این پاسخ مدل نیست.')
-          : code === 'LLM_PROVIDER_ERROR' || code === 'LLM_TRANSPORT_ERROR' || code === 'LLM_RESPONSE_INVALID'
-            ? t('The language model did not answer. The message above is the provider error, not a calculated result.', 'مدل پاسخ نداد. متن بالا خطای ارائه‌دهنده است، نه نتیجه محاسبه.')
-            : code === 'LLM_NOT_CONFIGURED'
-              ? t('No language model is connected. A fixed catalog reply is not a live model answer.', 'مدل زبانی متصل نیست. فهرست ثابت، پاسخ مدل زنده نیست.')
-              : t('The message stayed in the composer. Retry uses the same attempt.', 'پیام در کادر ماند. تلاش مجدد همان شناسه را به کار می‌برد.');
+          : code === 'LLM_AUTH_REJECTED'
+            ? t('The provider rejected the server API key. The key is not shown. This is not a model answer.', 'ارائه‌دهنده کلید سرور را نپذیرفت. کلید نشان داده نمی‌شود و این پاسخ مدل نیست.')
+            : code === 'LLM_MODEL_NOT_FOUND'
+              ? t('The configured model is not available on this provider account. This is not a model answer.', 'مدل تنظیم‌شده برای این حساب در دسترس نیست و این پاسخ مدل نیست.')
+              : code === 'LLM_ACCOUNT_QUOTA'
+                ? t('The provider account has no remaining credit. This is not a VIDA tool-quota charge.', 'اعتبار حساب ارائه‌دهنده تمام شده است. این کسر سهمیه ابزار ویدا نیست.')
+                : code === 'LLM_RATE_LIMITED'
+                  ? t('The provider is rate-limiting requests. Retry the same attempt shortly.', 'ارائه‌دهنده درخواست‌ها را محدود کرده است. کمی بعد همان تلاش را تکرار کنید.')
+                  : code === 'LLM_PROVIDER_ERROR' || code === 'LLM_TRANSPORT_ERROR' || code === 'LLM_RESPONSE_INVALID' || code === 'LLM_REQUEST_REJECTED' || code === 'LLM_ACCESS_DENIED' || code === 'LLM_PROVIDER_UNAVAILABLE'
+                    ? t('The language model did not answer. The message above is the provider error, not a calculated result. Retry runs this same attempt again.', 'مدل پاسخ نداد. متن بالا خطای ارائه‌دهنده است، نه نتیجه محاسبه. تلاش مجدد همین شناسه را دوباره اجرا می‌کند.')
+                    : code === 'LLM_NOT_CONFIGURED'
+                      ? t('No language model is connected. A fixed catalog reply is not a live model answer.', 'مدل زبانی متصل نیست. فهرست ثابت، پاسخ مدل زنده نیست.')
+                      : t('The message stayed in the composer. Retry uses the same attempt.', 'پیام در کادر ماند. تلاش مجدد همان شناسه را به کار می‌برد.');
   return `<div class="vida-alert" role="alert">
     <p>${context.esc(state.error.message || t('The request failed.', 'درخواست انجام نشد.'))}</p>
     <p>${guidance}</p>

@@ -667,6 +667,130 @@ def test_openai_timeout_and_model_name_do_not_leak_the_key(monkeypatch):
     assert "sk-live-looking-placeholder" not in str(status)
 
 
+def test_gpt6_astra_omits_temperature_and_uses_responses_for_tools(monkeypatch, caplog):
+    from app.panel import llm_provider
+    from app.panel.errors import PanelError
+
+    secret = "sk-live-looking-placeholder"
+    monkeypatch.setenv("VIDA_AI_LLM_PROVIDER", "openai")
+    monkeypatch.setenv("VIDA_AI_LLM_API_KEY", secret)
+    monkeypatch.setenv("VIDA_AI_LLM_BASE_URL", "https://api.openai.com/v1")
+    seen = []
+
+    class Client:
+        def __init__(self, timeout):
+            assert timeout == 30
+        def __enter__(self):
+            return self
+        def __exit__(self, *args):
+            return False
+        def post(self, url, headers, json):
+            seen.append((url, json, headers["Authorization"]))
+            if url.endswith("/responses"):
+                return _FakeResponse(200, {"output": [{
+                    "type": "function_call",
+                    "name": "yield_estimate",
+                    "call_id": "call_1",
+                    "arguments": "{}",
+                }]})
+            if json.get("model") == "gpt-4o-mini":
+                return _FakeResponse(200, {"choices": [{"message": {"content": "ok", "tool_calls": []}}]})
+            return _FakeResponse(400, {"error": {
+                "message": f"rejected {secret}",
+                "type": "invalid_request_error",
+                "code": "unsupported_parameter",
+                "param": "temperature",
+            }})
+
+    monkeypatch.setattr(llm_provider.httpx, "Client", Client)
+    monkeypatch.setenv("VIDA_AI_LLM_MODEL", "gpt-6-astra")
+    with caplog.at_level("WARNING", logger="vida.llm"):
+        with pytest.raises(PanelError) as caught:
+            llm_provider.complete_chat([{"role": "user", "content": "سلام"}])
+    assert caught.value.code == "LLM_REQUEST_REJECTED"
+    assert "unsupported_parameter" in caught.value.message
+    assert "temperature" in caught.value.message
+    assert secret not in caught.value.message
+    assert secret not in caplog.text
+    assert seen[0][0] == "https://api.openai.com/v1/chat/completions"
+    assert "temperature" not in seen[0][1]
+    assert seen[0][1]["model"] == "gpt-6-astra"
+
+    seen.clear()
+    result = llm_provider.complete_chat(
+        [{"role": "system", "content": "be brief"}, {"role": "user", "content": "حساب کن"}],
+        tools=[{"type": "function", "function": {"name": "yield_estimate", "description": "yield", "parameters": {"type": "object"}}}],
+    )
+    assert seen[0][0] == "https://api.openai.com/v1/responses"
+    assert seen[0][1]["store"] is False
+    assert "temperature" not in seen[0][1]
+    assert seen[0][1]["tools"][0]["name"] == "yield_estimate"
+    assert seen[0][1]["tools"][0]["type"] == "function"
+    assert result["tool_calls"][0]["name"] == "yield_estimate"
+
+    monkeypatch.setenv("VIDA_AI_LLM_MODEL", "gpt-4o-mini")
+    llm_provider.complete_chat([{"role": "user", "content": "hello"}])
+    assert seen[-1][0].endswith("/chat/completions")
+    assert seen[-1][1]["temperature"] == 0.2
+
+    monkeypatch.setenv("VIDA_AI_LLM_MODEL", "gpt-6-astra")
+    seen.clear()
+
+    def auth_rejected(self, url, headers, json):
+        return _FakeResponse(401, {"error": {"message": f"bad {secret}", "type": "invalid_request_error", "code": "invalid_api_key"}})
+    Client.post = auth_rejected
+    with pytest.raises(PanelError) as auth:
+        llm_provider.complete_chat([{"role": "user", "content": "سلام"}])
+    assert auth.value.code == "LLM_AUTH_REJECTED"
+    assert secret not in auth.value.message
+
+    def quota(self, url, headers, json):
+        return _FakeResponse(429, {"error": {"message": "quota", "type": "insufficient_quota", "code": "insufficient_quota"}})
+    Client.post = quota
+    with pytest.raises(PanelError) as limited:
+        llm_provider.complete_chat([{"role": "user", "content": "سلام"}])
+    assert limited.value.code == "LLM_ACCOUNT_QUOTA"
+
+
+class _FakeResponse:
+    def __init__(self, status, body):
+        self.status_code = status
+        self._body = body
+    def json(self):
+        return self._body
+
+
+def test_provider_error_can_be_retried_with_the_same_turn_id(client, env, monkeypatch):
+    headers = _admin_headers(client, env, monkeypatch)
+    before = _usage_count(env)
+    from app.panel.errors import PanelError
+    calls = {"n": 0}
+
+    def respond(messages, **kwargs):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            raise PanelError(502, "LLM_REQUEST_REJECTED", "ارائه‌دهنده درخواست را نامعتبر دانست (HTTP 400، کد unsupported_parameter، پارامتر temperature).")
+        return {"content": "بازده ویژه، انرژی خالص سالانه به‌ازای هر کیلووات‌پیک نصب‌شده است.", "tool_calls": []}
+
+    _enable_mock_model(monkeypatch, respond)
+    created = client.post("/panel/api/conversations", json={"title": "Retry"}, headers=headers)
+    payload = {
+        "content": "بازده ویژه چیست؟",
+        "language": "fa",
+        "conversation_id": created.json()["id"],
+        "client_turn_id": "retry-after-err01",
+    }
+    failed = client.post("/panel/api/chat", json=payload, headers=headers)
+    retried = client.post("/panel/api/chat", json=payload, headers=headers)
+    assert failed.status_code == 502
+    assert failed.json()["code"] == "LLM_REQUEST_REJECTED"
+    assert retried.status_code == 200, retried.text
+    assert retried.json()["orchestration"]["mode"] == "conversation"
+    assert retried.json()["orchestration"]["tool_id"] is None
+    assert calls["n"] == 2
+    assert _usage_count(env) == before
+
+
 def test_chat_module_is_served(client):
     assert client.get("/vida-chat.js").status_code == 200
     module = client.get("/vida-chat.js").text
