@@ -19,6 +19,8 @@ const state = {
   webSearch: null,
   files: null,
   file: null,
+  uploading: false,
+  query: '',
   activity: '',
   booted: false,
   loaded: false,
@@ -332,12 +334,21 @@ function shell() {
   const t = context.t;
   const conversations = state.conversations.map((item) => {
     const selected = item.id === state.activeId ? ' selected' : '';
-    return `<button type="button" class="recent${selected}" data-vida="open" data-id="${context.esc(item.id)}" aria-current="${item.id === state.activeId ? 'true' : 'false'}">${context.esc(item.title || t('Conversation', 'گفتگو'))}</button>`;
+    const title = context.esc(item.title || t('Conversation', 'گفتگو'));
+    return `<div class="recent-row${selected}">
+      <button type="button" class="recent${selected}" data-vida="open" data-id="${context.esc(item.id)}" aria-current="${item.id === state.activeId ? 'true' : 'false'}">${title}</button>
+      <button type="button" data-vida="rename" data-id="${context.esc(item.id)}">${t('Rename', 'تغییر نام')}</button>
+      <button type="button" data-vida="delete" data-id="${context.esc(item.id)}">${t('Delete', 'حذف')}</button>
+    </div>`;
   }).join('') || `<p class="muted">${t('No saved conversations yet.', 'هنوز گفتگویی ذخیره نشده است.')}</p>`;
   return `<div class="chat-app ${state.collapsed ? 'collapsed' : ''}">
     <aside class="sidebar" id="vida-conversations">
       ${context.brand()}
       <button type="button" class="newchat" data-vida="new">${t('New chat', 'گفتگوی جدید')}</button>
+      <form id="vida-search-form">
+        <label class="sr-only" for="vida-search">${t('Search conversations', 'جست‌وجوی گفتگوها')}</label>
+        <input id="vida-search" value="${context.esc(state.query)}" placeholder="${t('Search conversations', 'جست‌وجوی گفتگوها')}">
+      </form>
       <div class="side-label">${t('CONVERSATIONS', 'گفتگوها')}</div>
       <div class="vida-history">${conversations}</div>
     </aside>
@@ -361,7 +372,8 @@ function shell() {
             <div class="composer-tools">
               <input id="vida-file" type="file" hidden accept=".pdf,.txt,.md,.csv,.xlsx,.png,.jpg,.jpeg,.webp">
               <button type="button" data-vida="file" ${state.busy ? 'disabled' : ''}>${t('Attach file', 'پیوست فایل')}</button>
-              ${state.file ? `<span class="fineprint">${context.esc(state.file.filename)} <button type="button" data-vida="clear-file">${t('Remove', 'برداشتن')}</button></span>` : ''}
+              ${state.uploading ? `<span class="fineprint">${t('Uploading the file', 'در حال بارگذاری فایل')}</span>` : ''}
+              ${state.file ? `<span class="fineprint">${context.esc(state.file.filename)} · ${fileSize(state.file.size_bytes)} <button type="button" data-vida="clear-file">${t('Remove', 'برداشتن')}</button></span>` : ''}
               <span class="fineprint" dir="auto">${t('Enter sends. Shift+Enter adds a line.', 'با Enter پیام ارسال می‌شود. با Shift+Enter خط جدید اضافه می‌شود.')}</span>
               <button type="submit" class="primary" ${state.busy ? 'disabled' : ''} aria-label="${t('Send message', 'ارسال پیام')}">${t('Send', 'ارسال')}</button>
             </div>
@@ -371,6 +383,13 @@ function shell() {
       </div>
     </section>
   </div>`;
+}
+
+function fileSize(bytes) {
+  const size = Number(bytes) || 0;
+  if (size < 1024) return `${size} B`;
+  if (size < 1024 * 1024) return `${(size / 1024).toFixed(1)} kB`;
+  return `${(size / (1024 * 1024)).toFixed(1)} MB`;
 }
 
 function resizeComposer(field) {
@@ -401,6 +420,14 @@ function bind() {
   form?.addEventListener('submit', (event) => {
     event.preventDefault();
     submit();
+  });
+  root.querySelector('#vida-search-form')?.addEventListener('submit', (event) => {
+    event.preventDefault();
+    state.query = root.querySelector('#vida-search')?.value || '';
+    refreshList().then(paint).catch((error) => {
+      state.error = error;
+      paint();
+    });
   });
   root.querySelector('#vida-file')?.addEventListener('change', (event) => {
     const selected = event.target.files && event.target.files[0];
@@ -467,7 +494,8 @@ async function openConversation(id, collapse = true) {
 }
 
 async function refreshList() {
-  const list = await api('/panel/api/conversations');
+  const q = state.query.trim() ? `?q=${encodeURIComponent(state.query.trim())}` : '';
+  const list = await api(`/panel/api/conversations${q}`);
   state.conversations = (list && list.conversations) || [];
 }
 
@@ -596,6 +624,9 @@ async function postChat(body) {
 }
 
 async function uploadFile(file) {
+  state.uploading = true;
+  state.error = null;
+  paint();
   const body = new FormData();
   body.append('file', file);
   const headers = {'X-VIDA-Panel': '1'};
@@ -609,12 +640,14 @@ async function uploadFile(file) {
   });
   const data = await response.json();
   if (!response.ok) {
+    state.uploading = false;
     const error = new Error((data && data.message) || `HTTP ${response.status}`);
     error.status = response.status;
     error.code = data && data.code;
     throw error;
   }
   state.file = data;
+  state.uploading = false;
   state.error = null;
   paint();
 }
@@ -651,8 +684,41 @@ function onClick(event) {
   } else if (action === 'file') {
     root.querySelector('#vida-file')?.click();
   } else if (action === 'clear-file') {
+    const current = state.file;
     state.file = null;
     paint();
+    if (current && current.id) {
+      api(`/panel/api/files/${encodeURIComponent(current.id)}`, {method: 'DELETE', mutate: true}).catch(() => {
+        state.file = current;
+        state.error = {message: context.t('The attachment stayed. Remove it again.', 'پیوست حذف نشد. دوباره بردارید.')};
+        paint();
+      });
+    }
+  } else if (action === 'rename') {
+    const title = window.prompt(context.t('Conversation name', 'نام گفتگو'), '');
+    if (!title || !title.trim()) return;
+    api(`/panel/api/conversations/${encodeURIComponent(button.dataset.id)}`, {
+      method: 'PATCH',
+      mutate: true,
+      body: {title: title.trim()},
+    }).then(() => refreshList()).then(paint).catch((error) => {
+      state.error = error;
+      paint();
+    });
+  } else if (action === 'delete') {
+    const confirmed = window.confirm(context.t(
+      'Delete this conversation? The project and its saved calculations stay.',
+      'این گفتگو حذف شود؟ پروژه و محاسبه‌های ذخیره‌شده می‌مانند.',
+    ));
+    if (!confirmed) return;
+    const id = button.dataset.id;
+    api(`/panel/api/conversations/${encodeURIComponent(id)}`, {method: 'DELETE', mutate: true}).then(() => {
+      if (id === state.activeId) forgetConversation();
+      return refreshList();
+    }).then(paint).catch((error) => {
+      state.error = error;
+      paint();
+    });
   } else if (action === 'copy') {
     const value = state.messages[Number(button.dataset.index)]?.content || '';
     navigator.clipboard?.writeText(value).then(

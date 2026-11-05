@@ -311,10 +311,23 @@ def project_inputs_for(user_id: str, conversation: dict[str, Any] | None) -> dic
     except PanelError:
         return None
     snapshot = project.get("external_snapshot")
-    if not isinstance(snapshot, dict) or snapshot.get("source") != SOURCE:
-        return None
-    mapped = snapshot.get("mapped_inputs")
-    return mapped if isinstance(mapped, dict) else None
+    mapped: dict[str, Any] = {}
+    if isinstance(snapshot, dict) and snapshot.get("source") == SOURCE:
+        raw = snapshot.get("mapped_inputs")
+        if isinstance(raw, dict):
+            mapped = raw
+    from . import project_record
+
+    recorded = project_record.tool_inputs(user_id, project_id)
+    merged: dict[str, Any] = {}
+    for tool_id in set(mapped) | set(recorded):
+        base = dict(mapped.get(tool_id) or {}) if isinstance(mapped.get(tool_id), dict) else {}
+        for key, value in (recorded.get(tool_id) or {}).items():
+            if key not in base:
+                base[key] = value
+        if base:
+            merged[tool_id] = base
+    return merged or None
 
 
 def _load_snapshot(connection, user_id: str, project_id: str) -> dict[str, Any] | None:
@@ -446,6 +459,14 @@ def attach_stage3(user: dict[str, Any], *, conversation_id: str, project_id: str
                 changed=False,
                 changes=[],
             )
+    from . import project_record
+
+    recorded = project_record.sync_solarsanj(
+        user["id"],
+        target,
+        validated["mapped_inputs"],
+        validated["content_hash"],
+    )
     return {
         "project_id": target,
         "conversation_id": conversation_id,
@@ -461,4 +482,5 @@ def attach_stage3(user: dict[str, Any], *, conversation_id: str, project_id: str
         "summary_text": text,
         "quota_charged": False,
         "tool_executed": False,
+        "record_revision": recorded["revision"],
     }

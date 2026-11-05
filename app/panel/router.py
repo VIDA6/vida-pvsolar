@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from urllib.parse import quote
 
 from fastapi import APIRouter, FastAPI, File, Request, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response, StreamingResponse
@@ -14,6 +15,7 @@ from . import (
     connector,
     llm_provider,
     payments,
+    project_record,
     records,
     settings,
     stage3_import,
@@ -106,6 +108,29 @@ class ConversationWrite(BaseModel):
     model_config = ConfigDict(extra="forbid")
     title: str
     project_id: str | None = None
+
+
+class ConversationPatch(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    title: str
+
+
+class RecordFact(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    section: str
+    key: str
+    value: str | int | float
+
+
+class RecordWrite(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    facts: list[RecordFact]
+    replace_solarsanj: bool = False
+
+
+class RecordRestore(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    revision: int = Field(ge=1)
 
 
 class MessageWrite(BaseModel):
@@ -388,10 +413,46 @@ def project_patch(project_id: str, body: ProjectPatch, request: Request):
     return records.update_project(user["id"], project_id, body.model_dump(exclude_unset=True))
 
 
-@router.get("/panel/api/conversations")
-def conversations(request: Request):
+@router.get("/panel/api/projects/{project_id}/record")
+def project_record_get(project_id: str, request: Request):
     user = _actor(request, mutate=False)
-    return {"conversations": records.list_conversations(user["id"])}
+    return project_record.get_record(user["id"], project_id)
+
+
+@router.put("/panel/api/projects/{project_id}/record")
+def project_record_put(project_id: str, body: RecordWrite, request: Request):
+    user = _actor(request, mutate=True)
+    return project_record.put_facts(
+        user["id"],
+        project_id,
+        [item.model_dump() for item in body.facts],
+        replace_solarsanj=body.replace_solarsanj,
+    )
+
+
+@router.post("/panel/api/projects/{project_id}/record/restore")
+def project_record_restore(project_id: str, body: RecordRestore, request: Request):
+    user = _actor(request, mutate=True)
+    return project_record.restore(user["id"], project_id, body.revision)
+
+
+@router.get("/panel/api/conversations")
+def conversations(request: Request, q: str | None = None):
+    user = _actor(request, mutate=False)
+    return {"conversations": records.list_conversations(user["id"], q)}
+
+
+@router.patch("/panel/api/conversations/{conversation_id}")
+def conversation_rename(conversation_id: str, body: ConversationPatch, request: Request):
+    user = _actor(request, mutate=True)
+    saved = records.rename_conversation(user["id"], conversation_id, body.title)
+    return {"id": saved["id"], "title": saved["title"], "project_id": saved["project_id"]}
+
+
+@router.delete("/panel/api/conversations/{conversation_id}")
+def conversation_delete(conversation_id: str, request: Request):
+    user = _actor(request, mutate=True)
+    return records.delete_conversation(user["id"], conversation_id)
 
 
 @router.post("/panel/api/conversations")
@@ -478,6 +539,23 @@ def upload_assistant_file(request: Request, file: UploadFile = File(...)):
     """Store one chat file for the signed-in user. Another user's id cannot read it."""
     user = _actor(request, mutate=True)
     return assistant_files.store(user["id"], file.filename or "", file.file.read())
+
+
+@router.get("/panel/api/files/{file_id}")
+def download_assistant_file(file_id: str, request: Request):
+    user = _actor(request, mutate=False)
+    filename, media_type, payload = assistant_files.read_bytes(user["id"], file_id)
+    return Response(
+        content=payload,
+        media_type=media_type,
+        headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(filename)}"},
+    )
+
+
+@router.delete("/panel/api/files/{file_id}")
+def delete_assistant_file(file_id: str, request: Request):
+    user = _actor(request, mutate=True)
+    return assistant_files.delete_owned(user["id"], file_id)
 
 
 @router.get("/panel/api/engineering/tools")
