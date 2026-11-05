@@ -1,4 +1,5 @@
 import {api} from './api-client.js';
+import {logout} from './auth-api.js';
 
 const state = {
   collapsed: window.innerWidth < 801,
@@ -238,6 +239,7 @@ function shell() {
         <div>
           <button type="button" data-action="language" aria-label="${t('Change language', 'تغییر زبان')}">${t('فا', 'EN')}</button>
           <button type="button" data-action="theme" aria-label="${t('Toggle theme', 'تغییر زمینه')}">${t('Theme', 'زمینه')}</button>
+          <button type="button" data-vida="logout">${t('Sign out', 'خروج')}</button>
         </div>
       </div>
       <div class="vida-log" role="log" aria-live="polite" aria-busy="${state.busy ? 'true' : 'false'}">${transcript()}</div>
@@ -398,6 +400,13 @@ function onClick(event) {
     submit(textOf(SUGGESTIONS[Number(button.dataset.index)]));
   } else if (action === 'retry') {
     submit();
+  } else if (action === 'logout') {
+    logout().finally(() => {
+      rememberConversation('');
+      state.messages = [];
+      state.error = null;
+      context.go('login');
+    });
   } else if (action === 'copy') {
     const value = state.messages[Number(button.dataset.index)]?.content || '';
     navigator.clipboard?.writeText(value).then(

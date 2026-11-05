@@ -27,6 +27,7 @@ export async function requestDemoCode() {
 }
 
 export async function verifyDemoCode(code) {
+  authDemo.lastError = '';
   if (Date.now() > authDemo.expiresAt) return 'expired';
   try {
     const data = await api('/panel/api/auth/email/verify', {
@@ -52,8 +53,10 @@ export async function verifyDemoCode(code) {
     }
     return 'success';
   } catch (error) {
+    authDemo.lastError = error && error.message ? String(error.message) : '';
     if (error.code === 'OTP_EXPIRED' || error.code === 'CODE_EXPIRED') return 'expired';
-    return 'invalid';
+    if (error.code === 'CODE_REJECTED' || error.code === 'CODE_INVALID') return 'invalid';
+    return 'failed';
   }
 }
 
