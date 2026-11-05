@@ -131,22 +131,6 @@ def _heuristic_inputs(tool_id: str, message: str) -> dict[str, Any]:
         for match in re.finditer(r"(\d+(?:\.\d+)?)\s*(kwh/?kwp|کیلووات[\s\-]?ساعت بر کیلووات)", lowered, re.I):
             inputs["annual_specific_yield_kwh_per_kwp"] = float(match.group(1))
             break
-    elif tool_id == "financial_model":
-        if len(nums) >= 4:
-            inputs.update(
-                {
-                    "capex": nums[0],
-                    "annual_opex": nums[1],
-                    "annual_generation_kwh": nums[2],
-                    "electricity_value_per_kwh": nums[3],
-                    "currency": "USD",
-                    "revenue_escalation_fraction": 0.02,
-                    "opex_escalation_fraction": 0.02,
-                    "degradation_fraction": 0.005,
-                    "discount_rate": 0.08,
-                    "project_life_years": 25,
-                }
-            )
     return inputs
 
 
@@ -273,6 +257,71 @@ def _llm_route(message: str, history: list[dict[str, str]], lang: str) -> dict[s
 
 
 
+def _prior_collection(history: list[dict[str, Any]] | None) -> tuple[str | None, dict[str, Any], str | None]:
+    """Continue a clarification in the same conversation instead of dropping collected inputs."""
+    for item in reversed(history or []):
+        if item.get("role") != "assistant":
+            continue
+        meta = item.get("meta")
+        if not isinstance(meta, dict):
+            return None, {}, None
+        mode = meta.get("mode") if isinstance(meta.get("mode"), str) else None
+        tool_id = meta.get("tool_id") if isinstance(meta.get("tool_id"), str) else None
+        collected = meta.get("collected_inputs") if isinstance(meta.get("collected_inputs"), dict) else {}
+        if mode == "clarification" and tool_id:
+            return tool_id, dict(collected), mode
+        return None, {}, mode
+    return None, {}, None
+
+
+def _parse_labeled_inputs(tool_id: str, text: str) -> dict[str, Any]:
+    """Read explicit name:value or Persian-label:value pairs. Unlabeled numbers are not guessed."""
+    try:
+        tool = get_tool(tool_id)
+    except PanelError:
+        return {}
+    found: dict[str, Any] = {}
+    for field in tool["fields"]:
+        name = str(field.get("name") or "")
+        group = field.get("group")
+        key = f"{group}.{name}" if group else name
+        labels = [name, name.replace("_", " ")]
+        if group:
+            labels.extend((f"{group}.{name}", f"{group} {name.replace('_', ' ')}"))
+        short = re.sub(r"\s*\([^)]*\)\s*", "", str(field.get("label") or "")).strip()
+        if short:
+            labels.append(short)
+        value = None
+        options = [str(item) for item in (field.get("options") or [])]
+        for label in labels:
+            if not label:
+                continue
+            match = re.search(
+                rf"(?:^|[\s,;]){re.escape(label)}\s*[:=]\s*([^\n,;]+)",
+                text,
+                flags=re.IGNORECASE,
+            )
+            if match is None:
+                continue
+            raw = match.group(1).strip().strip("`\"'")
+            if options:
+                for option in options:
+                    if option.lower() == raw.lower():
+                        value = option
+                        break
+            elif re.fullmatch(r"-?\d+", raw):
+                value = int(raw)
+            elif re.fullmatch(r"-?\d+\.\d+", raw):
+                value = float(raw)
+            elif raw:
+                value = raw
+            if value is not None:
+                break
+        if value is not None:
+            found[key] = value
+    return found
+
+
 def _conceptual_question(message: str) -> bool:
     """Keep explanatory questions away from numeric tools unless explicitly requested."""
     lowered = message.lower().strip()
@@ -346,8 +395,17 @@ def orchestrate(
         if routed.get("needs_clarification") and isinstance(routed.get("assistant_message"), str):
             assistant_override = routed["assistant_message"]
 
+    prior_tool, prior_inputs, prior_mode = _prior_collection(history)
+    scored_id, score = (None, 0.0) if conceptual else _score_tool(text)
     if tool_id is None and not conceptual:
-        tool_id, _score = _score_tool(text)
+        if prior_mode == "clarification" and prior_tool in registered:
+            if scored_id and scored_id != prior_tool and score >= 2:
+                tool_id = scored_id
+            else:
+                tool_id = prior_tool
+                inputs = {**prior_inputs, **inputs}
+        elif scored_id:
+            tool_id = scored_id
 
     if tool_id is None:
         available = ", ".join(sorted(registered))
@@ -379,8 +437,15 @@ def orchestrate(
             "llm": {"used": bool(routed) or llm_meta["enabled"], "status": llm_meta},
         }
 
-    if not inputs:
-        inputs = _heuristic_inputs(tool_id, text)
+    fresh = _heuristic_inputs(tool_id, text)
+    labeled = _parse_labeled_inputs(tool_id, text)
+    if prior_tool == tool_id and prior_mode == "clarification":
+        inputs = {**prior_inputs, **fresh, **inputs, **labeled}
+    elif inputs:
+        inputs = {**fresh, **inputs, **labeled}
+    else:
+        inputs = {**fresh, **labeled}
+    inputs = {key: value for key, value in inputs.items() if value not in (None, "")}
     missing = _missing_required(tool_id, inputs)
     if missing or (assistant_override and routed and routed.get("needs_clarification")):
         return {

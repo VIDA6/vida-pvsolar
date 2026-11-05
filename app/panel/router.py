@@ -115,6 +115,7 @@ class ChatTurnWrite(BaseModel):
     inputs: dict | None = None
     project_id: str | None = None
     language: str | None = None
+    client_turn_id: str | None = Field(default=None, max_length=80)
 
 
 class AnalysisWrite(BaseModel):
@@ -422,6 +423,7 @@ def chat_endpoint(body: ChatTurnWrite, request: Request):
         project_id=body.project_id,
         language=body.language,
         inputs=body.inputs,
+        client_turn_id=body.client_turn_id,
     )
 
 

@@ -2,10 +2,12 @@
 from __future__ import annotations
 
 import json
+import re
+from datetime import timedelta, timezone
 from typing import Any
 
 from .ai_orchestrator import _interpret, _table_from_result, orchestrate
-from .db import iso, transaction
+from .db import iso, parse_iso, transaction, utcnow
 from .engineering import chart_for, summarize
 from .errors import PanelError
 from .security import new_token
@@ -13,15 +15,17 @@ from .subscriptions import charge, sync_user
 from .tool_registry import execute_registered_tool
 from . import records, llm_provider
 
+_TURN_ID = re.compile(r"^[A-Za-z0-9_-]{8,80}$")
 
-def _history(user_id: str, conversation_id: str) -> list[dict[str, str]]:
+
+def _history(user_id: str, conversation_id: str) -> list[dict[str, Any]]:
     conversation = records.get_conversation(user_id, conversation_id)
-    history: list[dict[str, str]] = []
+    history: list[dict[str, Any]] = []
     for item in conversation.get("messages") or []:
         role = item.get("role")
         content = item.get("content")
         if role in {"user", "assistant"} and isinstance(content, str):
-            history.append({"role": role, "content": content})
+            history.append({"role": role, "content": content, "meta": item.get("meta")})
     return history
 
 
@@ -71,6 +75,125 @@ def _hybrid_interpretation(
 
 
 
+def _normalize_turn_id(value: str | None) -> str | None:
+    if value is None:
+        return None
+    text = str(value).strip()
+    if not text:
+        return None
+    if _TURN_ID.fullmatch(text) is None:
+        raise PanelError(422, "TURN_ID_INVALID", "شناسه تلاش نامعتبر است.")
+    return text
+
+
+def _claim_turn(user_id: str, conversation_id: str, turn_id: str) -> dict[str, Any] | None:
+    """Reserve one chat attempt. A completed attempt is returned without running again."""
+    with transaction() as connection:
+        row = connection.execute(
+            """
+            SELECT response_json, created_at
+            FROM chat_turn_receipts
+            WHERE user_id = ? AND conversation_id = ? AND client_turn_id = ?
+            """,
+            (user_id, conversation_id, turn_id),
+        ).fetchone()
+        if row and row["response_json"]:
+            return json.loads(row["response_json"])
+        if row:
+            created = parse_iso(row["created_at"])
+            if created.tzinfo is None:
+                created = created.replace(tzinfo=timezone.utc)
+            if utcnow() - created < timedelta(seconds=120):
+                raise PanelError(
+                    409,
+                    "TURN_IN_PROGRESS",
+                    "این پیام هنوز در حال پردازش است. کمی بعد همان تلاش را تکرار کنید.",
+                )
+            connection.execute(
+                """
+                DELETE FROM chat_turn_receipts
+                WHERE user_id = ? AND conversation_id = ? AND client_turn_id = ?
+                """,
+                (user_id, conversation_id, turn_id),
+            )
+        connection.execute(
+            """
+            INSERT INTO chat_turn_receipts (
+                user_id, conversation_id, client_turn_id, response_json, created_at
+            ) VALUES (?, ?, ?, NULL, ?)
+            """,
+            (user_id, conversation_id, turn_id, iso()),
+        )
+    return None
+
+
+def _release_turn(user_id: str, conversation_id: str, turn_id: str) -> None:
+    with transaction() as connection:
+        connection.execute(
+            """
+            DELETE FROM chat_turn_receipts
+            WHERE user_id = ? AND conversation_id = ? AND client_turn_id = ? AND response_json IS NULL
+            """,
+            (user_id, conversation_id, turn_id),
+        )
+
+
+def _store_receipt(connection, user_id: str, conversation_id: str, turn_id: str, payload: dict) -> None:
+    connection.execute(
+        """
+        UPDATE chat_turn_receipts
+        SET response_json = ?
+        WHERE user_id = ? AND conversation_id = ? AND client_turn_id = ?
+        """,
+        (json.dumps(payload, ensure_ascii=False, default=str), user_id, conversation_id, turn_id),
+    )
+
+
+def _message_meta(orchestration: dict[str, Any], analysis_id: str | None) -> str:
+    analysis = orchestration.get("analysis") if isinstance(orchestration.get("analysis"), dict) else {}
+    result = analysis.get("result") if isinstance(analysis.get("result"), dict) else {}
+    return json.dumps(
+        {
+            "mode": orchestration.get("mode"),
+            "tool_id": orchestration.get("tool_id"),
+            "needs_clarification": bool(orchestration.get("needs_clarification")),
+            "missing_parameters": orchestration.get("missing_parameters") or [],
+            "collected_inputs": orchestration.get("collected_inputs") or {},
+            "tables": orchestration.get("tables") or [],
+            "charts": orchestration.get("charts"),
+            "result_status": result.get("status"),
+            "analysis_id": analysis_id,
+            "llm_used": bool((orchestration.get("llm") or {}).get("used")),
+        },
+        ensure_ascii=False,
+        default=str,
+    )
+
+
+def _snapshot(connection, user_id: str, conversation_id: str) -> dict[str, Any]:
+    row = connection.execute(
+        "SELECT * FROM conversations WHERE id = ? AND user_id = ?",
+        (conversation_id, user_id),
+    ).fetchone()
+    messages = connection.execute(
+        """
+        SELECT id, role, content, tool_key, analysis_id, meta_json, created_at
+        FROM messages
+        WHERE conversation_id = ? AND user_id = ?
+        ORDER BY created_at ASC
+        """,
+        (conversation_id, user_id),
+    ).fetchall()
+    return {
+        "id": row["id"],
+        "project_id": row["project_id"],
+        "title": row["title"],
+        "created_at": row["created_at"],
+        "updated_at": row["updated_at"],
+        "messages": [records._public_message(item) for item in messages],
+    }
+
+
 def chat_turn(
     user,
     *,
@@ -80,10 +203,47 @@ def chat_turn(
     project_id: str | None = None,
     language: str | None = None,
     inputs: dict[str, Any] | None = None,
+    client_turn_id: str | None = None,
 ) -> dict[str, Any]:
     """Run one authenticated chat turn and persist user/assistant messages."""
-    conversation = records.get_conversation(user["id"], conversation_id)
+    turn_id = _normalize_turn_id(client_turn_id)
+    records.get_conversation(user["id"], conversation_id)
     sync_user(user["id"])
+    claimed = False
+    if turn_id:
+        cached = _claim_turn(user["id"], conversation_id, turn_id)
+        if cached is not None:
+            return cached
+        claimed = True
+    try:
+        return _perform_turn(
+            user,
+            conversation_id=conversation_id,
+            content=content,
+            preferred_tool=preferred_tool,
+            project_id=project_id,
+            language=language,
+            inputs=inputs,
+            client_turn_id=turn_id,
+        )
+    except Exception:
+        if claimed and turn_id:
+            _release_turn(user["id"], conversation_id, turn_id)
+        raise
+
+
+def _perform_turn(
+    user,
+    *,
+    conversation_id: str,
+    content: str,
+    preferred_tool: str | None,
+    project_id: str | None,
+    language: str | None,
+    inputs: dict[str, Any] | None,
+    client_turn_id: str | None,
+) -> dict[str, Any]:
+    conversation = records.get_conversation(user["id"], conversation_id)
     history = _history(user["id"], conversation_id)
 
     # Client-supplied complete tool payload keeps the previous explicit path.
@@ -96,18 +256,23 @@ def chat_turn(
             conversation_id=conversation_id,
             user_message=content,
         )
-        return {
+        payload = {
             "conversation": records.get_conversation(user["id"], conversation_id),
             "orchestration": {
                 "mode": "engineering_result",
                 "tool_id": preferred_tool,
                 "assistant_message": saved.get("summary") or "",
+                "collected_inputs": saved.get("inputs") or inputs,
                 "tables": [],
                 "charts": saved.get("chart"),
                 "analysis": saved,
                 "needs_clarification": False,
             },
         }
+        if client_turn_id:
+            with transaction() as connection:
+                _store_receipt(connection, user["id"], conversation_id, client_turn_id, payload)
+        return payload
 
     decision = orchestrate(
         message=content,
@@ -187,7 +352,9 @@ def chat_turn(
                 "tables": _table_from_result(tool_id, engine_result, lang),
                 "charts": chart_for(tool_id, engine_result),
                 "analysis": {
+                    "id": analysis_id,
                     "tool_id": tool_id,
+                    "inputs": executed["inputs"],
                     "result": engine_result,
                     "summary": summarize(tool_id, engine_result),
                 },
@@ -196,8 +363,8 @@ def chat_turn(
             connection.execute(
                 """
                 INSERT INTO messages (
-                    id, conversation_id, user_id, role, content, tool_key, analysis_id, created_at
-                ) VALUES (?, ?, ?, 'assistant', ?, ?, ?, ?)
+                    id, conversation_id, user_id, role, content, tool_key, analysis_id, meta_json, created_at
+                ) VALUES (?, ?, ?, 'assistant', ?, ?, ?, ?, ?)
                 """,
                 (
                     new_token(),
@@ -206,6 +373,7 @@ def chat_turn(
                     records._clean(assistant_text, 16000, keep_lines=True),
                     tool_id,
                     analysis_id,
+                    _message_meta(orchestration, analysis_id),
                     now,
                 ),
             )
@@ -213,8 +381,8 @@ def chat_turn(
             connection.execute(
                 """
                 INSERT INTO messages (
-                    id, conversation_id, user_id, role, content, tool_key, created_at
-                ) VALUES (?, ?, ?, 'assistant', ?, ?, ?)
+                    id, conversation_id, user_id, role, content, tool_key, meta_json, created_at
+                ) VALUES (?, ?, ?, 'assistant', ?, ?, ?, ?)
                 """,
                 (
                     new_token(),
@@ -222,6 +390,7 @@ def chat_turn(
                     user["id"],
                     records._clean(assistant_text, 16000, keep_lines=True),
                     tool_id,
+                    _message_meta(orchestration, None),
                     now,
                 ),
             )
@@ -235,13 +404,10 @@ def chat_turn(
                 "UPDATE projects SET updated_at = ? WHERE id = ?",
                 (now, project_id),
             )
-
-    payload = {
-        "conversation": records.get_conversation(user["id"], conversation_id),
-        "orchestration": orchestration,
-    }
-    if analysis_id:
-        analysis = records.get_analysis(user["id"], analysis_id)
-        payload["orchestration"]["analysis"] = analysis
-        payload["orchestration"]["charts"] = analysis.get("chart") or orchestration.get("charts")
+        payload = {
+            "conversation": _snapshot(connection, user["id"], conversation_id),
+            "orchestration": orchestration,
+        }
+        if client_turn_id:
+            _store_receipt(connection, user["id"], conversation_id, client_turn_id, payload)
     return payload

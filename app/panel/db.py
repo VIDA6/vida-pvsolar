@@ -116,6 +116,15 @@ CREATE TABLE IF NOT EXISTS messages (
     created_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS chat_turn_receipts (
+    user_id TEXT NOT NULL,
+    conversation_id TEXT NOT NULL,
+    client_turn_id TEXT NOT NULL,
+    response_json TEXT,
+    created_at TEXT NOT NULL,
+    PRIMARY KEY (user_id, conversation_id, client_turn_id)
+);
+
 CREATE TABLE IF NOT EXISTS analyses (
     id TEXT PRIMARY KEY,
     user_id TEXT NOT NULL REFERENCES users(id),
@@ -272,6 +281,18 @@ def _migrate(connection: sqlite3.Connection) -> None:
     message_columns = {row[1] for row in connection.execute("PRAGMA table_info(messages)")}
     if "meta_json" not in message_columns:
         connection.execute("ALTER TABLE messages ADD COLUMN meta_json TEXT")
+    connection.execute(
+        """
+        CREATE TABLE IF NOT EXISTS chat_turn_receipts (
+            user_id TEXT NOT NULL,
+            conversation_id TEXT NOT NULL,
+            client_turn_id TEXT NOT NULL,
+            response_json TEXT,
+            created_at TEXT NOT NULL,
+            PRIMARY KEY (user_id, conversation_id, client_turn_id)
+        )
+        """
+    )
 
 
 def reset_ready_cache() -> None:
