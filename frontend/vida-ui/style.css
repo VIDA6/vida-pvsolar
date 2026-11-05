@@ -67,3 +67,25 @@ html[lang=en] body{font-family:Manrope,sans-serif}
 
 .comparison .shared-capabilities{margin-top:18px}.shared-capabilities h3,.comparison h3{margin:0 0 8px}.shared-capabilities ul{display:grid;grid-template-columns:1fr 1fr;gap:0 28px;list-style:none;padding:0;margin:8px 0 0}.shared-capabilities li{display:flex;align-items:baseline;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);color:var(--muted);line-height:1.55}.shared-capabilities li span{color:var(--cyan);flex:none}.plan-facts{list-style:none;padding:0!important;margin:8px 0 16px!important}.plan-facts li{display:flex;flex-direction:column;align-items:flex-start;gap:2px;border-bottom:1px solid var(--line);padding:8px 0;color:var(--muted);font-size:12px;line-height:1.6!important}.plan-facts b{color:var(--ink);font-weight:600;text-align:start}.pricing .plan-facts li:before{content:none}.comparison td,.comparison th{white-space:normal;vertical-align:top}.comparison td:not(:first-child){color:var(--ink)}.plan-card>button{margin-top:auto}.table-scroll{overflow-x:auto}.plan-catalog-error{border:1px solid var(--line);border-radius:12px;padding:18px}.plan-card .price small{white-space:nowrap}
 @media(max-width:800px){.shared-capabilities ul{grid-template-columns:1fr}.comparison th,.comparison td{min-width:11rem;font-size:13px;padding:10px}.comparison th:first-child,.comparison td:first-child{min-width:9.5rem}.plan-card .price{font-size:32px}.plan-facts{margin-bottom:12px!important}}
+
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.vida-history{overflow:auto;flex:1;min-height:0;display:flex;flex-direction:column;gap:4px}
+.vida-log{flex:1;min-height:0;overflow:auto;padding:18px 6vw 8px}
+.vida-status{max-width:830px;margin:0 auto 8px;min-height:1.2em;font-size:12px}
+.composer textarea.vida-input{height:auto;min-height:48px;max-height:180px;overflow:auto;line-height:1.55}
+.vida-suggestions{display:grid;grid-template-columns:1fr;gap:8px;margin-top:18px}
+.vida-suggestions button,.vida-alert button{text-align:start}
+.vida-badge{display:inline-block;margin-inline:8px;padding:3px 8px;border:1px solid var(--line);border-radius:99px;font-size:11px;color:var(--muted)}
+.vida-md p{margin:0 0 8px}
+.vida-md ul{margin:0 0 8px;padding-inline-start:1.2em}
+.vida-code,.vida-md code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;direction:ltr;text-align:left}
+.vida-code{overflow:auto;background:#00000033;padding:10px;border-radius:8px;margin:8px 0}
+.vida-inputs{margin:8px 0}
+.vida-inputs dl{display:grid;grid-template-columns:minmax(8rem,1.4fr) minmax(6rem,.6fr);gap:4px 12px;margin:8px 0}
+.message td,.message th{white-space:normal;overflow-wrap:anywhere}
+.vida-alert{max-width:830px;margin:8px auto 0;border:1px solid #d8b876;background:#d8b87614;border-radius:8px;padding:12px}
+.vida-alert p{margin:0 0 8px}
+.message .plain{white-space:pre-wrap;overflow-wrap:anywhere}
+.recent.selected{border-color:var(--cyan);color:var(--ink)}
+@media(min-width:801px){.vida-suggestions{grid-template-columns:1fr 1fr}}
+@media(max-width:800px){.vida-log{padding-inline:16px}.composer-area{padding-inline:12px}.sidebar{position:absolute;inset-block:0;z-index:5;height:100%}.chat-app{position:relative}.vida-inputs dl{grid-template-columns:1fr}.vida-inputs dd{margin:0 0 10px}}

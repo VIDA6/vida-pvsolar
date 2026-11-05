@@ -249,3 +249,183 @@ def test_hybrid_falls_back_on_provider_error(env, monkeypatch):
     )
     assert used is False
     assert answer == "Verified deterministic result"
+
+
+def _usage_count(env: Path) -> int:
+    import sqlite3
+
+    connection = sqlite3.connect(env / "panel.sqlite3")
+    try:
+        return connection.execute("SELECT COUNT(*) FROM usage_events").fetchone()[0]
+    finally:
+        connection.close()
+
+
+def _admin_headers(client, env, monkeypatch):
+    monkeypatch.setenv("VIDA_PANEL_ADMIN_EMAILS", "engineer@example.com")
+    reset_ready_cache()
+    csrf = login(client, env)
+    return {**HEADER, "X-CSRF-Token": csrf}
+
+
+def test_chat_without_tool_does_not_charge_and_followup_keeps_inputs(client, env, monkeypatch):
+    headers = _admin_headers(client, env, monkeypatch)
+    before = _usage_count(env)
+    conceptual = client.post(
+        "/panel/api/chat",
+        json={"content": "What is specific yield?", "language": "en", "client_turn_id": "concept-turn-01"},
+        headers=headers,
+    )
+    assert conceptual.status_code == 200
+    assert conceptual.json()["orchestration"]["mode"] == "conversation"
+    assert _usage_count(env) == before
+
+    started = client.post(
+        "/panel/api/chat",
+        json={"content": "Estimate the annual generation", "language": "en"},
+        headers=headers,
+    )
+    assert started.status_code == 200
+    body = started.json()
+    assert body["orchestration"]["mode"] == "clarification"
+    assert body["orchestration"]["tool_id"] == "yield_estimate"
+    assert _usage_count(env) == before
+    conversation_id = body["conversation"]["id"]
+    completed = client.post(
+        "/panel/api/chat",
+        json={
+            "content": "installed_dc_kwp: 80",
+            "conversation_id": conversation_id,
+            "language": "en",
+            "client_turn_id": "yield-follow-01",
+        },
+        headers=headers,
+    )
+    assert completed.status_code == 200, completed.text
+    done = completed.json()
+    assert done["orchestration"]["mode"] == "engineering_result"
+    assert done["orchestration"]["tool_id"] == "yield_estimate"
+    assert done["orchestration"]["collected_inputs"]["installed_dc_kwp"] == 80
+    assert _usage_count(env) == before + 1
+    saved = client.get(f"/panel/api/conversations/{conversation_id}", headers=headers)
+    assert saved.status_code == 200
+    assert any(item["role"] == "assistant" and item.get("meta", {}).get("mode") == "engineering_result" for item in saved.json()["messages"])
+
+
+def test_chat_turn_retry_does_not_charge_twice(client, env, monkeypatch):
+    headers = _admin_headers(client, env, monkeypatch)
+    before = _usage_count(env)
+    created = client.post("/panel/api/conversations", json={"title": "Retry"}, headers=headers)
+    assert created.status_code == 200
+    payload = {
+        "content": "Design a 50 kW solar PV system",
+        "language": "en",
+        "conversation_id": created.json()["id"],
+        "client_turn_id": "system-turn-01",
+    }
+    first = client.post("/panel/api/chat", json=payload, headers=headers)
+    second = client.post("/panel/api/chat", json=payload, headers=headers)
+    assert first.status_code == 200
+    assert second.status_code == 200
+    assert first.json()["orchestration"]["analysis"]["id"] == second.json()["orchestration"]["analysis"]["id"]
+    assert len(second.json()["conversation"]["messages"]) == len(first.json()["conversation"]["messages"]) == 2
+    assert _usage_count(env) == before + 1
+
+
+def test_each_connected_tool_runs_from_chat(client, env, monkeypatch):
+    headers = _admin_headers(client, env, monkeypatch)
+    prompts = {
+        "system_sizing": "Design a 50 kW solar PV system",
+        "string_sizing": (
+            "string layout module.voc_v: 49.5; module.vmp_v: 41.2; module.isc_a: 13.9; "
+            "module.imp_a: 13.2; module.power_w: 540; inverter.max_dc_voltage_v: 1100; "
+            "inverter.mppt_min_voltage_v: 200; inverter.mppt_max_voltage_v: 1000; "
+            "inverter.max_input_current_a: 30; inverter.ac_nominal_power_kw: 10; "
+            "minimum_cell_temperature_c: -10; maximum_cell_temperature_c: 70; "
+            "modules_per_string: 18; parallel_strings: 2"
+        ),
+        "bess_sizing": (
+            "battery storage required_energy_kwh: 40; autonomy_hours: 8; peak_power_kw: 10; "
+            "usable_dod: 0.9; discharge_efficiency: 0.95; battery_module_energy_kwh: 5"
+        ),
+        "yield_estimate": "yield estimate installed_dc_kwp: 100; annual_specific_yield_kwh_per_kwp: 1500",
+        "financial_model": (
+            "financial model capex: 100000; annual_opex: 1000; annual_generation_kwh: 15000; "
+            "electricity_value_per_kwh: 0.2; currency: USD; revenue_escalation_fraction: 0; "
+            "opex_escalation_fraction: 0; degradation_fraction: 0.005; discount_rate: 0.1; "
+            "project_life_years: 5"
+        ),
+        "cable_calculation": (
+            "cable voltage drop cable_id: feeder; one_way_length_m: 50; section_mm2: 10; "
+            "resistivity_ohm_mm2_per_m: 0.0175; resistance_temperature_coefficient_per_c: 0.004; "
+            "conductor_temperature_c: 70; reference_temperature_c: 20; current_a: 10; voltage_v: 500; "
+            "circuit: DC_TWO_WIRE; source: datasheet"
+        ),
+    }
+    for tool_id, content in prompts.items():
+        response = client.post(
+            "/panel/api/chat",
+            json={"content": content, "language": "en", "client_turn_id": f"{tool_id}-run-0001"},
+            headers=headers,
+        )
+        assert response.status_code == 200, response.text
+        body = response.json()["orchestration"]
+        assert body["mode"] == "engineering_result", (tool_id, body["mode"], body.get("assistant_message"))
+        assert body["tool_id"] == tool_id
+        assert body["analysis"]["id"]
+
+
+def test_invalid_tool_input_is_not_a_successful_result(client, env, monkeypatch):
+    headers = _admin_headers(client, env, monkeypatch)
+    before = _usage_count(env)
+    content = (
+        "cable voltage drop cable_id: feeder; one_way_length_m: -1; section_mm2: 10; "
+        "resistivity_ohm_mm2_per_m: 0.0175; resistance_temperature_coefficient_per_c: 0.004; "
+        "conductor_temperature_c: 70; reference_temperature_c: 20; current_a: 10; voltage_v: 500; "
+        "circuit: DC_TWO_WIRE; source: datasheet"
+    )
+    failed = client.post(
+        "/panel/api/chat",
+        json={"content": content, "language": "en", "client_turn_id": "cable-bad-0001"},
+        headers=headers,
+    )
+    assert failed.status_code == 422
+    assert failed.json()["code"] == "INPUT_INVALID"
+    assert _usage_count(env) == before
+    again = client.post(
+        "/panel/api/chat",
+        json={"content": content, "language": "en", "client_turn_id": "cable-bad-0001"},
+        headers=headers,
+    )
+    assert again.status_code == 422
+    assert _usage_count(env) == before
+
+
+def test_conversation_is_not_visible_to_another_user(client, env, monkeypatch):
+    headers = _admin_headers(client, env, monkeypatch)
+    created = client.post(
+        "/panel/api/chat",
+        json={"content": "What can you do?", "language": "en"},
+        headers=headers,
+    )
+    assert created.status_code == 200
+    conversation_id = created.json()["conversation"]["id"]
+    stranger = TestClient(app)
+    stranger_headers = {**HEADER, "X-CSRF-Token": login(stranger, env, "stranger@example.com")}
+    hidden = stranger.get(f"/panel/api/conversations/{conversation_id}", headers=stranger_headers)
+    assert hidden.status_code == 404
+    assert hidden.json()["code"] == "CONVERSATION_NOT_FOUND"
+    own_list = stranger.get("/panel/api/conversations", headers=stranger_headers)
+    assert conversation_id not in {item["id"] for item in own_list.json()["conversations"]}
+
+
+def test_chat_module_is_served(client):
+    assert client.get("/vida-chat.js").status_code == 200
+    module = client.get("/vida-chat.js").text
+    assert "client_turn_id" in module
+    assert "Shift" in module
+    assert "type=\"file\"" not in module
+    assert "data-vida=\"retry\"" in module
+    shell = client.get("/app.js").text
+    assert "mountVidaChat" in shell
+    assert "vida-chat-root" in shell

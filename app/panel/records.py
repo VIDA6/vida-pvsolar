@@ -143,6 +143,21 @@ def list_conversations(user_id: str) -> list[dict]:
     return [dict(row) for row in rows]
 
 
+def _public_message(item) -> dict:
+    data = dict(item)
+    raw = data.pop("meta_json", None)
+    meta = None
+    if isinstance(raw, str) and raw:
+        try:
+            parsed = json.loads(raw)
+        except json.JSONDecodeError:
+            parsed = None
+        if isinstance(parsed, dict):
+            meta = parsed
+    data["meta"] = meta
+    return data
+
+
 def get_conversation(user_id: str, conversation_id: str) -> dict:
     with read() as connection:
         row = connection.execute(
@@ -153,7 +168,7 @@ def get_conversation(user_id: str, conversation_id: str) -> dict:
             raise PanelError(404, "CONVERSATION_NOT_FOUND", "گفت‌وگو پیدا نشد.")
         messages = connection.execute(
             """
-            SELECT id, role, content, tool_key, analysis_id, created_at
+            SELECT id, role, content, tool_key, analysis_id, meta_json, created_at
             FROM messages
             WHERE conversation_id = ? AND user_id = ?
             ORDER BY created_at ASC
@@ -166,7 +181,7 @@ def get_conversation(user_id: str, conversation_id: str) -> dict:
         "title": row["title"],
         "created_at": row["created_at"],
         "updated_at": row["updated_at"],
-        "messages": [dict(item) for item in messages],
+        "messages": [_public_message(item) for item in messages],
     }
 
 
