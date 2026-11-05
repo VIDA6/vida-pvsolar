@@ -210,7 +210,7 @@ def test_google_login_does_not_link_by_email_alone(env, monkeypatch):
             follow_redirects=False,
         )
         assert refused.status_code == 302
-        assert "GOOGLE_LINK_REFUSED" in refused.headers["location"]
+        assert refused.headers["location"] == "/login?notice=GOOGLE_LINK_REFUSED"
         from app.panel.db import read
 
         with read() as connection:
@@ -556,6 +556,9 @@ def test_resend_delivery_without_smtp(env, monkeypatch):
     assert sent[0][1]["json"]["from"] == "VIDA AI <login@mail.solarsanj.ir>"
     assert sent[0][1]["json"]["to"] == ["resend-test@example.com"]
     assert "re_test_placeholder" not in str(sent[0][1]["json"])
+    body = sent[0][1]["json"]["text"]
+    assert "\n" in body
+    assert "\\n" not in body
 
 
 def test_resend_failure_does_not_expose_credentials(env, monkeypatch):
@@ -573,3 +576,121 @@ def test_resend_failure_does_not_expose_credentials(env, monkeypatch):
     )
     assert response.status_code == 502
     assert "re_test_placeholder" not in response.text
+
+
+def test_missing_production_secret_is_a_clear_login_error(env, monkeypatch):
+    monkeypatch.delenv("VIDA_PANEL_SECRET", raising=False)
+    monkeypatch.setenv("VIDA_ENVIRONMENT", "production")
+    monkeypatch.setenv("RENDER", "true")
+    monkeypatch.setenv("RESEND_API_KEY", "re_test_placeholder")
+    monkeypatch.setenv("VIDA_EMAIL_FROM", "login@example.com")
+    monkeypatch.setenv("VIDA_PANEL_GOOGLE_CLIENT_ID", "google-client")
+    monkeypatch.setenv("VIDA_PANEL_GOOGLE_CLIENT_SECRET", "google-secret")
+    monkeypatch.setenv(
+        "VIDA_PANEL_GOOGLE_REDIRECT_URI",
+        "https://vida-ai.solarsanj.ir/panel/api/auth/google/callback",
+    )
+    client = TestClient(app)
+    email = client.post(
+        "/panel/api/auth/email/request",
+        json={"email": "secret-check@example.com"},
+        headers=HEADER,
+    )
+    assert email.status_code == 503
+    assert email.json()["code"] == "PANEL_SECRET_MISSING"
+    assert email.json().get("ok") is not True
+    assert "re_test_placeholder" not in email.text
+    assert "google-secret" not in email.text
+    google = client.get("/panel/api/auth/google/start", follow_redirects=False)
+    assert google.status_code == 302
+    assert google.headers["location"] == "/login?notice=PANEL_SECRET_MISSING"
+    assert "google-secret" not in google.headers["location"]
+
+
+def test_google_callback_and_start_keep_the_configured_redirect(env, monkeypatch):
+    monkeypatch.setenv("VIDA_PANEL_GOOGLE_CLIENT_ID", "google-client")
+    monkeypatch.setenv("VIDA_PANEL_GOOGLE_CLIENT_SECRET", "google-secret")
+    redirect = "https://vida-ai.solarsanj.ir/panel/api/auth/google/callback"
+    monkeypatch.setenv("VIDA_PANEL_GOOGLE_REDIRECT_URI", redirect)
+    client = TestClient(app)
+    missing = client.get("/panel/api/auth/google/callback", follow_redirects=False)
+    assert missing.status_code == 302
+    assert missing.headers["location"] == "/login?notice=GOOGLE_CALLBACK_INCOMPLETE"
+    start = client.get("/panel/api/auth/google/start", follow_redirects=False)
+    assert start.status_code == 302
+    parsed = urlparse(start.headers["location"])
+    query = parse_qs(parsed.query)
+    assert parsed.netloc == "accounts.google.com"
+    assert query["redirect_uri"] == [redirect]
+    assert query["state"][0]
+    assert "google-secret" not in start.headers["location"]
+
+
+def test_explicit_unwritable_database_is_a_login_failure(tmp_path, monkeypatch):
+    blocked = tmp_path / "blocked"
+    blocked.mkdir()
+    blocked.chmod(0o555)
+    monkeypatch.setenv("VIDA_PANEL_DB_PATH", str(blocked / "panel.sqlite3"))
+    monkeypatch.setenv("VIDA_PANEL_SECRET", "test-secret-value")
+    monkeypatch.setenv("VIDA_ENVIRONMENT", "development")
+    monkeypatch.setenv("VIDA_PANEL_DEV_OUTBOX", "true")
+    monkeypatch.setenv("VIDA_PANEL_OUTBOX_DIR", str(tmp_path / "outbox"))
+    monkeypatch.delenv("RENDER", raising=False)
+    monkeypatch.setenv("VIDA_PANEL_GOOGLE_CLIENT_ID", "google-client")
+    monkeypatch.setenv("VIDA_PANEL_GOOGLE_CLIENT_SECRET", "google-secret")
+    monkeypatch.setenv("VIDA_PANEL_GOOGLE_REDIRECT_URI", "https://vida-ai.solarsanj.ir/panel/api/auth/google/callback")
+    reset_ready_cache()
+    try:
+        client = TestClient(app)
+        email = client.post(
+            "/panel/api/auth/email/request",
+            json={"email": "db-check@example.com"},
+            headers=HEADER,
+        )
+        assert email.status_code == 503
+        assert email.json()["code"] == "PANEL_DB_UNAVAILABLE"
+        google = client.get("/panel/api/auth/google/start", follow_redirects=False)
+        assert google.status_code == 302
+        assert google.headers["location"] == "/login?notice=PANEL_DB_UNAVAILABLE"
+    finally:
+        blocked.chmod(0o755)
+        reset_ready_cache()
+
+
+def test_default_database_falls_back_when_workdir_is_not_writable(tmp_path, monkeypatch):
+    blocked = tmp_path / "app"
+    home = tmp_path / "home"
+    blocked.mkdir()
+    home.mkdir()
+    blocked.chmod(0o555)
+    monkeypatch.chdir(blocked)
+    monkeypatch.delenv("VIDA_PANEL_DB_PATH", raising=False)
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.setenv("VIDA_PANEL_SECRET", "test-secret-value")
+    monkeypatch.setenv("VIDA_ENVIRONMENT", "development")
+    monkeypatch.setenv("VIDA_PANEL_DEV_OUTBOX", "true")
+    monkeypatch.setenv("VIDA_PANEL_OUTBOX_DIR", str(tmp_path / "outbox"))
+    monkeypatch.delenv("RENDER", raising=False)
+    reset_ready_cache()
+    try:
+        client = TestClient(app)
+        catalog = client.get("/panel/api/plans/public")
+        assert catalog.status_code == 200
+        assert (home / ".vida" / "vida_panel.sqlite3").is_file()
+        csrf = login(client, tmp_path, "fallback@example.com")
+        session = client.get("/panel/api/session", headers=HEADER)
+        assert session.status_code == 200
+        assert session.json()["user"]["email"] == "fallback@example.com"
+        logged_out = client.post("/panel/api/auth/logout", json={}, headers=_headers(csrf))
+        assert logged_out.status_code == 200
+        assert client.get("/panel/api/session", headers=HEADER).status_code == 401
+    finally:
+        blocked.chmod(0o755)
+        reset_ready_cache()
+
+
+def test_container_image_creates_writable_panel_data_directory():
+    text = Path("Dockerfile").read_text(encoding="utf-8")
+    assert "mkdir -p /app/data" in text
+    assert "chown vida:vida /app/data" in text
+    assert text.index("mkdir -p /app/data") < text.index("\nUSER vida")

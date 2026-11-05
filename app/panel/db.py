@@ -5,16 +5,21 @@ the existing integration database. Schema creation is additive.
 """
 from __future__ import annotations
 
+import logging
 import sqlite3
 import threading
 from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 from . import settings
+from .errors import PanelError
 
 _guard = threading.Lock()
 _ready: set[str] = set()
+_resolved_paths: dict[str, Path] = {}
+_log = logging.getLogger(__name__)
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS meta (
@@ -250,10 +255,61 @@ def add_days(moment: datetime, days: int) -> datetime:
     return moment + timedelta(days=days)
 
 
+def _directory_writable(directory: Path) -> bool:
+    probe = directory / ".vida-write-probe"
+    try:
+        directory.mkdir(parents=True, exist_ok=True)
+        probe.touch()
+        probe.unlink()
+        return True
+    except OSError:
+        return False
+
+
+def _openable_db_path() -> Path:
+    """Return a database path the process can create.
+
+    The image runs as an unprivileged user. The default path is under the
+    application directory, which is not writable unless the image creates it.
+    An explicit VIDA_PANEL_DB_PATH is never replaced. The default path may fall
+    back to the account home directory so sign-in can open a database.
+    """
+    configured = settings.db_path()
+    cache_key = str(configured)
+    cached = _resolved_paths.get(cache_key)
+    if cached is not None:
+        return cached
+    if _directory_writable(configured.parent):
+        _resolved_paths[cache_key] = configured
+        return configured
+    if settings._raw("VIDA_PANEL_DB_PATH"):
+        raise PanelError(
+            503,
+            "PANEL_DB_UNAVAILABLE",
+            "مسیر پایگاه ورود قابل نوشتن نیست. VIDA_PANEL_DB_PATH باید روی دیسک قابل نوشتن باشد.",
+        )
+    fallback = Path.home() / ".vida" / configured.name
+    if _directory_writable(fallback.parent):
+        _log.warning("Default panel database directory is not writable; using the service home directory")
+        _resolved_paths[cache_key] = fallback
+        return fallback
+    raise PanelError(
+        503,
+        "PANEL_DB_UNAVAILABLE",
+        "مسیر پایگاه ورود قابل نوشتن نیست. یک پوشهٔ قابل نوشتن برای VIDA_PANEL_DB_PATH تنظیم کنید.",
+    )
+
+
 def connect() -> sqlite3.Connection:
-    path = settings.db_path()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    connection = sqlite3.connect(path, timeout=30, isolation_level=None)
+    path = _openable_db_path()
+    try:
+        connection = sqlite3.connect(path, timeout=30, isolation_level=None)
+    except sqlite3.OperationalError:
+        raise PanelError(
+            503,
+            "PANEL_DB_UNAVAILABLE",
+            "پایگاه ورود باز نشد. مسیر پایگاه باید برای کاربر سرویس قابل نوشتن باشد.",
+        ) from None
     connection.row_factory = sqlite3.Row
     connection.execute("PRAGMA foreign_keys = ON")
     connection.execute("PRAGMA busy_timeout = 5000")
@@ -298,6 +354,7 @@ def _migrate(connection: sqlite3.Connection) -> None:
 def reset_ready_cache() -> None:
     with _guard:
         _ready.clear()
+        _resolved_paths.clear()
 
 
 @contextmanager
@@ -353,7 +410,11 @@ def secret() -> bytes:
     if env:
         return env.encode("utf-8")
     if settings.production():
-        raise RuntimeError("VIDA_PANEL_SECRET is required when the panel runs in production")
+        raise PanelError(
+            503,
+            "PANEL_SECRET_MISSING",
+            "ورود در محیط تولید به تنظیم VIDA_PANEL_SECRET نیاز دارد. مقدار آن در پاسخ‌ها نمایش داده نمی‌شود.",
+        )
     connection = connect()
     try:
         row = connection.execute(

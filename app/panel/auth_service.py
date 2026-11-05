@@ -51,8 +51,8 @@ def _deliver(email: str, code: str) -> None:
                 "to": [email],
                 "subject": "کد ورود VIDA AI",
                 "text": (
-                    f"کد ورود VIDA AI شما: {code}\\n"
-                    f"این کد تا {settings.otp_ttl_seconds() // 60} دقیقه معتبر است.\\n"
+                    f"کد ورود VIDA AI شما: {code}\n"
+                    f"این کد تا {settings.otp_ttl_seconds() // 60} دقیقه معتبر است.\n"
                     "اگر این درخواست را شما نداده‌اید، آن را نادیده بگیرید."
                 ),
             },

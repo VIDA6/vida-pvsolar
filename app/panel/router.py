@@ -159,10 +159,11 @@ class ApproveWrite(BaseModel):
 
 def panel_error_handler(request: Request, exc: PanelError):
     path = request.url.path
+    code = exc.code if exc.code.replace("_", "").isalnum() else "LOGIN_FAILED"
+    if "/auth/google/" in path:
+        return RedirectResponse(f"/login?notice={code}", status_code=302)
     if path.endswith("/callback"):
-        target = "/panel/app?notice=" + exc.code
-        anchor = "#/login" if "/auth/google/" in path else "#/pay"
-        return RedirectResponse(target + anchor, status_code=302)
+        return RedirectResponse(f"/panel/app?notice={code}#/pay", status_code=302)
     return JSONResponse({"code": exc.code, "message": exc.message}, status_code=exc.status)
 
 
@@ -266,7 +267,7 @@ def email_request(body: EmailRequest, request: Request):
     origin_allowed(request)
     auth_service.request_email_code(body.email, client_ip(request))
     return JSONResponse(
-        {"ok": True, "message": "اگر ارسال ایمیل فعال باشد، کد شش‌رقمی فرستاده می‌شود."},
+        {"ok": True, "message": "کد شش‌رقمی ورود ارسال شد."},
         status_code=202,
     )
 
@@ -291,7 +292,9 @@ def google_start():
 
 
 @router.get("/panel/api/auth/google/callback")
-def google_callback(code: str, state: str, request: Request):
+def google_callback(request: Request, code: str | None = None, state: str | None = None):
+    if not code or not state:
+        raise PanelError(401, "GOOGLE_CALLBACK_INCOMPLETE", "بازگشت از گوگل کامل نبود. دوباره وارد شوید.")
     user_id = auth_service.finish_google_login(code, state, client_ip(request))
     token, _csrf = issue_session(user_id, request.headers.get("user-agent"))
     response = RedirectResponse("/dashboard", status_code=302)

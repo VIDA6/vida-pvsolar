@@ -31,6 +31,9 @@ COPY README.md ./README.md
 # Fail build if VIDA AI SPA assets were not packaged.
 RUN test -f /app/frontend/vida-ui/index.html
 
+# The process runs as vida and must be able to create the panel session database.
+RUN mkdir -p /app/data && chown vida:vida /app/data
+
 USER vida
 EXPOSE 8080
 
