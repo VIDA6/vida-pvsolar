@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+from typing import Any
 
 from .db import iso, read, transaction
 from .engineering import TOOLS, chart_for, markdown_report, run_tool, summarize
@@ -128,19 +129,85 @@ def create_conversation(user_id: str, title: str, project_id: str | None) -> dic
     return get_conversation(user_id, conversation_id)
 
 
-def list_conversations(user_id: str) -> list[dict]:
+def list_conversations(user_id: str, query: str | None = None) -> list[dict]:
+    sql = """
+        SELECT id, project_id, title, created_at, updated_at
+        FROM conversations
+        WHERE user_id = ?
+    """
+    params: list[Any] = [user_id]
+    text = " ".join(str(query or "").split())
+    if text:
+        if len(text) > 80:
+            raise PanelError(422, "TEXT_TOO_LONG", "متن واردشده طولانی است.")
+        needle = text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        like = f"%{needle}%"
+        sql += """
+            AND (
+                title LIKE ? ESCAPE '\\'
+                OR id IN (
+                    SELECT conversation_id FROM messages
+                    WHERE user_id = ? AND content LIKE ? ESCAPE '\\'
+                )
+            )
+        """
+        params.extend([like, user_id, like])
+    sql += " ORDER BY updated_at DESC LIMIT 100"
     with read() as connection:
-        rows = connection.execute(
-            """
-            SELECT id, project_id, title, created_at, updated_at
-            FROM conversations
-            WHERE user_id = ?
-            ORDER BY updated_at DESC
-            LIMIT 100
-            """,
-            (user_id,),
-        ).fetchall()
+        rows = connection.execute(sql, params).fetchall()
     return [dict(row) for row in rows]
+
+
+def rename_conversation(user_id: str, conversation_id: str, title: str) -> dict:
+    cleaned = _clean(title, 160)
+    with transaction() as connection:
+        row = _own_conversation(connection, user_id, conversation_id)
+        if row is None:
+            raise PanelError(404, "CONVERSATION_NOT_FOUND", "گفت‌وگو پیدا نشد.")
+        connection.execute(
+            "UPDATE conversations SET title = ?, updated_at = ? WHERE id = ? AND user_id = ?",
+            (cleaned, iso(), conversation_id, user_id),
+        )
+    return get_conversation(user_id, conversation_id)
+
+
+def delete_conversation(user_id: str, conversation_id: str) -> dict:
+    """Remove one conversation. The project and its analyses stay."""
+    with transaction() as connection:
+        row = _own_conversation(connection, user_id, conversation_id)
+        if row is None:
+            raise PanelError(404, "CONVERSATION_NOT_FOUND", "گفت‌وگو پیدا نشد.")
+        project_id = row["project_id"]
+        retained = connection.execute(
+            "SELECT COUNT(*) FROM analyses WHERE user_id = ? AND project_id IS NOT NULL AND project_id = ?",
+            (user_id, project_id or ""),
+        ).fetchone()[0]
+        connection.execute(
+            "UPDATE analyses SET conversation_id = NULL WHERE conversation_id = ? AND user_id = ?",
+            (conversation_id, user_id),
+        )
+        connection.execute(
+            "DELETE FROM assistant_files WHERE user_id = ? AND conversation_id = ?",
+            (user_id, conversation_id),
+        )
+        connection.execute(
+            "DELETE FROM messages WHERE conversation_id = ? AND user_id = ?",
+            (conversation_id, user_id),
+        )
+        connection.execute(
+            "DELETE FROM chat_turn_receipts WHERE conversation_id = ? AND user_id = ?",
+            (conversation_id, user_id),
+        )
+        connection.execute(
+            "DELETE FROM conversations WHERE id = ? AND user_id = ?",
+            (conversation_id, user_id),
+        )
+    return {
+        "deleted": True,
+        "conversation_id": conversation_id,
+        "project_retained": project_id,
+        "analyses_retained": retained,
+    }
 
 
 def _public_message(item) -> dict:
@@ -275,6 +342,9 @@ def execute_analysis(
                 "UPDATE projects SET updated_at = ? WHERE id = ?",
                 (now, project_id),
             )
+        from . import project_record
+
+        project_record.note_basis(connection, user["id"], project_id, analysis_id, tool_key, inputs)
     saved = get_analysis(user["id"], analysis_id)
     saved["summary"] = summarize(tool_key, result)
     return saved
@@ -315,6 +385,18 @@ def get_analysis(user_id: str, analysis_id: str) -> dict:
     if row is None:
         raise PanelError(404, "ANALYSIS_NOT_FOUND", "تحلیل پیدا نشد.")
     result = json.loads(row["result_json"])
+    stale = bool(row["stale"]) if "stale" in row.keys() else False
+    report = markdown_report(
+            {
+                "id": row["id"],
+                "tool_title": TOOLS[row["tool_key"]]["title"],
+                "created_at": row["created_at"],
+                "result": result,
+                "summary": summarize(row["tool_key"], result),
+            }
+        )
+    if stale:
+        report += "\n\nوضعیت: نیازمند محاسبهٔ مجدد. نتیجهٔ قبلی حذف نشده است.\n"
     return {
         "id": row["id"],
         "project_id": row["project_id"],
@@ -326,15 +408,8 @@ def get_analysis(user_id: str, analysis_id: str) -> dict:
         "chart": chart_for(row["tool_key"], result),
         "summary": summarize(row["tool_key"], result),
         "created_at": row["created_at"],
-        "report_markdown": markdown_report(
-            {
-                "id": row["id"],
-                "tool_title": TOOLS[row["tool_key"]]["title"],
-                "created_at": row["created_at"],
-                "result": result,
-                "summary": summarize(row["tool_key"], result),
-            }
-        ),
+        "needs_recalculation": stale,
+        "report_markdown": report,
     }
 
 
@@ -342,7 +417,7 @@ def list_analyses(user_id: str, limit: int = 50) -> list[dict]:
     with read() as connection:
         rows = connection.execute(
             """
-            SELECT id, project_id, conversation_id, tool_key, result_json, created_at
+            SELECT id, project_id, conversation_id, tool_key, result_json, created_at, stale
             FROM analyses
             WHERE user_id = ?
             ORDER BY created_at DESC
@@ -361,6 +436,7 @@ def list_analyses(user_id: str, limit: int = 50) -> list[dict]:
                 "tool_key": row["tool_key"],
                 "tool_title": TOOLS[row["tool_key"]]["title"],
                 "status": result.get("status"),
+                "needs_recalculation": bool(row["stale"]) if "stale" in row.keys() else False,
                 "created_at": row["created_at"],
             }
         )

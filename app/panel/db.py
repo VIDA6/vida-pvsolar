@@ -138,7 +138,9 @@ CREATE TABLE IF NOT EXISTS analyses (
     tool_key TEXT NOT NULL,
     inputs_json TEXT NOT NULL,
     result_json TEXT NOT NULL,
-    created_at TEXT NOT NULL
+    created_at TEXT NOT NULL,
+    stale INTEGER NOT NULL DEFAULT 0,
+    basis_json TEXT
 );
 
 CREATE TABLE IF NOT EXISTS plan_settings (
@@ -233,7 +235,26 @@ CREATE TABLE IF NOT EXISTS assistant_files (
     sha256 TEXT NOT NULL,
     payload BLOB NOT NULL,
     extraction_json TEXT NOT NULL,
-    created_at TEXT NOT NULL
+    created_at TEXT NOT NULL,
+    conversation_id TEXT
+);
+
+CREATE TABLE IF NOT EXISTS project_records (
+    project_id TEXT PRIMARY KEY REFERENCES projects(id),
+    user_id TEXT NOT NULL REFERENCES users(id),
+    revision INTEGER NOT NULL,
+    document_json TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS project_record_revisions (
+    id TEXT PRIMARY KEY,
+    project_id TEXT NOT NULL REFERENCES projects(id),
+    user_id TEXT NOT NULL REFERENCES users(id),
+    revision INTEGER NOT NULL,
+    document_json TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    UNIQUE (project_id, revision)
 );
 
 CREATE INDEX IF NOT EXISTS idx_codes_email ON email_codes(email, created_at);
@@ -350,6 +371,14 @@ def _migrate(connection: sqlite3.Connection) -> None:
     message_columns = {row[1] for row in connection.execute("PRAGMA table_info(messages)")}
     if "meta_json" not in message_columns:
         connection.execute("ALTER TABLE messages ADD COLUMN meta_json TEXT")
+    analysis_columns = {row[1] for row in connection.execute("PRAGMA table_info(analyses)")}
+    if "stale" not in analysis_columns:
+        connection.execute("ALTER TABLE analyses ADD COLUMN stale INTEGER NOT NULL DEFAULT 0")
+    if "basis_json" not in analysis_columns:
+        connection.execute("ALTER TABLE analyses ADD COLUMN basis_json TEXT")
+    file_columns = {row[1] for row in connection.execute("PRAGMA table_info(assistant_files)")}
+    if file_columns and "conversation_id" not in file_columns:
+        connection.execute("ALTER TABLE assistant_files ADD COLUMN conversation_id TEXT")
     connection.execute(
         """
         CREATE TABLE IF NOT EXISTS chat_turn_receipts (

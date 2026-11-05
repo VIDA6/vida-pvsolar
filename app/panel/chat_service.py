@@ -505,6 +505,15 @@ def _perform_turn(
     orchestration = dict(decision)
 
     with transaction() as connection:
+        if file_info and file_info.get("id"):
+            connection.execute(
+                """
+                UPDATE assistant_files
+                SET conversation_id = ?
+                WHERE id = ? AND user_id = ? AND conversation_id IS NULL
+                """,
+                (conversation_id, file_info["id"], user["id"]),
+            )
         connection.execute(
             """
             INSERT INTO messages (id, conversation_id, user_id, role, content, tool_key, created_at)
@@ -616,6 +625,16 @@ def _perform_turn(
                     json.dumps(engine_result, ensure_ascii=False),
                     now,
                 ),
+            )
+            from . import project_record
+
+            project_record.note_basis(
+                connection,
+                user["id"],
+                project_id or conversation.get("project_id"),
+                analysis_id,
+                tool_id,
+                executed["inputs"],
             )
             calc_activities = list(decision.get("activities") or [])
             if "calc" not in calc_activities:

@@ -309,3 +309,33 @@ def load_for_user(user_id: str, file_id: str) -> dict[str, Any]:
     record = public_record(row["id"], row["filename"], row["media_type"], row["size_bytes"], body)
     record["text"] = body.get("text") or ""
     return record
+
+
+def read_bytes(user_id: str, file_id: str) -> tuple[str, str, bytes]:
+    with read() as connection:
+        row = connection.execute(
+            """
+            SELECT filename, media_type, payload
+            FROM assistant_files
+            WHERE id = ? AND user_id = ?
+            """,
+            (file_id, user_id),
+        ).fetchone()
+    if row is None:
+        raise PanelError(404, "FILE_NOT_FOUND", "این فایل در حساب شما نیست.")
+    return row["filename"], row["media_type"], bytes(row["payload"])
+
+
+def delete_owned(user_id: str, file_id: str) -> dict[str, Any]:
+    with transaction() as connection:
+        row = connection.execute(
+            "SELECT id FROM assistant_files WHERE id = ? AND user_id = ?",
+            (file_id, user_id),
+        ).fetchone()
+        if row is None:
+            raise PanelError(404, "FILE_NOT_FOUND", "این فایل در حساب شما نیست.")
+        connection.execute(
+            "DELETE FROM assistant_files WHERE id = ? AND user_id = ?",
+            (file_id, user_id),
+        )
+    return {"deleted": True, "id": file_id}
