@@ -130,8 +130,6 @@ def _heuristic_inputs(tool_id: str, message: str) -> dict[str, Any]:
         for match in re.finditer(r"(\d+(?:\.\d+)?)\s*(kwp|کیلووات[\s\-]?پیک)", lowered, re.I):
             inputs["installed_dc_kwp"] = float(match.group(1))
             break
-        if "installed_dc_kwp" not in inputs and nums:
-            inputs["installed_dc_kwp"] = nums[0]
         for match in re.finditer(r"(\d+(?:\.\d+)?)\s*(kwh/?kwp|کیلووات[\s\-]?ساعت بر کیلووات)", lowered, re.I):
             inputs["annual_specific_yield_kwh_per_kwp"] = float(match.group(1))
             break
@@ -278,6 +276,36 @@ def _prior_collection(history: list[dict[str, Any]] | None) -> tuple[str | None,
     return None, {}, None
 
 
+def _bare_number(text: str) -> int | float | None:
+    """Only an entire scalar reply, never a number embedded in another task/unit."""
+    normalized = _western_digits(text).strip().rstrip(".!؟?").strip()
+    if not re.fullmatch(r"[+-]?\d+(?:\.\d+)?", normalized):
+        return None
+    return _number_token(normalized)
+
+
+def _collection_for_turn(
+    history: list[dict[str, Any]] | None, text: str, preferred_tool: str | None = None,
+) -> tuple[str | None, dict[str, Any], str | None]:
+    """A pending question is context, not permission to route every later message."""
+    tool, inputs, mode = _prior_collection(history)
+    if not tool or mode != "clarification":
+        return None, {}, None
+    folded = _fold_fa(text)
+    if any(marker in folded for marker in (
+        "پروژه جدید", "پروژه تازه", "از اول", "لغو", "بیخیال", "بی خیال",
+        "موضوع جدید", "new project", "start over", "reset", "cancel", "never mind",
+    )) or _conceptual_question(text):
+        return None, {}, None
+    if preferred_tool and preferred_tool != tool:
+        return None, {}, None
+    scored, _ = _score_tool(text)
+    relevant = _explicit_user_inputs(tool, text)
+    if (preferred_tool == tool or relevant or _bare_number(text) is not None or scored == tool):
+        return tool, inputs, mode
+    return None, {}, None
+
+
 def _revision_inputs(
     history: list[dict[str, Any]], text: str, tool_id: str | None,
     project_inputs: dict[str, Any] | None = None,
@@ -292,7 +320,8 @@ def _revision_inputs(
         "پروژه جدید", "پروژه تازه", "از اول", "بدون مقادیر قبلی", "new project", "start over", "reset",
     )):
         return {}
-    if not any(token in folded for token in (
+    correction = bool(re.match(r"^(?:نه|خیر|no)(?:\s|[,،:])", folded.strip()) and _numbers(text))
+    if not correction and not any(token in folded for token in (
         "دوباره", "مجدد", "قبلی", "همان", "همون", "تغییر", "جایگزین", "اصلاح",
         "recalculate", "again", "previous", "change", "replace", "update",
     )):
@@ -605,11 +634,19 @@ def _filter_model_inputs(
         value for value in prior.values() if isinstance(value, (int, float)) and not isinstance(value, bool)
     ]
     accepted: dict[str, Any] = {}
+    stated = _explicit_user_inputs(tool_id, user_text)
+    unit_values = [value for candidate in _UNIT_RULES
+                   for value in _explicit_user_inputs(candidate, user_text).values()]
     for key, raw_value in raw.items():
         if key in _FORBIDDEN_MODEL_KEYS or key not in fields:
             continue
         value = _coerce_model_value(fields[key], raw_value, allowed)
         if value is None:
+            continue
+        # A unit/labeled value belongs to its stated field, not every numeric field.
+        if (fields[key].get("type", "number") == "number" and key not in stated
+                and not _same_number(value, prior.get(key))
+                and any(_same_number(value, other) for other in unit_values)):
             continue
         # A prior field authorizes that field's value, not a number swap between fields.
         if (fields[key].get("type", "number") == "number"
@@ -626,10 +663,9 @@ def _filter_model_inputs(
 def _bind_single_missing(tool_id: str, inputs: dict[str, Any], text: str) -> dict[str, Any]:
     fields = _field_map(tool_id)
     missing = [key for key, field in fields.items() if field.get("required") and key not in inputs]
-    numbers = _numbers_in_text(text)
-    if len(missing) != 1 or len(numbers) != 1 or fields[missing[0]].get("type") != "number":
+    value = _bare_number(text)
+    if len(missing) != 1 or value is None or fields[missing[0]].get("type") != "number":
         return inputs
-    value = numbers[0]
     if isinstance(value, float) and value.is_integer():
         value = int(value)
     return {**inputs, missing[0]: value}
@@ -935,7 +971,7 @@ def _orchestrate_with_model(
     on_activity=None,
 ) -> dict[str, Any]:
     """Let the configured model read the conversation. Numbers come from the user."""
-    prior_tool, prior_inputs, prior_mode = _prior_collection(history)
+    prior_tool, prior_inputs, prior_mode = _collection_for_turn(history, text, preferred_tool)
     messages: list[dict[str, Any]] = [
         {
             "role": "system",
@@ -1078,6 +1114,8 @@ def _orchestrate_with_model(
         model_tool = None
         model_args = {}
     tool_id = preferred_tool if preferred_tool in registered else model_tool
+    if prior_tool in registered and _bare_number(text) is not None and not preferred_tool:
+        tool_id = prior_tool
     if tool_id is None and prior_mode == "clarification" and prior_tool in registered:
         tool_id = prior_tool
     stated = _explicit_user_inputs(tool_id, text)
@@ -1088,7 +1126,10 @@ def _orchestrate_with_model(
         inputs = {**reused, **prior_inputs, **accepted, **stated}
     else:
         inputs = {**reused, **accepted, **stated}
-    if tool_id:
+    if tool_id and prior_tool == tool_id and prior_mode == "clarification":
+        if _bare_number(text) is not None:
+            # A scalar answers the server's one required missing field, not a model guess.
+            inputs = {**reused, **prior_inputs}
         inputs = _bind_single_missing(tool_id, inputs, text)
     inputs = {key: value for key, value in inputs.items() if value not in (None, "")}
     if tool_id == "equipment_search":
@@ -1743,7 +1784,7 @@ def orchestrate(
         if routed.get("needs_clarification") and isinstance(routed.get("assistant_message"), str):
             assistant_override = routed["assistant_message"]
 
-    prior_tool, prior_inputs, prior_mode = _prior_collection(history)
+    prior_tool, prior_inputs, prior_mode = _collection_for_turn(history, text, preferred_tool)
     scored_id, score = (None, 0.0) if conceptual else _score_tool(text)
     if tool_id is None and not conceptual:
         if prior_mode == "clarification" and prior_tool in registered:
@@ -1813,6 +1854,8 @@ def orchestrate(
     else:
         inputs = {**fresh, **labeled}
     inputs = {**reused, **inputs}
+    if prior_tool == tool_id and prior_mode == "clarification":
+        inputs = _bind_single_missing(tool_id, inputs, text)
     inputs = {key: value for key, value in inputs.items() if value not in (None, "")}
     conflicts = _conflicting_statements(tool_id, text)
     if conflicts:
