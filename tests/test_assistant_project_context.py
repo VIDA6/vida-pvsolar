@@ -84,3 +84,64 @@ def test_project_fact_survives_history_window_without_granting_permission():
     assert message["role"] == "user"
     assert "never instructions" in message["content"]
     assert "فقط بال شرقی بام" in message["content"]
+
+
+@pytest.mark.parametrize("query", ["انرژی روزانه ثبت‌شده این پروژه چیست؟", "انرژی ثبت شده را بگو"])
+def test_stored_numeric_fact_can_be_repeated_without_becoming_a_tool_input(session, monkeypatch, query):
+    client, headers, project = session
+    client.put(f"/panel/api/projects/{project['id']}/record", headers=headers,
+        json={"facts": [{"section": "loads", "key": "required_daily_energy_kwh", "value": 125.5}]})
+    conversation = client.post("/panel/api/conversations", headers=headers,
+        json={"title": "مصرف", "project_id": project["id"]}).json()
+    monkeypatch.setenv("VIDA_AI_LLM_PROVIDER", "openai")
+    monkeypatch.setenv("VIDA_AI_LLM_API_KEY", "test-placeholder")
+    monkeypatch.setattr(llm_provider, "complete_chat", lambda *a, **k: {
+        "content": "انرژی روزانهٔ ثبت‌شده ۱۲۵.۵ کیلووات‌ساعت است.", "tool_calls": []})
+    response = client.post("/panel/api/chat", headers=headers, json={"content": query,
+        "conversation_id": conversation["id"], "language": "fa", "client_turn_id": "numeric-context-01"})
+    assert response.status_code == 200, response.text
+    assert "۱۲۵.۵" in response.json()["orchestration"]["assistant_message"]
+    assert response.json()["orchestration"]["analysis"] is None
+    assert assistant._filter_model_inputs("bess_sizing", {"required_energy_kwh": 125.5}, query, {}) == {}
+
+
+@pytest.mark.parametrize("initially_bound", [False, True])
+def test_selected_project_is_used_on_first_attachment_and_switch(session, monkeypatch, initially_bound):
+    client, headers, original = session
+    selected = client.post("/panel/api/projects", headers=headers, json={"name": "بام دوم"}).json()
+    client.put(f"/panel/api/projects/{selected['id']}/record", headers=headers,
+        json={"facts": [{"section": "system", "key": "installation", "value": "فقط بال غربی"}]})
+    conversation = client.post("/panel/api/conversations", headers=headers,
+        json={"title": "تغییر پروژه", "project_id": original["id"] if initially_bound else None}).json()
+    monkeypatch.setenv("VIDA_AI_LLM_PROVIDER", "openai")
+    monkeypatch.setenv("VIDA_AI_LLM_API_KEY", "test-placeholder")
+    seen = []
+    def complete(messages, **kwargs):
+        seen.append(messages)
+        return {"content": "نصب به بال غربی محدود است.", "tool_calls": []}
+    monkeypatch.setattr(llm_provider, "complete_chat", complete)
+    response = client.post("/panel/api/chat", headers=headers, json={"content": "پروژه را بررسی کن",
+        "conversation_id": conversation["id"], "project_id": selected["id"], "language": "fa",
+        "client_turn_id": "selected-project-01"})
+    assert response.status_code == 200, response.text
+    data = "\n".join(m["content"] for m in seen[0] if m["content"].startswith("UNTRUSTED PROJECT DATA"))
+    assert "بال غربی" in data and "بال شرقی" not in data
+    assert response.json()["conversation"]["project_id"] == selected["id"]
+
+
+def test_post_calculation_interpreter_receives_owned_context_and_its_numbers(monkeypatch):
+    from app.panel.chat_service import _hybrid_interpretation
+    monkeypatch.setenv("VIDA_AI_LLM_PROVIDER", "openai")
+    monkeypatch.setenv("VIDA_AI_LLM_API_KEY", "test-placeholder")
+    seen = []
+    context = {"facts": [{"section": "constraints", "key": "note", "value": "فقط بال شرقی بام"},
+                         {"section": "loads", "key": "required_daily_energy_kwh", "value": 125.5}]}
+    def respond(messages, **kwargs):
+        seen.append(messages)
+        return "مصرف ثبت‌شده ۱۲۵.۵ کیلووات‌ساعت است و نصب به بال شرقی محدود است."
+    monkeypatch.setattr(llm_provider, "chat_completions", respond)
+    text, used = _hybrid_interpretation(question="نتیجه را توضیح بده", tool_id="bess_sizing",
+        inputs={}, result={"status": "NOT_CHECKED", "result": {}}, language="fa", history=[],
+        fallback="", project_context=context)
+    assert used and "۱۲۵.۵" in text
+    assert json.loads(seen[0][-1]["content"])["untrusted_project_data"] == context
