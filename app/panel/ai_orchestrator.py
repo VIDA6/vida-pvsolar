@@ -891,6 +891,13 @@ def _project_data_message(project_context: dict[str, Any]) -> dict[str, str]:
         + json.dumps(project_context, ensure_ascii=False))}
 
 
+def _project_response_numbers(project_context: dict[str, Any] | None) -> list[int | float]:
+    """Facts may be quoted in replies; this list never authorizes tool arguments."""
+    facts = (project_context or {}).get("facts") or []
+    return [number for fact in facts if isinstance(fact, dict)
+            for number in _numbers_in_text(str(fact.get("value") or ""))]
+
+
 def _quota_charged(tool_id: Any) -> bool:
     if not isinstance(tool_id, str):
         return False
@@ -1004,7 +1011,8 @@ def _orchestrate_with_model(
             cited_numbers.extend(_numbers_in_text(excerpt))
     file_numbers = _numbers_in_text(str(file_context.get("text") or "")) if file_context else []
     reference_numbers = [number for passage in passages for number in _numbers_in_text(passage["text"])]
-    allowed = _allowed_numbers(text, history, prior_inputs) + cited_numbers + file_numbers + reference_numbers
+    allowed = (_allowed_numbers(text, history, prior_inputs) + cited_numbers + file_numbers + reference_numbers
+               + _project_response_numbers(project_context))
     model_text = _safe_model_text(completion.get("content") or "", allowed)
     if model_text:
         model_text = web_sources.only_cited_links(model_text, citations).strip()
@@ -1761,7 +1769,7 @@ def orchestrate(
                 file_context=file_context,
                 project_context=project_context,
             )
-            allowed = _allowed_numbers(text, history, {})
+            allowed = _allowed_numbers(text, history, {}) + _project_response_numbers(project_context)
             if file_context:
                 allowed.extend(_numbers_in_text(str(file_context.get("text") or "")))
             content = _safe_model_text(content, allowed) or (

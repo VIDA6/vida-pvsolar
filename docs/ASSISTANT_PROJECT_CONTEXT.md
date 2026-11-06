@@ -23,3 +23,9 @@ Tests: `tests/test_assistant_project_context.py` uses the real authenticated cha
 API and temporary project database with a mocked provider. It covers both the
 educational and tool-capable prompt paths and foreign-owner isolation. The
 calculation input filter and all existing permission/quota checks remain active.
+
+Follow-up review fixes: selected-project ownership is validated before model
+calls; first attachment/switch uses the selected project's facts and numeric
+mapping, and prior-project calculation metadata is not reused. Stored fact
+values may be quoted in responses but do not authorize new tool arguments.
+The post-calculation interpreter receives the same untrusted owned context.
