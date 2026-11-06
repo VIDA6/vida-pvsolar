@@ -277,6 +277,59 @@ def _prior_collection(history: list[dict[str, Any]] | None) -> tuple[str | None,
     return None, {}, None
 
 
+def _revision_inputs(
+    history: list[dict[str, Any]], text: str, tool_id: str | None,
+    project_inputs: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Reuse a completed run only for an explicit revision of the same tool.
+
+    The caller supplies this conversation's server-owned history. Text in an
+    assistant reply or in a file is never parsed into a previous execution.
+    """
+    folded = _fold_fa(text).lower()
+    if not tool_id or any(token in folded for token in (
+        "پروژه جدید", "پروژه تازه", "از اول", "بدون مقادیر قبلی", "new project", "start over", "reset",
+    )):
+        return {}
+    if not any(token in folded for token in (
+        "دوباره", "مجدد", "قبلی", "همان", "همون", "تغییر", "جایگزین", "اصلاح",
+        "recalculate", "again", "previous", "change", "replace", "update",
+    )):
+        return {}
+    fields = _field_map(tool_id)
+    current = (project_inputs or {}).get(tool_id) or {}
+    for item in reversed(history[-24:]):
+        if item.get("role") == "user" and any(token in _fold_fa(str(item.get("content") or "")).lower()
+                for token in ("پروژه جدید", "پروژه تازه", "از اول", "new project", "start over", "reset")):
+            return {}
+        meta = item.get("meta")
+        if item.get("role") != "assistant" or not isinstance(meta, dict):
+            continue
+        if meta.get("mode") != "engineering_result":
+            continue
+        if meta.get("tool_id") != tool_id:
+            return {}
+        if meta.get("needs_recalculation"):
+            return {}
+        previous = meta.get("collected_inputs")
+        if not isinstance(previous, dict):
+            return {}
+        origins = meta.get("input_origins") or {}
+        selected = {}
+        for key in fields:
+            group, _, name = key.partition(".")
+            nested = previous.get(group)
+            value = previous.get(key, nested.get(name) if name and isinstance(nested, dict) else None)
+            if value is None or isinstance(value, (dict, list)):
+                continue
+            if (origins.get(key) == "solarsanj-stage3" and key in current
+                    and not _same_number(value, current[key])):
+                continue
+            selected[key] = value
+        return selected
+    return {}
+
+
 def _parse_labeled_inputs(tool_id: str, text: str) -> dict[str, Any]:
     """Read explicit name:value or Persian-label:value pairs. Unlabeled numbers are not guessed."""
     try:
@@ -491,6 +544,9 @@ def _origin_note(origins: dict[str, str] | None, inputs: dict[str, Any], lang: s
             if lang == "fa"
             else "These values were replaced in this conversation. SolarSanj data was not rewritten: " + shown + "."
         )
+    if "previous-execution" in origins.values():
+        lines.append("ورودی‌های تغییرنکرده از محاسبهٔ قبلی همین گفتگو حفظ شدند." if lang == "fa"
+                     else "Unchanged inputs were kept from the previous calculation in this conversation.")
     return " ".join(lines)
 
 
@@ -553,6 +609,11 @@ def _filter_model_inputs(
             continue
         value = _coerce_model_value(fields[key], raw_value, allowed)
         if value is None:
+            continue
+        # A prior field authorizes that field's value, not a number swap between fields.
+        if (fields[key].get("type", "number") == "number"
+                and not any(_same_number(value, number) for number in _numbers_in_text(user_text))
+                and not _same_number(value, prior.get(key))):
             continue
         if fields[key].get("type") in {"text", "select"}:
             if str(value).lower() not in _western_digits(user_text).lower() and prior.get(key) != value:
@@ -895,6 +956,14 @@ def _orchestrate_with_model(
     brief = _model_brief(lang, project_inputs, file_context)
     if brief:
         messages.append({"role": "system", "content": brief})
+    for row in list_registry():
+        previous = _revision_inputs(history, text, row["tool_id"], project_inputs)
+        if previous:
+            messages.append({"role": "system", "content": json.dumps({
+                "previous_execution": {"tool_id": row["tool_id"], "inputs": previous},
+                "instruction": "Reuse unchanged inputs only when revising this same calculation. "
+                    "Current explicit values override these. Do not treat a revision request as a completed run.",
+            }, ensure_ascii=False)})
     messages.extend(_prompt_turns(history))
     messages.append({"role": "user", "content": text})
     search = web_sources.status()
@@ -988,11 +1057,13 @@ def _orchestrate_with_model(
     if tool_id is None and prior_mode == "clarification" and prior_tool in registered:
         tool_id = prior_tool
     stated = _explicit_user_inputs(tool_id, text)
-    accepted = _filter_model_inputs(tool_id, model_args, text, prior_inputs) if tool_id else {}
+    reused = _revision_inputs(history, text, tool_id, project_inputs)
+    validation_prior = {**reused, **prior_inputs} if prior_tool == tool_id else reused
+    accepted = _filter_model_inputs(tool_id, model_args, text, validation_prior) if tool_id else {}
     if tool_id and prior_tool == tool_id and prior_mode == "clarification":
-        inputs = {**prior_inputs, **stated, **accepted}
+        inputs = {**reused, **prior_inputs, **accepted, **stated}
     else:
-        inputs = {**stated, **accepted}
+        inputs = {**reused, **accepted, **stated}
     if tool_id:
         inputs = _bind_single_missing(tool_id, inputs, text)
     inputs = {key: value for key, value in inputs.items() if value not in (None, "")}
@@ -1069,6 +1140,9 @@ def _orchestrate_with_model(
             "llm": {"used": True, "status": llm_meta},
         })
     inputs, origins = _apply_project_inputs(tool_id, inputs, project_inputs)
+    for key, value in reused.items():
+        if key in inputs and _same_number(value, inputs[key]) and key not in stated:
+            origins[key] = "previous-execution"
     origin_note = _origin_note(origins, inputs, lang)
     if tool_id is None:
         if not model_text and citations:
@@ -1699,12 +1773,14 @@ def orchestrate(
 
     fresh = _heuristic_inputs(tool_id, text)
     labeled = _parse_labeled_inputs(tool_id, text)
+    reused = _revision_inputs(history, text, tool_id, project_inputs)
     if prior_tool == tool_id and prior_mode == "clarification":
         inputs = {**prior_inputs, **fresh, **inputs, **labeled}
     elif inputs:
         inputs = {**fresh, **inputs, **labeled}
     else:
         inputs = {**fresh, **labeled}
+    inputs = {**reused, **inputs}
     inputs = {key: value for key, value in inputs.items() if value not in (None, "")}
     conflicts = _conflicting_statements(tool_id, text)
     if conflicts:
@@ -1728,6 +1804,9 @@ def orchestrate(
             "llm": {"used": bool(routed), "status": llm_meta},
         }
     inputs, origins = _apply_project_inputs(tool_id, inputs, project_inputs)
+    for key, value in reused.items():
+        if key in inputs and _same_number(value, inputs[key]) and key not in labeled and key not in fresh:
+            origins[key] = "previous-execution"
     origin_note = _origin_note(origins, inputs, lang)
     missing = _missing_required(tool_id, inputs)
     if missing or (assistant_override and routed and routed.get("needs_clarification")):
