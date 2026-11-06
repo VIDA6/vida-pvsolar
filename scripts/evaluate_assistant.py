@@ -47,7 +47,9 @@ def token_cost(calls, pricing, model):
 
 
 def compare(before, after):
-    keys = ("fixture_sha256", "mode", "model", "reasoning_effort", "web_enabled")
+    keys = ("fixture_sha256", "mode", "model", "reasoning_effort", "web_enabled", "budget")
+    if not before.get("budget") or not after.get("budget"):
+        raise ValueError("Comparison requires recorded matching call/time budgets")
     if any(before.get(key) != after.get(key) for key in keys):
         raise ValueError("Comparison requires identical fixtures, mode and model/web settings")
     return {"before_revision": before["revision"], "after_revision": after["revision"],
@@ -63,6 +65,7 @@ def evaluate(args):
     report = {"revision": args.revision, "mode": args.mode, "fixture_sha256": hashlib.sha256(fixture_bytes).hexdigest(),
               "model": config.model if args.mode == "live" else None,
               "reasoning_effort": llm_provider.reasoning_effort(), "web_enabled": bool(web_sources.status().get("enabled")),
+              "budget": {"max_calls": args.max_calls, "max_seconds": args.max_seconds},
               "rubric": fixture["rubric"], "human_review": "pending", "cases": []}
     if args.mode == "live" and not config.enabled:
         return {**report, "status": "blocked", "blocker": "Authorized live provider/key is not configured",
@@ -160,7 +163,7 @@ def evaluate(args):
                                         connection.execute("INSERT INTO messages(id,conversation_id,user_id,role,content,meta_json,created_at) VALUES(?,?,?,?,?,?,?)",
                                             (new_token(), conversation, user, role, "گفتگوی آموزشی غیرمحرمانه", json.dumps(meta), iso()))
                     final = result["turns"][-1]
-                    success = final["http_status"] == 200 and final["mode"] in case["modes"]
+                    success = all(turn["http_status"] == 200 for turn in result["turns"]) and final["mode"] in case["modes"]
                     if case.get("requires_source"):
                         success = success and bool(final["sources"])
                     if "annual_energy_kwh" in case:
@@ -170,9 +173,10 @@ def evaluate(args):
         finally:
             llm_provider._post = original_post
             reset_ready_cache()
-    report["status"] = "completed"
+    report["status"] = ("incomplete" if any(case.get("status") == "blocked_budget" for case in report["cases"])
+                        else "completed")
     report["summary"] = {"contract_pass": sum(x["status"] == "contract_pass" for x in report["cases"]),
-        "contract_fail": sum(x["status"] == "contract_fail" for x in report["cases"]), "provider_calls": len(calls),
+        "contract_fail": sum(x["status"] in {"contract_fail", "file_failed"} for x in report["cases"]), "provider_calls": len(calls),
         "blocked_cases": sum(x["status"].startswith("blocked") for x in report["cases"]),
         "provider_elapsed_ms": round(sum(x["elapsed_ms"] for x in calls), 2),
         "cost": token_cost(calls, pricing, report["model"])}
@@ -194,7 +198,7 @@ def main():
     with Path(args.output).open("x", encoding="utf-8") as handle:
         json.dump(result, handle, ensure_ascii=False, indent=2)
     print(json.dumps({"status": result.get("status"), "summary": result.get("summary")}, ensure_ascii=False))
-    if result.get("status") == "blocked":
+    if result.get("status") in {"blocked", "incomplete"}:
         return 2
     return 1 if (result.get("summary") or {}).get("contract_fail") else 0
 

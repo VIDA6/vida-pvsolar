@@ -26,10 +26,13 @@ def test_cost_requires_reported_counts_and_dated_matching_prices():
 
 
 def test_compare_rejects_different_fixtures_or_model_and_does_not_score_fluency():
-    base = {"fixture_sha256": "fixture", "model": "test", "mode": "live", "revision": "before"}
+    base = {"fixture_sha256": "fixture", "model": "test", "mode": "live", "revision": "before",
+            "budget": {"max_calls": 16, "max_seconds": 180}}
     assert "pending" in runner.compare(base, {**base, "revision": "after"})["human_quality"]
     with pytest.raises(ValueError):
         runner.compare(base, {**base, "model": "other"})
+    with pytest.raises(ValueError):
+        runner.compare(base, {**base, "budget": {"max_calls": 2, "max_seconds": 180}})
 
 
 def test_live_evaluation_without_credentials_is_blocked_not_a_pass(monkeypatch):
@@ -37,7 +40,54 @@ def test_live_evaluation_without_credentials_is_blocked_not_a_pass(monkeypatch):
     monkeypatch.setenv("VIDA_AI_LLM_PROVIDER", "none")
     monkeypatch.delenv("VIDA_AI_LLM_API_KEY", raising=False)
     args = SimpleNamespace(fixtures=str(Path(__file__).resolve().parents[1]/"evals/assistant_fa_v1.json"),
-                           revision="test", mode="live")
+                           revision="test", mode="live", max_calls=16, max_seconds=180)
     result = runner.evaluate(args)
     assert result["status"] == "blocked" and result["summary"]["provider_calls"] == 0
     assert result["summary"]["cost"] is None and result["human_review"] == "pending"
+
+
+@pytest.mark.parametrize("failure", ["file", "first_turn"])
+def test_failed_file_or_setup_turn_fails_real_local_evaluation(monkeypatch, tmp_path, failure):
+    import json
+    from types import SimpleNamespace
+    import httpx
+    import fastapi.testclient
+    from contextlib import asynccontextmanager
+    from app.main import app
+    @asynccontextmanager
+    async def panel_only_lifespan(_):
+        yield
+    # Each standalone runner normally owns a fresh process. These two API
+    # regressions share a process, so don't restart the unrelated MCP manager.
+    monkeypatch.setattr(app.router, "lifespan_context", panel_only_lifespan)
+    original = fastapi.testclient.TestClient
+    for key in ("VIDA_PANEL_DB_PATH", "VIDA_PANEL_SECRET", "VIDA_PANEL_DEV_OUTBOX", "VIDA_PANEL_OUTBOX_DIR",
+                "VIDA_ENVIRONMENT", "VIDA_PANEL_ADMIN_EMAILS", "VIDA_AI_LLM_PROVIDER", "VIDA_AI_WEB_SEARCH"):
+        monkeypatch.setenv(key, "development" if key == "VIDA_ENVIRONMENT" else "")
+    monkeypatch.delenv("RENDER", raising=False)
+    class Client:
+        def __init__(self, app):
+            self.client = original(app)
+            self.turn = 0
+        def __enter__(self):
+            self.client.__enter__()
+            return self
+        def __exit__(self, *args):
+            return self.client.__exit__(*args)
+        def post(self, url, **kwargs):
+            if url == "/panel/api/files" and failure == "file":
+                return httpx.Response(503, json={"error": "upload_failed"})
+            if url == "/panel/api/chat":
+                self.turn += 1
+                if failure == "first_turn" and self.turn == 1:
+                    return httpx.Response(503, json={"error": "setup_failed"})
+            return self.client.post(url, **kwargs)
+    monkeypatch.setattr(fastapi.testclient, "TestClient", Client)
+    case = {"id": "regression", "turns": ["هدف: بار ضروری", "مفهوم انرژی چیست؟"], "modes": ["conversation"]}
+    if failure == "file":
+        case["csv"] = "value,unit\n580,W\n"
+    fixture = tmp_path/"fixture.json"
+    fixture.write_text(json.dumps({"rubric": [], "cases": [case]}))
+    result = runner.evaluate(SimpleNamespace(fixtures=str(fixture), revision="test", mode="offline",
+                                            max_calls=16, max_seconds=180, pricing=None))
+    assert result["summary"]["contract_fail"] == 1
