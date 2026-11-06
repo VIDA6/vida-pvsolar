@@ -25,6 +25,7 @@ from ..services.pv_sizing import size_system
 from ..services.pv_yield import estimate_yield
 from ..platform.bos import cable_calculation
 from .errors import PanelError
+from .engine_output import validate_result
 
 _NUMBER = "number"
 _TEXT = "text"
@@ -219,9 +220,7 @@ def run_tool(tool_key: str, raw_inputs: dict) -> dict:
         raise PanelError(422, "INPUT_INVALID", "ورودی با قرارداد موتور مهندسی سازگار نیست.") from exc
     except (ValueError, TypeError) as exc:
         raise PanelError(422, "ENGINE_REJECTED", "موتور مهندسی ورودی را نپذیرفت.") from exc
-    if not isinstance(result, dict):
-        raise PanelError(500, "ENGINE_INVALID", "خروجی موتور مهندسی قابل ذخیره نبود.")
-    return result
+    return validate_result(tool_key, result, model.model_dump())
 
 
 def chart_for(tool_key: str, result: dict) -> dict | None:
@@ -278,7 +277,10 @@ def _scalar_lines(body: dict) -> list[str]:
 def summarize(tool_key: str, result: dict) -> str:
     del tool_key
     body = result.get("result") if isinstance(result.get("result"), dict) else result
-    return "\n".join(_scalar_lines(body))
+    notice = {"FAIL": "بعضی کنترل‌های مهندسی رد شدند.",
+              "WARNING": "هشدارهای مؤثر نیازمند بررسی‌اند.",
+              "NOT_CHECKED": "نتیجه مقدماتی است؛ بخشی از کنترل‌ها انجام نشده‌اند."}.get(result.get("status"))
+    return "\n".join(([notice] if notice else []) + _scalar_lines(body))
 
 
 def markdown_report(analysis: dict) -> str:
