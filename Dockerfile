@@ -27,9 +27,14 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY app ./app
 COPY frontend ./frontend
 COPY README.md ./README.md
+COPY integrations/solarsanj/website ./integrations/solarsanj/website
 
 # Fail build if VIDA AI SPA assets were not packaged.
 RUN test -f /app/frontend/vida-ui/index.html
+RUN test -f /app/integrations/solarsanj/website/calculator4.html \
+    && test -f /app/integrations/solarsanj/website/data/panels.json \
+    && test -f /app/integrations/solarsanj/website/data/inverters.json \
+    && test -f /app/integrations/solarsanj/website/data/batteries.json
 
 # The process runs as vida and must be able to create the panel session database.
 RUN mkdir -p /app/data && chown vida:vida /app/data
@@ -38,3 +43,4 @@ USER vida
 EXPOSE 8080
 
 CMD ["python", "-m", "app.run"]
+

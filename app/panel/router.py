@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Literal
 from urllib.parse import quote
 
 from fastapi import APIRouter, FastAPI, File, Request, UploadFile
@@ -19,7 +18,6 @@ from . import (
     project_record,
     records,
     settings,
-    equipment_web,
     stage3_import,
     web_sources,
 )
@@ -203,16 +201,6 @@ class ExtendWrite(BaseModel):
 class ApproveWrite(BaseModel):
     model_config = ConfigDict(extra="forbid")
     project_id: str
-
-
-class EquipmentReviewWrite(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    decision: Literal["approve", "reject"]
-    equipment_type: Literal["PV_MODULE", "INVERTER", "BATTERY"]
-    model: str = Field(min_length=1, max_length=80)
-    source_url: str = Field(min_length=8, max_length=2000)
-    retrieved_at: str = Field(min_length=10, max_length=40)
-    specs: list[dict]
 
 
 def panel_error_handler(request: Request, exc: PanelError):
@@ -732,13 +720,6 @@ def admin_overview(request: Request):
         "transactions": tx,
         "services": services,
     }
-
-
-@router.post("/panel/api/admin/equipment-reviews")
-def admin_equipment_review(body: EquipmentReviewWrite, request: Request):
-    """Record an admin decision. This does not write the approved equipment catalog."""
-    actor = _admin(request)
-    return equipment_web.record_admin_review(actor_id=actor["id"], body=body.model_dump())
 
 
 @router.get("/panel/api/admin/users")

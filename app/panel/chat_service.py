@@ -539,17 +539,7 @@ def _perform_turn(
             if on_activity:
                 on_activity("catalog" if tool_id == "equipment_search" else "read")
             allow_urls = web_sources.allowlist(content, history)
-            collected = dict(decision.get("collected_inputs") or {})
-            if tool_id == "equipment_search":
-                collected.pop("current", None)
-                if web_sources.needs_live_web(content):
-                    collected["current"] = True
-            executed = execute_registered_tool(
-                tool_id,
-                collected,
-                allow_urls=allow_urls,
-                on_activity=on_activity,
-            )
+            executed = execute_registered_tool(tool_id, decision.get("collected_inputs") or {}, allow_urls=allow_urls)
             lang = decision.get("language") or "en"
             assistant_text = reference_message(tool_id, executed["result"], lang)
             if file_info:
@@ -560,29 +550,18 @@ def _perform_turn(
             marker = "catalog" if tool_id == "equipment_search" else "read"
             if marker not in activities:
                 activities.append(marker)
-            web = {}
-            if isinstance(executed.get("result"), dict):
-                web = executed["result"].get("web") if isinstance(executed["result"].get("web"), dict) else {}
-            if web.get("attempted") and "search" not in activities:
-                activities.append("search")
-            web_sources_meta = [
-                {"url": item.get("url"), "title": item.get("title") or ""}
-                for item in (web.get("sources") or [])
-                if isinstance(item, dict) and isinstance(item.get("url"), str)
-            ]
             orchestration = {
                 **decision,
                 "mode": "reference_result",
                 "assistant_message": assistant_text,
                 "collected_inputs": executed["inputs"],
                 "activities": activities,
-                "tables": web.get("comparison") or decision.get("tables") or [],
-                "web_sources": web_sources_meta or decision.get("web_sources") or [],
+                "web_sources": (executed["result"].get("sources") or decision.get("web_sources") or [])
+                    if tool_id == "equipment_search" else decision.get("web_sources") or [],
                 "analysis": {
                     "tool_id": tool_id,
                     "inputs": executed["inputs"],
                     "result": executed["result"],
-                    "data_source": "web" if web.get("candidates") else "catalog",
                 },
             }
             connection.execute(
@@ -770,3 +749,5 @@ def stream_turn(user, **kwargs) -> Iterator[str]:
             break
         kind, payload = item
         yield f"event: {kind}\ndata: {json.dumps(payload, ensure_ascii=False, default=str)}\n\n"
+
+
