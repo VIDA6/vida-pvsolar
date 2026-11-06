@@ -807,6 +807,11 @@ def test_chat_module_is_served(client):
     assert "خواندن فایل انجام شد" in module
     assert "محاسبه انجام شد" in module
     assert "data-vida=\"retry\"" in module
+    assert "id=\"vida-project-panel\"" in module
+    assert "نقشه و نمای سه‌بعدی" in module
+    assert "data-vida=\"map\"" not in module
+    assert "data-vida=\"stop\"" not in module
+    assert "VIDA_OCR_SERVICE_URL" not in module
     shell = client.get("/app.js").text
     assert "mountVidaChat" in shell
     assert "vida-chat-root" in shell

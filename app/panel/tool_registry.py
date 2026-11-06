@@ -109,9 +109,22 @@ def equipment_catalog_state() -> dict[str, Any]:
     path = os.getenv("VIDA_EQUIPMENT_DB_PATH", "data/equipment_catalog.sqlite3")
     info = catalog_status(path)
     return {
-        "setting": "VIDA_EQUIPMENT_DB_PATH",
         "state": info.get("state"),
         "record_count": info.get("record_count", 0),
+        "message_fa": (
+            "کاتالوگ محلی موجود نیست."
+            if info.get("state") == "EMPTY_NOT_INITIALIZED"
+            else "وضعیت کاتالوگ محلی خوانده شد."
+        ),
+    }
+
+
+def equipment_catalog_diagnostic() -> dict[str, Any]:
+    """Admin view. The setting name stays out of the ordinary chat reply."""
+    return {
+        **equipment_catalog_state(),
+        "setting": "VIDA_EQUIPMENT_DB_PATH",
+        "diagnostic": "مسیر کاتالوگ با VIDA_EQUIPMENT_DB_PATH تعیین می‌شود.",
     }
 
 
@@ -182,7 +195,7 @@ def _equipment_result(inputs: dict[str, Any]) -> dict[str, Any]:
         return {
             "status": "UNAVAILABLE",
             "rows": [],
-            "detail": "کاتالوگ تجهیزات در VIDA_EQUIPMENT_DB_PATH موجود نیست. مدلی ساخته نشد.",
+            "detail": "کاتالوگ محلی تجهیزات روی این سرور موجود نیست. مدلی ساخته نشد.",
         }
     try:
         rows = search_equipment(

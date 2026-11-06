@@ -69,7 +69,7 @@ html[lang=en] body{font-family:Manrope,sans-serif}
 @media(max-width:800px){.shared-capabilities ul{grid-template-columns:1fr}.comparison th,.comparison td{min-width:11rem;font-size:13px;padding:10px}.comparison th:first-child,.comparison td:first-child{min-width:9.5rem}.plan-card .price{font-size:32px}.plan-facts{margin-bottom:12px!important}}
 
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
-.vida-history{overflow:auto;flex:1;min-height:0;display:flex;flex-direction:column;gap:4px}
+.vida-history{overflow-x:hidden;overflow-y:auto;flex:1;min-height:0;display:flex;flex-direction:column;gap:4px}
 .vida-log{flex:1;min-height:0;overflow:auto;padding:18px 6vw 8px}
 .vida-status{max-width:830px;margin:0 auto 8px;min-height:1.2em;font-size:12px}
 .composer textarea.vida-input{height:auto;min-height:48px;max-height:180px;overflow:auto;line-height:1.55}
@@ -89,3 +89,47 @@ html[lang=en] body{font-family:Manrope,sans-serif}
 .recent.selected{border-color:var(--cyan);color:var(--ink)}
 @media(min-width:801px){.vida-suggestions{grid-template-columns:1fr 1fr}}
 @media(max-width:800px){.vida-log{padding-inline:16px}.composer-area{padding-inline:12px}.sidebar{position:absolute;inset-block:0;z-index:5;height:100%}.chat-app{position:relative}.vida-inputs dl{grid-template-columns:1fr}.vida-inputs dd{margin:0 0 10px}}
+
+html:has(.chat-app),body:has(.chat-app){height:100dvh;overflow:hidden}
+.chat-app{display:grid;height:100dvh;max-height:100dvh;min-height:0;overflow:hidden;grid-template-rows:minmax(0,1fr);grid-template-columns:258px minmax(0,1fr) minmax(240px,300px)}
+.chat-app.collapsed{grid-template-columns:minmax(0,1fr) minmax(240px,300px)}
+.chat-app.panel-collapsed{grid-template-columns:258px minmax(0,1fr)}
+.chat-app.collapsed.panel-collapsed{grid-template-columns:minmax(0,1fr)}
+.chat-app>.sidebar,.chat-app>.chat-main,.chat-app>.project-panel{min-width:0;min-height:0;max-height:100%}
+.chat-app>.sidebar{overflow:hidden}
+.chat-app>.chat-main{overflow:hidden}
+.chat-app.collapsed .sidebar,.chat-app.panel-collapsed .project-panel{display:none}
+.project-panel{min-height:0;overflow:auto;background:var(--panel2);border-inline-start:1px solid var(--line);padding:18px 16px}
+.project-panel h2,.project-panel h3{margin:14px 0 8px;font-size:15px}
+.project-fact{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--line);line-height:1.5}
+.project-fact b{text-align:end}
+.vida-thread{max-width:42rem;margin:0 auto}
+.chat-main .composer,.chat-main .vida-status,.chat-main .vida-alert{max-width:42rem}
+.chat-main .composer-tools{flex-wrap:wrap}
+.chat-main .vida-status{overflow-wrap:anywhere}
+.math{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;direction:ltr;unicode-bidi:isolate;display:inline-block}
+.math:is(div){display:block;margin:8px 0;overflow:auto}
+.vida-card{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:12px 0;background:var(--panel)}
+.vida-card details{margin-top:8px}
+.vida-card ul,.project-panel ul{margin:6px 0;padding-inline-start:1.2em}
+.sidebar .recent-row{display:flex;align-items:center;gap:4px;min-width:0}
+.sidebar .recent-row>button{width:auto;padding:6px 8px;font-size:11px}
+.sidebar .recent-row .recent{flex:1;min-width:0;text-align:start}
+.sidebar .recent-row>button:not(.recent){flex:none}
+.sidebar #vida-project-create,.sidebar #vida-project-search-form{display:flex;flex-direction:column;gap:6px;margin:8px 0;flex:none}
+.sidebar input{width:100%;border:1px solid var(--line);background:transparent;border-radius:6px;padding:8px}
+@media(min-width:801px){
+  .chat-app>.sidebar{position:static;inset:auto;height:auto;margin-inline-start:0;box-shadow:none}
+}
+@media(max-width:1100px){
+  .chat-app,.chat-app.panel-collapsed{grid-template-columns:220px minmax(0,1fr)}
+  .chat-app.collapsed,.chat-app.collapsed.panel-collapsed{grid-template-columns:minmax(0,1fr)}
+  .project-panel{position:absolute;inset-block:0;inset-inline-end:0;z-index:6;width:min(340px,92vw);max-height:none;box-shadow:0 0 0 100vmax #0008}
+  .chat-app.panel-collapsed .project-panel{display:none}
+  .chat-app:not(.panel-collapsed) .project-panel{display:block}
+}
+@media(max-width:800px){
+  .chat-app,.chat-app.collapsed,.chat-app.panel-collapsed,.chat-app.collapsed.panel-collapsed{grid-template-columns:minmax(0,1fr)}
+  .chat-app>.sidebar{position:absolute;inset-block:0;inset-inline-start:0;z-index:5;width:min(258px,86vw);height:100%;margin:0;box-shadow:0 0 0 100vmax #0008}
+  .chat-app.collapsed>.sidebar{display:none}
+}
