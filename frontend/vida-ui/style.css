@@ -89,3 +89,26 @@ html[lang=en] body{font-family:Manrope,sans-serif}
 .recent.selected{border-color:var(--cyan);color:var(--ink)}
 @media(min-width:801px){.vida-suggestions{grid-template-columns:1fr 1fr}}
 @media(max-width:800px){.vida-log{padding-inline:16px}.composer-area{padding-inline:12px}.sidebar{position:absolute;inset-block:0;z-index:5;height:100%}.chat-app{position:relative}.vida-inputs dl{grid-template-columns:1fr}.vida-inputs dd{margin:0 0 10px}}
+
+.chat-app{display:grid;grid-template-columns:258px minmax(0,1fr) minmax(240px,320px)}
+.chat-app.collapsed{grid-template-columns:minmax(0,1fr) minmax(240px,320px)}
+.chat-app.panel-collapsed{grid-template-columns:258px minmax(0,1fr)}
+.chat-app.collapsed.panel-collapsed{grid-template-columns:minmax(0,1fr)}
+.chat-app.collapsed .sidebar,.chat-app.panel-collapsed .project-panel{display:none}
+.project-panel{min-height:0;overflow:auto;background:var(--panel2);border-inline-start:1px solid var(--line);padding:18px 16px}
+.project-panel h2,.project-panel h3{margin:14px 0 8px;font-size:15px}
+.project-fact{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--line);line-height:1.5}
+.vida-thread{max-width:42rem;margin:0 auto}
+.chat-main .composer,.chat-main .vida-status,.chat-main .vida-alert{max-width:42rem}
+.math{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;direction:ltr;unicode-bidi:isolate;display:inline-block}
+.math:is(div){display:block;margin:8px 0;overflow:auto}
+.vida-card{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:12px 0;background:var(--panel)}
+.vida-card details{margin-top:8px}
+.sidebar #vida-project-create,.sidebar #vida-project-search-form{display:flex;flex-direction:column;gap:6px;margin:8px 0}
+.sidebar input{width:100%;border:1px solid var(--line);background:transparent;border-radius:6px;padding:8px}
+@media(max-width:1100px){
+  .chat-app,.chat-app.collapsed,.chat-app.panel-collapsed,.chat-app.collapsed.panel-collapsed{grid-template-columns:minmax(0,1fr)}
+  .project-panel{position:absolute;inset-block:0;inset-inline-end:0;z-index:6;width:min(340px,90vw);box-shadow:0 0 0 100vmax #0008}
+  .chat-app.panel-collapsed .project-panel{display:none}
+  .chat-app:not(.panel-collapsed) .project-panel{display:block}
+}

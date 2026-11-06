@@ -21,6 +21,13 @@ const state = {
   file: null,
   uploading: false,
   query: '',
+  projectQuery: '',
+  projects: [],
+  projectId: '',
+  project: null,
+  record: null,
+  analyses: [],
+  panelCollapsed: window.innerWidth < 1100,
   activity: '',
   booted: false,
   loaded: false,
@@ -85,6 +92,8 @@ function renderMarkdown(source) {
     fences.push(`<pre class="vida-code" dir="ltr" tabindex="0"><code>${code}</code></pre>`);
     return `@@FENCE${fences.length - 1}@@`;
   });
+  text = text.replace(/\$\$([^$]+)\$\$/g, '<div class="math" dir="ltr">$1</div>');
+  text = text.replace(/(^|[^$])\$([^$\n]+)\$/g, '$1<span class="math" dir="ltr">$2</span>');
   text = text.replace(/`([^`\n]+)`/g, '<code dir="ltr">$1</code>');
   text = text.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
   const lines = text.split('\n');
@@ -196,7 +205,7 @@ function inputList(meta) {
   if (!entries.length) return '';
   const esc = context.esc;
   const t = context.t;
-  return `<details class="vida-inputs" open><summary>${t('Inputs used', 'ورودی‌های مؤثر')}</summary><dl>${
+  return `<details class="vida-inputs"><summary>${t('Inputs used', 'ورودی‌های مؤثر')}</summary><dl>${
     entries.map(([key, value]) => `<dt dir="ltr">${esc(key)}</dt><dd dir="ltr">${esc(typeof value === 'object' ? JSON.stringify(value) : value)}</dd>`).join('')
   }</dl></details>`;
 }
@@ -219,6 +228,43 @@ function badge(meta, role) {
   return `<span class="vida-badge">${label}</span>`;
 }
 
+const RESULT_COPY = {
+  required_dc_kwp: ['Required DC power', 'توان DC موردنیاز', 'kWp'],
+  nominal_dc_kwp: ['Nominal DC power', 'توان نامی DC', 'kWp'],
+  module_count: ['Module count', 'تعداد ماژول', ''],
+  peak_load_kw: ['Peak load', 'بار پیک', 'kW'],
+  required_daily_energy_kwh: ['Daily energy', 'انرژی روزانه', 'kWh'],
+  annual_energy_kwh: ['Annual energy', 'انرژی سالانه', 'kWh'],
+  voltage_drop_v: ['Voltage drop', 'افت ولتاژ', 'V'],
+  voltage_drop_fraction: ['Voltage-drop fraction', 'کسری افت ولتاژ', ''],
+  power_loss_w: ['Power loss', 'تلفات توان', 'W'],
+  status: ['Engine status', 'وضعیت موتور', ''],
+};
+
+function resultCard(meta) {
+  if (!meta || meta.mode !== 'engineering_result') return resultTable(meta);
+  const t = context.t;
+  const esc = context.esc;
+  const rows = Array.isArray(meta.tables) ? meta.tables : [];
+  const body = rows.map((row) => {
+    const known = RESULT_COPY[row.parameter];
+    const label = known ? t(known[0], known[1]) : row.parameter;
+    const unit = known ? known[2] : '';
+    const value = `${row.value}${unit ? ` ${unit}` : ''}`;
+    return `<div class="project-fact"><span>${esc(label)}</span><b dir="ltr">${esc(value)}</b></div>`;
+  }).join('');
+  const assumptions = (meta.assumptions || []).slice(0, 4).map((item) => `<li>${esc(item)}</li>`).join('');
+  const limitations = (meta.limitations || []).slice(0, 4).map((item) => `<li>${esc(item)}</li>`).join('');
+  const raw = rows.map((row) => `<div class="project-fact"><span dir="ltr">${esc(row.parameter)}</span><b dir="ltr">${esc(row.value)}</b></div>`).join('');
+  return `<section class="vida-card">
+    <b>${t('Engineering result', 'نتیجه مهندسی')}</b>
+    ${body || `<p>${t('The engine returned no scalar result.', 'موتور مقدار عددی برنگرداند.')}</p>`}
+    ${assumptions ? `<p>${t('Assumptions', 'فرض‌ها')}</p><ul>${assumptions}</ul>` : ''}
+    ${limitations ? `<p>${t('Limitations', 'محدودیت‌ها')}</p><ul>${limitations}</ul>` : ''}
+    <details><summary>${t('Technical names', 'نام‌های فنی')}</summary>${raw}</details>
+  </section>`;
+}
+
 function messageView(message, index) {
   const esc = context.esc;
   const t = context.t;
@@ -237,7 +283,7 @@ function messageView(message, index) {
     ${activityList(meta)}
     ${sourceList(meta)}
     ${inputList(meta)}
-    ${resultTable(meta)}
+    ${resultCard(meta)}
     ${resultChart(meta)}
     ${report}
   </article>`;
@@ -307,8 +353,8 @@ function fileNote() {
     return t('PDF, text, CSV, Excel, and image text can be read on this server.', 'خواندن PDF، متن، CSV، Excel و متن تصویر روی این سرور فعال است.');
   }
   return t(
-    'PDF, text, CSV, and Excel can be attached. Image text stays unread until VIDA_OCR_SERVICE_URL is set.',
-    'PDF، متن، CSV و Excel را می‌توان پیوست کرد. متن تصویر تا تنظیم VIDA_OCR_SERVICE_URL خوانده نمی‌شود.',
+    'PDF, text, CSV, and Excel can be attached. Image text is not read on this server.',
+    'PDF، متن، CSV و Excel را می‌توان پیوست کرد. متن تصویر روی این سرور خوانده نمی‌شود.',
   );
 }
 
@@ -333,6 +379,59 @@ function modelNote() {
   return state.llm || state.webSearch ? offline + web : '';
 }
 
+function factValue(section, key) {
+  const facts = (state.record && state.record.facts) || [];
+  return facts.find((item) => item.section === section && item.key === key) || null;
+}
+
+function projectPanel() {
+  const t = context.t;
+  const esc = context.esc;
+  if (!state.project) {
+    return `<aside class="project-panel" id="vida-project-panel">
+      <h2>${t('Project', 'پروژه')}</h2>
+      <p class="muted">${t('This conversation is not linked to a project.', 'این گفتگو به پروژه‌ای وصل نیست.')}</p>
+      <p class="muted">${t('A map and a 3D view are not connected to this workspace.', 'نقشه و نمای سه‌بعدی به این محیط وصل نیست.')}</p>
+    </aside>`;
+  }
+  const project = state.project;
+  const rows = [
+    ['site', 'note', t('Site', 'محل')],
+    ['system', 'mount', t('Mounting', 'نوع نصب')],
+    ['loads', 'peak_load_kw', t('Peak load', 'بار پیک')],
+    ['loads', 'required_daily_energy_kwh', t('Daily energy', 'انرژی روزانه')],
+    ['assumptions', 'note', t('Assumptions', 'فرض‌ها')],
+    ['constraints', 'note', t('Constraints', 'محدودیت‌ها')],
+  ];
+  const facts = rows.map(([section, key, label]) => {
+    const found = factValue(section, key);
+    const value = found ? `${found.value}${found.unit ? ` ${found.unit}` : ''}` : t('Not recorded', 'ثبت نشده');
+    return `<div class="project-fact"><span>${esc(label)}</span><b dir="ltr">${esc(value)}</b></div>`;
+  }).join('');
+  const missing = rows.filter(([section, key]) => !factValue(section, key)).map(([, , label]) => esc(label));
+  const files = [];
+  const seenFiles = new Set();
+  state.messages.forEach((message) => {
+    const file = message.meta && message.meta.file;
+    if (!file || !file.filename || seenFiles.has(file.filename)) return;
+    seenFiles.add(file.filename);
+    files.push(`<li>${esc(file.filename)} <span dir="ltr">${esc(file.status || '')}</span></li>`);
+  });
+  const analyses = state.analyses.filter((item) => item.project_id === project.id || item.conversation_id === state.activeId);
+  const analysisList = analyses.slice(0, 8).map((item) => `<li><a href="/panel/api/analyses/${esc(item.id)}/report">${esc(item.tool_title || item.tool_key)}</a> <span dir="ltr">${esc(item.status || '')}</span>${item.needs_recalculation ? ` · ${t('needs recalculation', 'نیازمند محاسبهٔ مجدد')}` : ''}</li>`).join('');
+  return `<aside class="project-panel" id="vida-project-panel">
+    <h2>${esc(project.name || t('Project', 'پروژه'))}</h2>
+    <p class="muted">${esc(project.location_note || t('No location note.', 'یادداشت محل ثبت نشده است.'))}</p>
+    ${facts}
+    <p>${t('Missing', 'ناقص')}: ${missing.length ? missing.join('، ') : t('none of the shown fields', 'هیچ‌کدام از این فیلدها')}</p>
+    <h3>${t('Files in this conversation', 'فایل‌های همین گفتگو')}</h3>
+    ${files.length ? `<ul>${files.join('')}</ul>` : `<p class="muted">${t('No file is attached to this conversation.', 'فایلی به این گفتگو وصل نیست.')}</p>`}
+    <h3>${t('Analyses and reports', 'تحلیل‌ها و گزارش‌ها')}</h3>
+    ${analysisList ? `<ul>${analysisList}</ul>` : `<p class="muted">${t('No saved analysis for this project.', 'تحلیل ذخیره‌شده‌ای برای این پروژه نیست.')}</p>`}
+    <p class="muted">${t('A map and a 3D view are not connected to this project.', 'نقشه و نمای سه‌بعدی به این پروژه وصل نیست.')}</p>
+  </aside>`;
+}
+
 function shell() {
   const t = context.t;
   const conversations = state.conversations.map((item) => {
@@ -344,7 +443,17 @@ function shell() {
       <button type="button" data-vida="delete" data-id="${context.esc(item.id)}">${t('Delete', 'حذف')}</button>
     </div>`;
   }).join('') || `<p class="muted">${t('No saved conversations yet.', 'هنوز گفتگویی ذخیره نشده است.')}</p>`;
-  return `<div class="chat-app ${state.collapsed ? 'collapsed' : ''}">
+  const projectQuery = state.projectQuery.trim();
+  const projects = state.projects.filter((item) => !projectQuery || String(item.name || '').includes(projectQuery)).map((item) => {
+    const selected = item.id === state.projectId ? ' selected' : '';
+    return `<div class="recent-row${selected}">
+      <button type="button" class="recent${selected}" data-vida="project" data-id="${context.esc(item.id)}">${context.esc(item.name || t('Project', 'پروژه'))}</button>
+      <button type="button" data-vida="rename-project" data-id="${context.esc(item.id)}">${t('Rename', 'تغییر نام')}</button>
+      <button type="button" data-vida="archive-project" data-id="${context.esc(item.id)}">${t('Archive', 'بایگانی')}</button>
+    </div>`;
+  }).join('') || `<p class="muted">${t('No project yet.', 'هنوز پروژه‌ای نیست.')}</p>`;
+  const classes = `chat-app${state.collapsed ? ' collapsed' : ''}${state.panelCollapsed ? ' panel-collapsed' : ''}`;
+  return `<div class="${classes}">
     <aside class="sidebar" id="vida-conversations">
       ${context.brand()}
       <button type="button" class="newchat" data-vida="new">${t('New chat', 'گفتگوی جدید')}</button>
@@ -354,18 +463,30 @@ function shell() {
       </form>
       <div class="side-label">${t('CONVERSATIONS', 'گفتگوها')}</div>
       <div class="vida-history">${conversations}</div>
+      <div class="side-label">${t('PROJECTS', 'پروژه‌ها')}</div>
+      <form id="vida-project-search-form">
+        <label class="sr-only" for="vida-project-search">${t('Search projects', 'جست‌وجوی پروژه‌ها')}</label>
+        <input id="vida-project-search" value="${context.esc(state.projectQuery)}" placeholder="${t('Search projects', 'جست‌وجوی پروژه‌ها')}">
+      </form>
+      <div class="vida-history">${projects}</div>
+      <form id="vida-project-create">
+        <label class="sr-only" for="vida-project-name">${t('New project name', 'نام پروژهٔ جدید')}</label>
+        <input id="vida-project-name" placeholder="${t('New project name', 'نام پروژهٔ جدید')}">
+        <button type="submit">${t('Create project', 'ساخت پروژه')}</button>
+      </form>
     </aside>
     <section class="chat-main">
       <div class="chat-top">
         <button type="button" data-vida="sidebar" aria-controls="vida-conversations" aria-expanded="${state.collapsed ? 'false' : 'true'}" aria-label="${t('Conversations', 'گفتگوها')}">☰</button>
         <div class="title">VIDA AI</div>
         <div>
+          <button type="button" data-vida="panel" aria-controls="vida-project-panel" aria-expanded="${state.panelCollapsed ? 'false' : 'true'}">${t('Project', 'پروژه')}</button>
           <button type="button" data-action="language" aria-label="${t('Change language', 'تغییر زبان')}">${t('فا', 'EN')}</button>
           <button type="button" data-action="theme" aria-label="${t('Toggle theme', 'تغییر زمینه')}">${t('Theme', 'زمینه')}</button>
           <button type="button" data-vida="logout">${t('Sign out', 'خروج')}</button>
         </div>
       </div>
-      <div class="vida-log" role="log" aria-live="polite" aria-busy="${state.busy ? 'true' : 'false'}">${transcript()}</div>
+      <div class="vida-log" role="log" aria-live="polite" aria-busy="${state.busy ? 'true' : 'false'}"><div class="vida-thread">${transcript()}</div></div>
       <div class="composer-area">
         <p class="vida-status" role="status">${state.busy ? context.esc(state.activity || t('VIDA is reading the message. A complete tool request runs once.', 'ویدا در حال خواندن پیام است. درخواست کامل ابزار یک‌بار اجرا می‌شود.')) : context.esc(state.error ? '' : modelNote())}</p>
         <form id="vida-composer-form">
@@ -385,6 +506,7 @@ function shell() {
         ${errorView()}
       </div>
     </section>
+    ${projectPanel()}
   </div>`;
 }
 
@@ -432,6 +554,26 @@ function bind() {
       paint();
     });
   });
+  root.querySelector('#vida-project-search-form')?.addEventListener('submit', (event) => {
+    event.preventDefault();
+    state.projectQuery = root.querySelector('#vida-project-search')?.value || '';
+    paint();
+  });
+  root.querySelector('#vida-project-create')?.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const name = root.querySelector('#vida-project-name')?.value.trim();
+    if (!name) return;
+    api('/panel/api/projects', {method: 'POST', mutate: true, body: {name}}).then((project) => {
+      state.projectId = project.id;
+      state.project = project;
+      state.record = {facts: []};
+      state.panelCollapsed = false;
+      return refreshProjects();
+    }).then(paint).catch((error) => {
+      state.error = error;
+      paint();
+    });
+  });
   root.querySelector('#vida-file')?.addEventListener('change', (event) => {
     const selected = event.target.files && event.target.files[0];
     if (!selected) return;
@@ -449,11 +591,39 @@ function paint() {
   bind();
 }
 
+async function refreshProjects() {
+  const list = await api('/panel/api/projects');
+  state.projects = (list && list.projects) || [];
+}
+
+async function refreshAnalyses() {
+  const list = await api('/panel/api/analyses');
+  state.analyses = (list && list.analyses) || [];
+}
+
+async function showProject(id) {
+  if (!id) {
+    state.projectId = '';
+    state.project = null;
+    state.record = null;
+    return;
+  }
+  const [project, record] = await Promise.all([
+    api(`/panel/api/projects/${encodeURIComponent(id)}`),
+    api(`/panel/api/projects/${encodeURIComponent(id)}/record`),
+  ]);
+  state.projectId = id;
+  state.project = project;
+  state.record = record;
+}
+
 async function boot() {
   try {
     const [status, list] = await Promise.all([
       api('/panel/api/status'),
       api('/panel/api/conversations'),
+      refreshProjects().catch(() => null),
+      refreshAnalyses().catch(() => null),
     ]);
     state.llm = status.llm || null;
     state.webSearch = status.web_search || null;
@@ -494,6 +664,12 @@ async function openConversation(id, collapse = true) {
   state.messages = data.messages || [];
   state.error = null;
   if (collapse && window.innerWidth < 801) state.collapsed = true;
+  if (data.project_id) await showProject(data.project_id);
+  else {
+    state.projectId = '';
+    state.project = null;
+    state.record = null;
+  }
 }
 
 async function refreshList() {
@@ -522,7 +698,7 @@ async function submit(preset) {
       const created = await api('/panel/api/conversations', {
         method: 'POST',
         mutate: true,
-        body: {title: text.slice(0, 80)},
+        body: {title: text.slice(0, 80), project_id: state.projectId || null},
       });
       if (!created || !created.id) {
         const missing = new Error('Conversation was not created.');
@@ -540,6 +716,9 @@ async function submit(preset) {
       file_id: state.file ? state.file.id : undefined,
     });
     state.messages = (data.conversation && data.conversation.messages) || state.messages;
+    if (data.conversation && data.conversation.project_id) state.projectId = data.conversation.project_id;
+    await refreshAnalyses().catch(() => null);
+    if (state.projectId) await showProject(state.projectId).catch(() => null);
     state.draft = '';
     state.file = null;
     state.pendingId = '';
@@ -662,6 +841,9 @@ function onClick(event) {
   if (action === 'sidebar') {
     state.collapsed = !state.collapsed;
     paint();
+  } else if (action === 'panel') {
+    state.panelCollapsed = !state.panelCollapsed;
+    paint();
   } else if (action === 'new') {
     forgetConversation();
     state.error = null;
@@ -718,6 +900,49 @@ function onClick(event) {
     api(`/panel/api/conversations/${encodeURIComponent(id)}`, {method: 'DELETE', mutate: true}).then(() => {
       if (id === state.activeId) forgetConversation();
       return refreshList();
+    }).then(paint).catch((error) => {
+      state.error = error;
+      paint();
+    });
+  } else if (action === 'project') {
+    showProject(button.dataset.id).then(() => {
+      state.panelCollapsed = false;
+      paint();
+    }).catch((error) => {
+      state.error = error;
+      paint();
+    });
+  } else if (action === 'rename-project') {
+    const title = window.prompt(context.t('Project name', 'نام پروژه'), '');
+    if (!title || !title.trim()) return;
+    api(`/panel/api/projects/${encodeURIComponent(button.dataset.id)}`, {
+      method: 'PATCH',
+      mutate: true,
+      body: {name: title.trim()},
+    }).then((project) => {
+      if (project.id === state.projectId) state.project = project;
+      return refreshProjects();
+    }).then(paint).catch((error) => {
+      state.error = error;
+      paint();
+    });
+  } else if (action === 'archive-project') {
+    const confirmed = window.confirm(context.t(
+      'Archive this project? Saved calculations stay.',
+      'این پروژه بایگانی شود؟ محاسبه‌های ذخیره‌شده می‌مانند.',
+    ));
+    if (!confirmed) return;
+    api(`/panel/api/projects/${encodeURIComponent(button.dataset.id)}`, {
+      method: 'PATCH',
+      mutate: true,
+      body: {archived: true},
+    }).then(() => {
+      if (button.dataset.id === state.projectId) {
+        state.projectId = '';
+        state.project = null;
+        state.record = null;
+      }
+      return refreshProjects();
     }).then(paint).catch((error) => {
       state.error = error;
       paint();
