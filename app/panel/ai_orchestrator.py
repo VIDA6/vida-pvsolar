@@ -1019,6 +1019,7 @@ def _orchestrate_with_model(
             inputs["equipment_type"] = chosen[0]
         else:
             inputs.pop("equipment_type", None)
+        inputs.pop("current", None)
         if web_sources.needs_live_web(text):
             inputs["freshness"] = "current"
         if not inputs.get("query") and not inputs.get("equipment_type"):
@@ -1290,6 +1291,37 @@ def _engineering_chat(
 
 
 
+def _equipment_request(text: str) -> dict[str, Any] | None:
+    """Route an equipment lookup to equipment_search, including when the web is off."""
+    if web_sources.explicit_calculation(text):
+        return None
+    types = _equipment_types(text)
+    wants = (
+        _asks_catalog(text)
+        or web_sources.needs_live_web(text)
+        or "مشخصات" in text
+        or "specification" in text.lower()
+    )
+    if not wants:
+        return None
+    if len(types) > 1:
+        return {"clarify": True}
+    if not types and not _asks_catalog(text):
+        return None
+    inputs: dict[str, Any] = {}
+    if len(types) == 1:
+        inputs["equipment_type"] = types[0]
+    query = _catalog_query(text)
+    if query:
+        inputs["query"] = query
+    if web_sources.needs_live_web(text):
+        inputs["freshness"] = "current"
+        inputs["query"] = text[:500]
+    if not inputs:
+        return {"clarify_query": True}
+    return {"inputs": inputs}
+
+
 def _asks_catalog(text: str) -> bool:
     folded = text.lower()
     return ("کاتالوگ" in text or "catalog" in folded or
@@ -1307,8 +1339,9 @@ def _catalog_query(text: str) -> str | None:
         "catalog", "search", "find", "the", "module", "inverter", "battery",
         "نشان", "بده", "یک",
         "را", "از", "در", "به", "برای", "لطفا", "مشخصات", "فنی", "قیمت", "روز", "چیست", "است", "دیتاشیت",
-        "پنلهای", "پنل‌ها", "خورشیدی", "و", "بگو", "جستجو", "جست‌وجو",
+        "پنلهای", "پنل‌ها", "خورشیدی", "و", "بگو", "جستجو", "جست‌وجو", "رسمی", "منبع", "امروز", "بازار",
         "panel", "solar", "a", "an", "for", "of", "please", "specifications", "datasheet", "current", "price", "today",
+        "official",
     }
     kept = [token for token in tokens if token not in skip and token.lower() not in skip]
     if kept:
@@ -1429,6 +1462,49 @@ def orchestrate(
             "llm": {"used": False, "status": llm_meta},
         }
     search_info = web_sources.status()
+    equipment_request = None if preferred_tool else _equipment_request(text)
+    if equipment_request and equipment_request.get("clarify"):
+        return {
+            "mode": "clarification",
+            "language": lang,
+            "tool_id": "equipment_search",
+            "needs_clarification": True,
+            "assistant_message": (
+                "بیش از یک نوع تجهیزات در پیام آمده است. پنل، اینورتر یا باتری را مشخص کنید."
+                if lang == "fa"
+                else "More than one equipment type was named. Choose a module, inverter, or battery."
+            ),
+            "collected_inputs": {},
+            "tables": [],
+            "charts": None,
+            "analysis": None,
+            "llm": {"used": False, "status": llm_meta},
+        }
+    if equipment_request and equipment_request.get("clarify_query"):
+        return {
+            "mode": "clarification",
+            "language": lang,
+            "tool_id": "equipment_search",
+            "needs_clarification": True,
+            "assistant_message": (
+                "نام سازنده یا مدل را بنویسید تا همان رکورد جست‌وجو شود."
+                if lang == "fa"
+                else "Write the manufacturer or model so the search stays on that record."
+            ),
+            "collected_inputs": {},
+            "tables": [],
+            "charts": None,
+            "analysis": None,
+            "llm": {"used": False, "status": llm_meta},
+        }
+    if equipment_request and equipment_request.get("inputs") and "equipment_search" in registered:
+        return _lookup_decision(
+            tool_id="equipment_search",
+            inputs=equipment_request["inputs"],
+            lang=lang,
+            llm_meta=llm_meta,
+            execute=execute,
+        )
     if (
         not preferred_tool
         and not conceptual
@@ -1518,64 +1594,6 @@ def orchestrate(
             },
             "llm": {"used": False, "status": llm_meta},
         }
-    if (
-        not preferred_tool
-        and not conceptual
-        and _asks_catalog(text)
-        and not web_sources.explicit_calculation(text)
-        and "equipment_search" in registered
-    ):
-        chosen = _equipment_types(text)
-        if len(chosen) > 1:
-            return {
-                "mode": "clarification",
-                "language": lang,
-                "tool_id": "equipment_search",
-                "needs_clarification": True,
-                "assistant_message": (
-                    "بیش از یک نوع تجهیزات در پیام آمده است. پنل، اینورتر یا باتری را مشخص کنید."
-                    if lang == "fa"
-                    else "More than one equipment type was named. Choose a module, inverter, or battery."
-                ),
-                "collected_inputs": {},
-                "tables": [],
-                "charts": None,
-                "analysis": None,
-                "llm": {"used": False, "status": llm_meta},
-            }
-        catalog_inputs: dict[str, Any] = {}
-        query = _catalog_query(text)
-        if query:
-            catalog_inputs["query"] = query
-        if len(chosen) == 1:
-            catalog_inputs["equipment_type"] = chosen[0]
-        if web_sources.needs_live_web(text):
-            catalog_inputs["freshness"] = "current"
-            catalog_inputs["query"] = text[:500]
-        if not catalog_inputs:
-            return {
-                "mode": "clarification",
-                "language": lang,
-                "tool_id": "equipment_search",
-                "needs_clarification": True,
-                "assistant_message": (
-                    "نام سازنده یا مدل را بنویسید تا همان رکورد کاتالوگ جست‌وجو شود."
-                    if lang == "fa"
-                    else "Write the manufacturer or model so the catalog search stays on that record."
-                ),
-                "collected_inputs": {},
-                "tables": [],
-                "charts": None,
-                "analysis": None,
-                "llm": {"used": False, "status": llm_meta},
-            }
-        return _lookup_decision(
-            tool_id="equipment_search",
-            inputs=catalog_inputs,
-            lang=lang,
-            llm_meta=llm_meta,
-            execute=execute,
-        )
     if (
         llm_meta["enabled"]
         and conceptual
@@ -1769,5 +1787,3 @@ def orchestrate(
         },
         "llm": {"used": bool(routed), "status": llm_meta},
     }
-
-
