@@ -556,6 +556,8 @@ def _perform_turn(
                 "assistant_message": assistant_text,
                 "collected_inputs": executed["inputs"],
                 "activities": activities,
+                "web_sources": (executed["result"].get("sources") or decision.get("web_sources") or [])
+                    if tool_id == "equipment_search" else decision.get("web_sources") or [],
                 "analysis": {
                     "tool_id": tool_id,
                     "inputs": executed["inputs"],
@@ -747,3 +749,5 @@ def stream_turn(user, **kwargs) -> Iterator[str]:
             break
         kind, payload = item
         yield f"event: {kind}\ndata: {json.dumps(payload, ensure_ascii=False, default=str)}\n\n"
+
+

@@ -11,14 +11,15 @@ delete operations are not registered for the model.
 from __future__ import annotations
 
 import os
+import sqlite3
 from pathlib import Path
 from typing import Any
 
-from app.services.equipment_catalog import catalog_status, search_equipment
+from app.services.equipment_catalog import catalog_status, search_equipment, get_equipment
 
 from .engineering import TOOLS, normalize_inputs, run_tool, tool_catalog
 from .errors import PanelError
-from . import web_sources
+from . import web_sources, equipment_web, solarsanj_catalog
 
 # Execution statuses advertised to clients and operators.
 STATUS_LIVE = "LIVE"
@@ -78,6 +79,8 @@ def _equipment_fields() -> list[dict[str, Any]]:
             "group": None,
             "options": ["PV_MODULE", "INVERTER", "BATTERY"],
         },
+        {"name": "freshness", "type": "select", "required": False, "label": "freshness",
+         "group": None, "options": ["local", "current"]},
     ]
 
 
@@ -161,7 +164,8 @@ def list_registry() -> list[dict[str, Any]]:
         _reference_row(
             "equipment_search",
             "Equipment catalog search",
-            "Read stored rows from the VIDA equipment catalog. Do not invent a manufacturer or model.",
+            "Search local and supplied SolarSanj equipment, falling back to cited web documents when unavailable, "
+            "incomplete, or freshness=current. Web/imported rows require admin review, never automatic design approval.",
             _equipment_fields(),
             "app.services.equipment_catalog",
         )
@@ -186,7 +190,7 @@ def get_tool(tool_id: str) -> dict[str, Any]:
     raise PanelError(404, "TOOL_NOT_REGISTERED", "ابزار در رجیستری VIDA ثبت نشده است.")
 
 
-def _equipment_result(inputs: dict[str, Any]) -> dict[str, Any]:
+def _local_equipment_result(inputs: dict[str, Any]) -> dict[str, Any]:
     path = os.getenv("VIDA_EQUIPMENT_DB_PATH", "data/equipment_catalog.sqlite3")
     info = catalog_status(path)
     query = inputs.get("query") if isinstance(inputs.get("query"), str) else None
@@ -228,6 +232,54 @@ def _equipment_result(inputs: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _equipment_result(inputs: dict[str, Any]) -> dict[str, Any]:
+    try:
+        local = _local_equipment_result(inputs)
+    except (sqlite3.DatabaseError, OSError):
+        local = {"status": "UNAVAILABLE", "rows": [], "detail": "کاتالوگ محلی قابل خواندن نیست."}
+    path = os.getenv("VIDA_EQUIPMENT_DB_PATH", "data/equipment_catalog.sqlite3")
+    query, kind = inputs.get("query"), inputs.get("equipment_type")
+    candidates = solarsanj_catalog.search(query, kind)
+    rows = local.get("rows", [])
+    # Include persisted specs and provenance, not just identity labels.
+    if rows:
+        matches = search_equipment(path, query=query, equipment_type=kind, limit=5)
+        for row, match in zip(rows, matches):
+            full = get_equipment(path, match["catalog_id"], match["revision"]) or {}
+            row.update({"catalog_id": match["catalog_id"], "revision": match["revision"],
+                        "specifications": {field: {"value": full[field], "unit": unit}
+                            for field, unit in equipment_web.SPEC_UNITS.get(row["equipment_type"], {}).items()
+                            if full.get(field) is not None},
+                        "sources": full.get("sources") or [], "origin": "LOCAL_CATALOG"})
+    combined = rows + [candidate for candidate in candidates if not any(
+        (candidate["equipment_type"], candidate["manufacturer"].casefold(), candidate["model"].casefold()) ==
+        (row["equipment_type"], str(row["manufacturer"]).casefold(), str(row["model"]).casefold()) for row in rows)]
+    trusted = any(row.get("verification_status") == "VERIFIED"
+                  and len(row.get("specifications") or {}) >= 3 for row in rows)
+    current = inputs.get("freshness") == "current" or web_sources.needs_live_web(str(query or ""))
+    need_web = current or not trusted
+    web = equipment_web.search(str(query or kind or "solar equipment"), kind) if need_web else {
+        "status": "NOT_NEEDED", "rows": [], "sources": []}
+    all_rows = (web.get("rows", []) + combined) if current or not trusted else (combined + web.get("rows", []))
+    unique = []
+    seen = set()
+    for row in all_rows:
+        identity = (row.get("equipment_type"), str(row.get("manufacturer")).casefold(),
+                    str(row.get("model")).casefold(), row.get("origin", "WEB"))
+        if identity not in seen:
+            seen.add(identity)
+            unique.append(row)
+    detail = str(web.get("detail") or "")
+    if candidates:
+        detail = "اطلاعات سولارسنج دادهٔ واردشده و نیازمند بررسی است؛ دیتاشیت رسمی یا قیمت روز تأیید نشده است. " + detail
+    if not unique:
+        detail = str(local.get("detail") or "") + " " + detail
+    return {"status": "FOUND" if unique else local["status"], "rows": unique[:10],
+            "local_status": local["status"], "web_status": web["status"], "detail": detail.strip(),
+            "sources": web.get("sources", []), "web_documents": web.get("documents", []),
+            "quota_charged": False, "catalog_updated": False}
+
+
 def reference_message(tool_id: str, result: dict[str, Any], language: str) -> str:
     """Server-owned text for a read-only lookup. It is not an engineering calculation."""
     status = str(result.get("status") or "")
@@ -247,6 +299,33 @@ def reference_message(tool_id: str, result: dict[str, Any], language: str) -> st
                 f"{row.get('manufacturer') or ''} {row.get('model') or ''} "
                 f"({row.get('equipment_type') or ''}, {row.get('verification_status') or ''})".strip()
             )
+            if row.get("verification_status") != "VERIFIED":
+                lines.append("نیازمند بررسی؛ برای طراحی تأیید نشده است." if language == "fa"
+                             else "Needs review; not approved for design.")
+            if row.get("source"):
+                lines.append(f"{row['source']}@{row.get('source_version', '')}")
+            for source in row.get("sources") or []:
+                if not isinstance(source, dict):
+                    continue
+                reference = source.get("source_reference")
+                if reference:
+                    lines.append("Source: " + " / ".join(str(source[key]) for key in
+                        ("source_reference", "document_revision", "source_date", "verification_status")
+                        if source.get(key) is not None))
+            for key in ("source_url", "datasheet_url"):
+                if row.get(key):
+                    lines.append(f"{key}: {row[key]}")
+            specs = row.get("specifications") or {}
+            if isinstance(specs, dict):
+                lines.extend(["| Parameter | Value | Unit |", "| --- | --- | --- |"])
+                for field, fact in specs.items():
+                    if isinstance(fact, dict):
+                        lines.append(f"| {field} | {fact.get('value', '—')} | {fact.get('unit', '')} |")
+            if row.get("retrieved_at"):
+                lines.append(f"Retrieved: {row['retrieved_at']}")
+            for offer in row.get("offers") or []:
+                lines.append("Offer: " + " / ".join(str(offer.get(key, "")) for key in
+                    ("seller", "price", "currency", "market", "observed_date", "conditions", "source_url")))
         if not rows and not detail:
             lines.append("رکوردی برنگشت." if language == "fa" else "No row was returned.")
         return "\n".join(lines)
@@ -269,7 +348,11 @@ def execute_registered_tool(
     """Secure server-side execution entry used by the orchestrator and APIs."""
     get_tool(tool_id)
     if tool_id == "equipment_search":
-        cleaned = {key: inputs.get(key) for key in ("query", "equipment_type") if inputs.get(key) not in (None, "")}
+        cleaned = {key: inputs.get(key) for key in ("query", "equipment_type", "freshness") if inputs.get(key) not in (None, "")}
+        if (cleaned.get("equipment_type") not in (None, "PV_MODULE", "INVERTER", "BATTERY")
+                or cleaned.get("freshness") not in (None, "local", "current")
+                or ("query" in cleaned and (not isinstance(cleaned["query"], str) or len(cleaned["query"]) > 500))):
+            raise PanelError(422, "EQUIPMENT_QUERY_INVALID", "ورودی جست‌وجوی تجهیزات معتبر نیست.")
         return {
             "tool_id": tool_id,
             "execution_status": STATUS_LIVE,
@@ -292,3 +375,5 @@ def execute_registered_tool(
         "inputs": normalized if normalized else inputs,
         "result": result,
     }
+
+

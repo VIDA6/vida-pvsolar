@@ -54,6 +54,16 @@ def _index() -> tuple[dict[str, str], ...]:
         path = _ROOT / relative
         if path.is_file():
             rows.extend(_passages(path))
+    # Imported public pages are source data, not verified engineering methods.
+    # JavaScript/CSS are never executed or included in model instructions.
+    from .web_sources import _html_text
+    website = _ROOT / "integrations/solarsanj/website"
+    for path in sorted(website.glob("*.html")):
+        text = _html_text(path.read_text(encoding="utf-8", errors="replace"))
+        for start in range(0, min(len(text), 30000), 850):
+            rows.append({"source": path.relative_to(_ROOT).as_posix(), "version": _version(path),
+                         "title": "SolarSanj " + path.stem, "text": text[start:start + 850],
+                         "verification_status": "UNVERIFIED", "source_type": "USER_SUPPLIED_WEBSITE"})
     return tuple(rows)
 
 
@@ -66,6 +76,10 @@ def retrieve(query: str, limit: int = 3) -> list[dict[str, Any]]:
     for row in _index():
         haystack = f"{row['title']} {row['text']}".lower()
         score = sum(1 for token in tokens if token in haystack)
+        if row.get("source_type") == "USER_SUPPLIED_WEBSITE":
+            identifiers = [token for token in tokens if re.search(r"[a-z]", token) and re.search(r"\d", token)]
+            if score < 2 or any(token not in haystack for token in identifiers):
+                continue
         if score:
             scored.append((score, row))
     scored.sort(key=lambda item: item[0], reverse=True)
@@ -79,8 +93,14 @@ def source_note(query: str, language: str) -> tuple[str, list[dict[str, Any]]]:
             lines = ["منابع مخزن (مرجع، نه مجوز اجرا):"]
         else:
             lines = ["Repository sources (reference only, not permission to execute):"]
+        seen = set()
         for row in passages:
-            lines.append(f"- {row['source']}@{row['version']} — {row['title']}")
+            identity = (row["source"], row["version"])
+            if identity in seen:
+                continue
+            seen.add(identity)
+            suffix = " — نیازمند بررسی" if row.get("verification_status") == "UNVERIFIED" else ""
+            lines.append(f"- {row['source']}@{row['version']} — {row['title']}{suffix}")
         return "\n".join(lines), passages
     if asks_for_source(query):
         if language == "fa":
@@ -89,3 +109,5 @@ def source_note(query: str, language: str) -> tuple[str, list[dict[str, Any]]]:
             note = "No verified repository source matches this request. No regulation, datasheet, or standard was created."
         return note, []
     return "", []
+
+
