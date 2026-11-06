@@ -121,6 +121,67 @@ def test_incomplete_price_offer_is_not_published(monkeypatch):
     assert equipment_web.search("ExactMaker")["rows"][0]["offers"] == []
 
 
+@pytest.mark.parametrize("quote,value,unit,accepted", [
+    ("Pmax 450 W", 450, "W", True),
+    ("Pmax 450W", 450, "W", True),
+    ("Pmax 450 kW", 450, "W", False),
+    ("Power 450 W; voltage 50 V", 50, "W", False),
+    ("Pmax 450 Wh", 450, "W", False),
+    ("Power 450 W/m²", 450, "W", False),
+    ("Length 1 mm", 1, "m", False),
+    ("Energy 5.12 kWh", 5.12, "kWh", True),
+    ("Energy 5.12 kW", 5.12, "kWh", False),
+    ("Power 1,450 W", 1450, "W", True),
+    ("Power -450 W", 450, "W", False),
+    ("2 MPPT", 2, "count", True),
+    ("MPPT count: 2", 2, "count", True),
+    ("Model-X 2 inputs, 1 MPPT", 2, "count", False),
+])
+def test_quantity_and_unit_must_be_together_in_evidence(quote, value, unit, accepted):
+    assert equipment_web._quoted_quantity(quote, value, unit) is accepted
+
+
+def test_wrong_unit_in_read_document_is_rejected(monkeypatch):
+    url = "https://manufacturer.example/model.pdf"
+    quote = "ExactMaker Model-X 450 kW"
+    mock_discovery(monkeypatch, specifications={"pmax_w": {
+        "value": 450, "unit": "W", "source_url": url, "evidence": quote}})
+    monkeypatch.setattr(equipment_web, "read_document", lambda url: {
+        "url": url, "status": "READ", "text": quote})
+    assert equipment_web.search("ExactMaker")["rows"][0]["specifications"]["pmax_w"] is None
+
+
+def test_local_catalog_sources_are_rendered():
+    message = reference_message("equipment_search", {"status": "FOUND", "rows": [{
+        "manufacturer": "Maker", "model": "X", "equipment_type": "PV_MODULE",
+        "verification_status": "VERIFIED", "sources": [{
+            "source_reference": "https://maker.example/datasheet.pdf",
+            "document_revision": "rev-2", "source_date": "2026-11-06",
+            "verification_status": "VERIFIED"}],
+        "specifications": {"pmax_w": {"value": 450, "unit": "W"}}}]}, "fa")
+    assert "https://maker.example/datasheet.pdf" in message
+    assert "rev-2" in message and "2026-11-06" in message
+
+
+def test_source_note_deduplicates_page_chunks(monkeypatch):
+    from app.panel import knowledge
+    row = {"source": "integrations/solarsanj/website/calculator4.html",
+           "version": "abc123", "title": "SolarSanj calculator4", "text": "first",
+           "verification_status": "UNVERIFIED"}
+    monkeypatch.setattr(knowledge, "retrieve", lambda _: [row, {**row, "text": "second"}])
+    note, passages = knowledge.source_note("سولارسنج", "fa")
+    assert note.count("calculator4.html@abc123") == 1
+    assert len(passages) == 2
+
+
+def test_runtime_image_includes_solarsanj_sources():
+    root = Path(__file__).resolve().parents[1]
+    dockerfile = (root / "Dockerfile").read_text()
+    assert "COPY integrations/solarsanj/website ./integrations/solarsanj/website" in dockerfile
+    for name in ("calculator4.html", "data/panels.json", "data/inverters.json", "data/batteries.json"):
+        assert (root / "integrations/solarsanj/website" / name).is_file()
+
+
 @pytest.mark.parametrize("inputs", [{"equipment_type": "ADMIN"}, {"freshness": "yes"},
                                      {"query": 99}, {"query": "x" * 501}])
 def test_invalid_search_arguments_fail_before_network(inputs):
@@ -288,3 +349,4 @@ def test_live_equipment_sources_without_catalog(monkeypatch, kind, query):
     assert body["web_status"] == "FOUND", body
     assert body["sources"] and any(row.get("source_url") for row in body["rows"])
     assert any(any(fact for fact in row["specifications"].values()) for row in body["rows"])
+

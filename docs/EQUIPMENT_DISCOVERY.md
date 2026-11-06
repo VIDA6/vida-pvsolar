@@ -48,3 +48,4 @@ Never use a disclosed key from chat history. Production settings are unchanged.
 
 Upstream hosted-search contract:
 https://developers.openai.com/api/docs/guides/tools-web-search
+

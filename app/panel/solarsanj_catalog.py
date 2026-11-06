@@ -83,3 +83,4 @@ def search(query: str | None, equipment_type: str | None = None, limit: int = 5)
                          "design_eligible": False, "specifications": specifications, "offers": [],
                          "datasheet_url": None})
     return rows[:max(1, min(5, limit))]
+

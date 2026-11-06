@@ -53,10 +53,18 @@ def capability() -> dict[str, Any]:
         "jpeg": True,
         "webp_storage": True,
         "image_text": ocr,
-        "ocr_setting": "VIDA_OCR_SERVICE_URL",
-        "max_bytes_setting": "VIDA_PANEL_FILE_MAX_BYTES",
         "max_bytes": max_bytes(),
         "isolated_by_user": True,
+    }
+
+
+def capability_diagnostic() -> dict[str, Any]:
+    """Admin view. Setting names are not part of the public status or a file warning."""
+    return {
+        **capability(),
+        "ocr_setting": "VIDA_OCR_SERVICE_URL",
+        "max_bytes_setting": "VIDA_PANEL_FILE_MAX_BYTES",
+        "diagnostic": "متن تصویر فقط وقتی خوانده می‌شود که VIDA_OCR_SERVICE_URL تنظیم شده باشد.",
     }
 
 
@@ -120,7 +128,7 @@ def _from_document(payload: bytes, filename: str, mime: str) -> dict[str, Any]:
     except DocumentProcessingError as exc:
         if exc.code == "OCR_UNAVAILABLE":
             return _unread(
-                "متن این فایل خوانده نشد. برای تصویر یا PDF بدون متن، VIDA_OCR_SERVICE_URL لازم است.",
+                "متن این فایل خوانده نشد. خواندن متن تصویر یا PDF بدون متن روی این سرور فعال نیست.",
             )
         return _unread("متن این فایل استخراج نشد.")
     extraction = analyzed.extraction
@@ -234,7 +242,7 @@ def extract(filename: str, payload: bytes) -> tuple[str, dict[str, Any]]:
     elif kind == "webp":
         body = _unread("متن WebP در موتور سند این نسخه استخراج نمی‌شود. فایل فقط ذخیره شد.")
     elif kind in {"png", "jpeg"} and _ocr_adapter() is None:
-        body = _unread("متن تصویر خوانده نشد. برای خواندن متن تصویر VIDA_OCR_SERVICE_URL لازم است.")
+        body = _unread("متن تصویر خوانده نشد. خواندن متن تصویر روی این سرور فعال نیست.")
     else:
         body = _from_document(payload, filename, mime)
     return mime, body

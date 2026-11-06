@@ -112,9 +112,22 @@ def equipment_catalog_state() -> dict[str, Any]:
     path = os.getenv("VIDA_EQUIPMENT_DB_PATH", "data/equipment_catalog.sqlite3")
     info = catalog_status(path)
     return {
-        "setting": "VIDA_EQUIPMENT_DB_PATH",
         "state": info.get("state"),
         "record_count": info.get("record_count", 0),
+        "message_fa": (
+            "کاتالوگ محلی موجود نیست."
+            if info.get("state") == "EMPTY_NOT_INITIALIZED"
+            else "وضعیت کاتالوگ محلی خوانده شد."
+        ),
+    }
+
+
+def equipment_catalog_diagnostic() -> dict[str, Any]:
+    """Admin view. The setting name stays out of the ordinary chat reply."""
+    return {
+        **equipment_catalog_state(),
+        "setting": "VIDA_EQUIPMENT_DB_PATH",
+        "diagnostic": "مسیر کاتالوگ با VIDA_EQUIPMENT_DB_PATH تعیین می‌شود.",
     }
 
 
@@ -186,7 +199,7 @@ def _local_equipment_result(inputs: dict[str, Any]) -> dict[str, Any]:
         return {
             "status": "UNAVAILABLE",
             "rows": [],
-            "detail": "کاتالوگ تجهیزات در VIDA_EQUIPMENT_DB_PATH موجود نیست. مدلی ساخته نشد.",
+            "detail": "کاتالوگ محلی تجهیزات روی این سرور موجود نیست. مدلی ساخته نشد.",
         }
     try:
         rows = search_equipment(
@@ -291,6 +304,14 @@ def reference_message(tool_id: str, result: dict[str, Any], language: str) -> st
                              else "Needs review; not approved for design.")
             if row.get("source"):
                 lines.append(f"{row['source']}@{row.get('source_version', '')}")
+            for source in row.get("sources") or []:
+                if not isinstance(source, dict):
+                    continue
+                reference = source.get("source_reference")
+                if reference:
+                    lines.append("Source: " + " / ".join(str(source[key]) for key in
+                        ("source_reference", "document_revision", "source_date", "verification_status")
+                        if source.get(key) is not None))
             for key in ("source_url", "datasheet_url"):
                 if row.get(key):
                     lines.append(f"{key}: {row[key]}")
@@ -354,4 +375,5 @@ def execute_registered_tool(
         "inputs": normalized if normalized else inputs,
         "result": result,
     }
+
 

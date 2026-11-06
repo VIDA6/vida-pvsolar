@@ -93,7 +93,12 @@ def source_note(query: str, language: str) -> tuple[str, list[dict[str, Any]]]:
             lines = ["منابع مخزن (مرجع، نه مجوز اجرا):"]
         else:
             lines = ["Repository sources (reference only, not permission to execute):"]
+        seen = set()
         for row in passages:
+            identity = (row["source"], row["version"])
+            if identity in seen:
+                continue
+            seen.add(identity)
             suffix = " — نیازمند بررسی" if row.get("verification_status") == "UNVERIFIED" else ""
             lines.append(f"- {row['source']}@{row['version']} — {row['title']}{suffix}")
         return "\n".join(lines), passages
@@ -104,4 +109,5 @@ def source_note(query: str, language: str) -> tuple[str, list[dict[str, Any]]]:
             note = "No verified repository source matches this request. No regulation, datasheet, or standard was created."
         return note, []
     return "", []
+
 

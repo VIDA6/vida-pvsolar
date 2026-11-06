@@ -14,7 +14,7 @@ from .ai_orchestrator import _numbers_in_text, _origin_note, _same_number, _tabl
 from .assistant_eval import record as record_eval
 from . import assistant_files
 from .db import iso, parse_iso, transaction, utcnow
-from .engineering import chart_for, summarize
+from .engineering import TOOLS, chart_for, summarize
 from .errors import PanelError
 from .security import new_token
 from .subscriptions import charge, note_reference_use, sync_user
@@ -51,13 +51,17 @@ def _authoritative_message(
     status = str(result.get("status") or "NOT_CHECKED")
     summary = summarize(tool_id, result)
     report = f"/panel/api/analyses/{analysis_id}/report"
-    used = ", ".join(f"{key}={value}" for key, value in inputs.items())
+    spec = TOOLS.get(tool_id) or {}
+    labels = {str(field.get("name")): str(field.get("label") or field.get("name")) for field in spec.get("fields") or []}
+    if language == "fa":
+        used = "، ".join(f"{labels.get(str(key), str(key))}: {value}" for key, value in inputs.items())
+    else:
+        used = ", ".join(f"{key}={value}" for key, value in inputs.items())
     assumptions = result.get("assumptions") if isinstance(result.get("assumptions"), list) else []
     limitations = result.get("limitations") if isinstance(result.get("limitations"), list) else []
     if language == "fa":
         lines = [
-            f"نتیجه معتبر موتور ویدا برای تحلیل {analysis_id} (وضعیت موتور: {status}).",
-            "این خروجی طراحی نهایی تأییدشده نیست.",
+            "نتیجه موتور ویدا آماده است.",
             summary,
             f"ورودی‌های استفاده‌شده: {used}" if used else "ورودی ثبت‌شده‌ای در این اجرا نیست.",
             f"گزارش همین تحلیل: {report}",
@@ -67,14 +71,13 @@ def _authoritative_message(
         if limitations:
             lines.append("محدودیت‌ها: " + "؛ ".join(str(item) for item in limitations[:4]))
         if status.upper() != "PASS":
-            lines.append("وضعیت موتور PASS نیست؛ این خروجی را طراحی نهایی در نظر نگیرید.")
+            lines.append("این خروجی طراحی نهایی تأییدشده نیست.")
         note = _origin_note(origins, inputs, language)
         if note:
             lines.append(note)
         return "\n".join(lines)
     lines = [
-        f"Authoritative VIDA engine result for analysis {analysis_id} (engine status: {status}).",
-        "This output is not a stamped final design.",
+        "The VIDA engine result is ready.",
         summary,
         f"Inputs used: {used}" if used else "This run has no recorded inputs.",
         f"Report for this analysis: {report}",
@@ -260,6 +263,8 @@ def _message_meta(orchestration: dict[str, Any], analysis_id: str | None) -> str
             "tables": orchestration.get("tables") or [],
             "charts": orchestration.get("charts"),
             "result_status": result.get("status"),
+            "assumptions": result.get("assumptions") if isinstance(result.get("assumptions"), list) else [],
+            "limitations": result.get("limitations") if isinstance(result.get("limitations"), list) else [],
             "analysis_id": analysis_id,
             "llm_used": bool((orchestration.get("llm") or {}).get("used")),
             "sources": [
@@ -744,4 +749,5 @@ def stream_turn(user, **kwargs) -> Iterator[str]:
             break
         kind, payload = item
         yield f"event: {kind}\ndata: {json.dumps(payload, ensure_ascii=False, default=str)}\n\n"
+
 

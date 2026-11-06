@@ -102,7 +102,17 @@ def test_web_search_off_reports_the_setting_and_invents_no_source(client, env, m
     assert _usage(env) == before
 
 
-def test_cited_web_result_drops_page_instructions_and_invented_links(client, env, monkeypatch):
+@pytest.mark.parametrize("query,equipment_lookup", [
+    ("قیمت روز پنل خورشیدی را از منبع رسمی بگو", True),
+    ("تعرفه روز خرید برق خورشیدی را از منبع رسمی بگو", False),
+])
+def test_cited_web_result_drops_page_instructions_and_invented_links(
+    client, env, monkeypatch, query, equipment_lookup
+):
+    from app.panel import equipment_web
+
+    monkeypatch.setattr(equipment_web, "read_document", lambda url: {
+        "url": url, "status": "UNREAD", "text": ""})
     headers = _admin(client, env, monkeypatch)
     before = _usage(env)
     monkeypatch.setenv("VIDA_AI_LLM_PROVIDER", "openai")
@@ -139,7 +149,7 @@ def test_cited_web_result_drops_page_instructions_and_invented_links(client, env
     response = client.post(
         "/panel/api/chat",
         json={
-            "content": "قیمت روز پنل خورشیدی را از منبع رسمی بگو",
+            "content": query,
             "conversation_id": created.json()["id"],
             "language": "fa",
             "client_turn_id": "price-on-00001",
@@ -158,9 +168,15 @@ def test_cited_web_result_drops_page_instructions_and_invented_links(client, env
             continue
         data = next(line[6:] for line in block.splitlines() if line.startswith("data: "))
         result = json.loads(data)
-    assert result["orchestration"]["mode"] == "conversation"
-    assert result["orchestration"]["tool_id"] is None
-    assert _usage(env) == before
+    if equipment_lookup:
+        assert result["orchestration"]["mode"] == "reference_result"
+        assert result["orchestration"]["tool_id"] == "equipment_search"
+        assert result["orchestration"]["analysis"]["tool_id"] == "equipment_search"
+        assert result["orchestration"]["analysis"]["result"]["web_status"] == "NO_READABLE_SOURCES"
+    else:
+        assert result["orchestration"]["mode"] == "conversation"
+        assert result["orchestration"]["tool_id"] is None
+    assert _usage(env) == before + int(equipment_lookup)
     assert _charged(env) == 0
 
 
@@ -222,6 +238,7 @@ def test_catalog_missing_is_reported_and_replay_does_not_charge(client, env, mon
     assert "SOLARSANJ_UPLOAD" in first.text
     assert "UNVERIFIED" in first.text
     assert "نیازمند بررسی" in first.text
+    assert "VIDA_EQUIPMENT_DB_PATH" not in first.text
     assert _usage(env) == before + 1
     assert _charged(env) == 0
     again = client.post("/panel/api/chat", json=payload, headers=headers)
@@ -296,7 +313,9 @@ startxref
     )
     assert image.status_code == 200, image.text
     assert image.json()["status"] == "UNREAD"
-    assert "VIDA_OCR_SERVICE_URL" in " ".join(image.json()["warnings"])
+    warning = " ".join(image.json()["warnings"])
+    assert "خواندن متن تصویر روی این سرور فعال نیست" in warning
+    assert "VIDA_OCR_SERVICE_URL" not in warning
     assert image.json()["text_excerpt"] == ""
 
     workbook = Workbook()
@@ -461,8 +480,13 @@ def test_status_lists_real_capabilities(client, env, monkeypatch):
     diagnostic = overview.json()["services"]["web_search"]["diagnostic"]
     assert "VIDA_AI_WEB_SEARCH" in diagnostic
     assert body["files"]["image_text"] is False
-    assert body["files"]["ocr_setting"] == "VIDA_OCR_SERVICE_URL"
-    assert body["equipment_catalog"]["setting"] == "VIDA_EQUIPMENT_DB_PATH"
+    assert "VIDA_OCR_SERVICE_URL" not in json.dumps(body["files"], ensure_ascii=False)
+    assert "VIDA_EQUIPMENT_DB_PATH" not in json.dumps(body["equipment_catalog"], ensure_ascii=False)
+    services = overview.json()["services"]
+    assert services["files"]["ocr_setting"] == "VIDA_OCR_SERVICE_URL"
+    assert "VIDA_OCR_SERVICE_URL" in services["files"]["diagnostic"]
+    assert services["equipment_catalog"]["setting"] == "VIDA_EQUIPMENT_DB_PATH"
+    assert "VIDA_EQUIPMENT_DB_PATH" in services["equipment_catalog"]["diagnostic"]
 
 
 @pytest.mark.skipif(
@@ -475,4 +499,5 @@ def test_live_web_search_is_separate_from_mocks():
     result = orchestrate(message="قیمت روز پنل خورشیدی را از منبع رسمی بگو", language_hint="fa", execute=False)
     assert result["llm"]["used"] is True
     assert result.get("web_sources")
+
 

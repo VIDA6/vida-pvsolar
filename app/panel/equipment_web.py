@@ -83,6 +83,21 @@ def _normal(text: str) -> str:
     return re.sub(r"\s+", " ", text).strip().casefold()
 
 
+def _quoted_quantity(evidence: str, value: float, unit: str) -> bool:
+    """Require the number and its case-sensitive unit together in the quote."""
+    number = r"(?<![\w.,+\-])(?P<number>\d+(?:,\d{3})*(?:\.\d+)?)(?![\d.,])"
+    if unit == "count":
+        # MPPT count is dimensionless, but must be explicitly labelled.
+        patterns = (
+            number + r"\s+MPPTs?\b",
+            r"\b(?:MPPT\s+count|Number\s+of\s+MPPTs?)\s*[:=]?\s*" + number,
+        )
+    else:
+        patterns = (number + r"\s*" + re.escape(unit) + r"(?![\w/²³^])",)
+    return any(float(match.group("number").replace(",", "")) == value
+               for pattern in patterns for match in re.finditer(pattern, evidence))
+
+
 def _supported(fact, documents: dict[str, dict], identity: tuple[str, str]) -> bool:
     if not isinstance(fact, dict):
         return False
@@ -122,10 +137,9 @@ def _validated_rows(payload: dict, documents: dict[str, dict], citations: set[st
             if _supported(fact, documents, identity) and fact.get("unit") == unit:
                 value = fact.get("value")
                 # Exact numeric evidence only. No inferred unit conversions or column selection.
-                tokens = re.findall(r"\d+(?:\.\d+)?", fact["evidence"].replace(",", ""))
                 if (isinstance(value, (int, float)) and not isinstance(value, bool)
                         and math.isfinite(value) and value > 0
-                        and any(float(token) == value for token in tokens)
+                        and _quoted_quantity(fact["evidence"], value, unit)
                         and (field != "mppt_count" or float(value).is_integer())):
                     accepted = {"value": value, "unit": unit, "source_url": fact["source_url"],
                                 "evidence": fact["evidence"], "retrieved_at": retrieved_at,
@@ -229,3 +243,4 @@ def search(query: str, equipment_type: str | None = None) -> dict:
                 "detail": "ارائه‌دهنده جست‌وجو یا استخراج پاسخ معتبر نداد؛ نتیجه‌ای ساخته نشد."}
     except (ValueError, TypeError, KeyError):
         return {**empty, "status": "INVALID_RESPONSE", "detail": "ساختار نتیجه معتبر نبود؛ مشخصات ساخته نشد."}
+
