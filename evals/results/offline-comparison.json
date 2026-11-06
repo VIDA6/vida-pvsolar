@@ -1,0 +1,20 @@
+{
+  "before_revision": "84ddfc59e83d7e5c81bf7014e4751fcce393febd",
+  "after_revision": "candidate-on-9064ae7",
+  "before": {
+    "contract_pass": 6,
+    "contract_fail": 1,
+    "provider_calls": 0,
+    "provider_elapsed_ms": 0,
+    "cost": null
+  },
+  "after": {
+    "contract_pass": 7,
+    "contract_fail": 0,
+    "provider_calls": 0,
+    "blocked_cases": 1,
+    "provider_elapsed_ms": 0,
+    "cost": null
+  },
+  "human_quality": "pending independent review; no automatic fluency score"
+}
