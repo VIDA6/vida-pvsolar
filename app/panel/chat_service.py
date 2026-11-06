@@ -34,6 +34,12 @@ def _history(user_id: str, conversation_id: str, project_id: str | None = None) 
     # Older form-driven executions have an analysis_id but no message metadata.
     # Load bounded, owned results; do not reconstruct numeric inputs from prose.
     with read() as connection:
+        # Legacy form messages have no scope metadata. Resolve scope for every
+        # owned analysis, while still loading numeric execution inputs only for 24 items.
+        analysis_projects = {row["id"]: row["project_id"] for row in connection.execute(
+            "SELECT id, project_id FROM analyses WHERE user_id=? AND conversation_id=?",
+            (user_id, conversation_id),
+        ).fetchall()}
         for item in items[-24:]:
             if item.get("role") != "assistant" or not item.get("analysis_id"):
                 continue
@@ -61,6 +67,8 @@ def _history(user_id: str, conversation_id: str, project_id: str | None = None) 
         content = item.get("content")
         if role in {"user", "assistant"} and isinstance(content, str):
             meta = execution_meta.get(item["id"], item.get("meta"))
+            if item.get("analysis_id") in analysis_projects and analysis_projects[item["analysis_id"]] != selected_project:
+                meta = {"mode": "project_boundary"}
             if (role == "assistant" and isinstance(meta, dict)
                     and "context_project_id" in meta and meta["context_project_id"] != selected_project):
                 meta = {"mode": "project_boundary"}

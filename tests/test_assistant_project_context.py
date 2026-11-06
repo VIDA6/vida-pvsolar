@@ -176,3 +176,36 @@ def test_long_chat_keeps_explicit_goals_and_scopes_them_to_selected_project(sess
             "client_turn_id": f"long-switch-{index:03}"})
         assert switched.status_code == 200, switched.text
     assert "برق بار ضروری" not in json.dumps(seen[-1], ensure_ascii=False)
+
+
+def test_legacy_form_history_older_than_24_items_does_not_cross_projects(session, monkeypatch):
+    from app.panel.db import transaction
+    client, headers, project = session
+    monkeypatch.setenv("VIDA_AI_LLM_PROVIDER", "none")
+    conversation = client.post("/panel/api/conversations", headers=headers,
+        json={"title": "فرم قدیمی", "project_id": project["id"]}).json()["id"]
+    for index in range(14):
+        form = client.post("/panel/api/chat", headers=headers, json={"conversation_id": conversation,
+            "content": "OLD_PROJECT_FORM_ONLY", "tool": "yield_estimate", "language": "fa",
+            "inputs": {"installed_dc_kwp": 30, "annual_specific_yield_kwh_per_kwp": 1600},
+            "client_turn_id": f"legacy-form-{index:03}"})
+        assert form.status_code == 200, form.text
+    assert all(item["meta"].get("context_project_id") == project["id"]
+               for item in form.json()["conversation"]["messages"])
+    # Simulate persisted messages from before scope metadata was introduced.
+    with transaction() as connection:
+        connection.execute("UPDATE messages SET meta_json=NULL WHERE conversation_id=?", (conversation,))
+    other = client.post("/panel/api/projects", headers=headers, json={"name": "پروژه دوم"}).json()
+    monkeypatch.setenv("VIDA_AI_LLM_PROVIDER", "openai")
+    monkeypatch.setenv("VIDA_AI_LLM_API_KEY", "test-placeholder")
+    seen = []
+    def complete(messages, **kwargs):
+        seen.append(messages)
+        return {"content": "پروژه فعلی بررسی می‌شود.", "tool_calls": []}
+    monkeypatch.setattr(llm_provider, "complete_chat", complete)
+    for index in range(2):
+        response = client.post("/panel/api/chat", headers=headers, json={"conversation_id": conversation,
+            "project_id": other["id"], "content": "مفهوم انرژی چیست؟", "language": "fa",
+            "client_turn_id": f"legacy-switch-{index:03}"})
+        assert response.status_code == 200, response.text
+    assert "OLD_PROJECT_FORM_ONLY" not in json.dumps(seen[-1])
