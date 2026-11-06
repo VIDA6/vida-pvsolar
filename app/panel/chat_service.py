@@ -60,8 +60,12 @@ def _history(user_id: str, conversation_id: str, project_id: str | None = None) 
         role = item.get("role")
         content = item.get("content")
         if role in {"user", "assistant"} and isinstance(content, str):
+            meta = execution_meta.get(item["id"], item.get("meta"))
+            if (role == "assistant" and isinstance(meta, dict)
+                    and "context_project_id" in meta and meta["context_project_id"] != selected_project):
+                meta = {"mode": "project_boundary"}
             history.append({"role": role, "content": content,
-                            "meta": execution_meta.get(item["id"], item.get("meta"))})
+                            "meta": meta})
     return history
 
 
@@ -284,11 +288,13 @@ def _store_receipt(connection, user_id: str, conversation_id: str, turn_id: str,
     )
 
 
-def _message_meta(orchestration: dict[str, Any], analysis_id: str | None) -> str:
+def _message_meta(orchestration: dict[str, Any], analysis_id: str | None,
+                  context_project_id: str | None = None) -> str:
     analysis = orchestration.get("analysis") if isinstance(orchestration.get("analysis"), dict) else {}
     result = analysis.get("result") if isinstance(analysis.get("result"), dict) else {}
     return json.dumps(
         {
+            "context_project_id": context_project_id,
             "mode": orchestration.get("mode"),
             "tool_id": orchestration.get("tool_id"),
             "needs_clarification": bool(orchestration.get("needs_clarification")),
@@ -617,7 +623,7 @@ def _perform_turn(
                     user["id"],
                     records._clean(assistant_text, 16000, keep_lines=True),
                     tool_id,
-                    _message_meta(orchestration, None),
+                    _message_meta(orchestration, None, selected_project),
                     now,
                 ),
             )
@@ -723,7 +729,7 @@ def _perform_turn(
                     records._clean(assistant_text, 16000, keep_lines=True),
                     tool_id,
                     analysis_id,
-                    _message_meta(orchestration, analysis_id),
+                    _message_meta(orchestration, analysis_id, selected_project),
                     now,
                 ),
             )
@@ -740,7 +746,7 @@ def _perform_turn(
                     user["id"],
                     records._clean(assistant_text, 16000, keep_lines=True),
                     tool_id,
-                    _message_meta(orchestration, None),
+                    _message_meta(orchestration, None, selected_project),
                     now,
                 ),
             )
