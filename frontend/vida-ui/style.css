@@ -111,6 +111,8 @@ html:has(.chat-app),body:has(.chat-app){height:100dvh;overflow:hidden}
 .math:is(div){display:block;margin:8px 0;overflow:auto}
 .vida-card{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:12px 0;background:var(--panel)}
 .vida-card details{margin-top:8px}
+.vida-workflow-step{margin-block:12px}
+.vida-card .project-fact>span,.vida-card .project-fact>b{min-width:0;overflow-wrap:anywhere}
 .vida-card ul,.project-panel ul{margin:6px 0;padding-inline-start:1.2em}
 .sidebar .recent-row{display:flex;align-items:center;gap:4px;min-width:0}
 .sidebar .recent-row>button{width:auto;padding:6px 8px;font-size:11px}
@@ -133,3 +135,4 @@ html:has(.chat-app),body:has(.chat-app){height:100dvh;overflow:hidden}
   .chat-app>.sidebar{position:absolute;inset-block:0;inset-inline-start:0;z-index:5;width:min(258px,86vw);height:100%;margin:0;box-shadow:0 0 0 100vmax #0008}
   .chat-app.collapsed>.sidebar{display:none}
 }
+
