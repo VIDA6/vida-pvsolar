@@ -88,7 +88,7 @@ def test_web_search_off_reports_the_setting_and_invents_no_source(client, env, m
     before = _usage(env)
     response = client.post(
         "/panel/api/chat",
-        json={"content": "قیمت روز پنل خورشیدی ۵۰۰ وات چیست؟", "language": "fa", "client_turn_id": "price-off-0001"},
+        json={"content": "تعرفه روز خرید برق خورشیدی چیست؟", "language": "fa", "client_turn_id": "price-off-0001"},
         headers=headers,
     )
     assert response.status_code == 200, response.text
@@ -219,8 +219,9 @@ def test_catalog_missing_is_reported_and_replay_does_not_charge(client, env, mon
     first = client.post("/panel/api/chat", json=payload, headers={**headers, "Accept": "text/event-stream"})
     assert first.status_code == 200, first.text
     assert "در حال جست‌وجوی کاتالوگ" in first.text
-    assert "VIDA_EQUIPMENT_DB_PATH" in first.text
-    assert "Tiger" not in first.text
+    assert "SOLARSANJ_UPLOAD" in first.text
+    assert "UNVERIFIED" in first.text
+    assert "نیازمند بررسی" in first.text
     assert _usage(env) == before + 1
     assert _charged(env) == 0
     again = client.post("/panel/api/chat", json=payload, headers=headers)
@@ -474,3 +475,4 @@ def test_live_web_search_is_separate_from_mocks():
     result = orchestrate(message="قیمت روز پنل خورشیدی را از منبع رسمی بگو", language_hint="fa", execute=False)
     assert result["llm"]["used"] is True
     assert result.get("web_sources")
+
