@@ -1,0 +1,81 @@
+{
+  "tableSelector": "#panelTable",
+  "storeKey": "panel_rows",
+  "dbUrl": "data/panels.json",
+  "comboFields": [
+    "Panelbrand",
+    "panel_series",
+    "panel_model",
+    "panel_power"
+  ],
+  "panelFields": {
+    "panel_segment": "segment",
+    "panel_efficiency_pct": "efficiency_pct",
+    "panel_vmp_v": "vmp_v",
+    "panel_imp_a": "imp_a",
+    "panel_voc_v": "voc_v",
+    "panel_isc_a": "isc_a",
+    "panel_temp_coeff_p_pct": "temp_coeff_p_pct",
+    "panel_dimensions_length_mm": "dimensions_length_mm",
+    "panel_dimensions_width_mm": "dimensions_width_mm",
+    "panel_dimensions_thickness_mm": "dimensions_thickness_mm",
+    "panel_weight_kg": "weight_kg",
+    "panel_cell_type": "cell_type",
+    "panel_warranty_product_years": "warranty_product_years",
+    "panel_warranty_performance_years": "warranty_performance_years",
+    "panel_frame_color": "frame_color",
+    "panel_connector_type": "connector_type",
+    "panel_fire_rating": "fire_rating",
+    "panel_max_system_voltage": "max_system_voltage",
+    "panel_operating_temp_min_c": "operating_temp_min_c",
+    "panel_operating_temp_max_c": "operating_temp_max_c",
+    "panel_NOCT_c": "NOCT_c",
+    "panel_pmax_at_noct_w": "pmax_at_noct_w",
+    "panel_cells_configuration": "cells_configuration"
+  },
+  "rules": {
+    "pvLossFactor": 0.82,
+    "batteryChargeEfficiency": 0.9,
+    "designMargin": 1.15,
+    "defaultMinTempC": -10,
+    "defaultVocTempCoeffPct": 0.35,
+    "maxDcVoltageFallback": 600,
+    "mpptMaxVoltageFallback": 600,
+    "mpptMinVoltageFallback": 0,
+    "mpptCurrentSafety": 0.9,
+    "idealDcAcRatio": 1.05,
+    "minDcAcRatio": 0.85,
+    "maxDcAcRatio": 1.15,
+    "panelAreaSpacingFactor": 1,
+    "minPanels": 1,
+    "errorPenalty": 100000000,
+    "warningPenalty": 100000,
+    "countPenalty": 75,
+    "areaPenalty": 500000,
+    "dcAcPenalty": 25000,
+    "energyPenalty": 1,
+    "layoutPenalty": 400000
+  },
+  "suggestionLabels": [
+    "متعادل",
+    "بیشترین سازگاری",
+    "کم‌تعداد"
+  ],
+  "preview": {
+    "viewW": 860,
+    "viewH": 360,
+    "maxDrawPanels": 120,
+    "delayMs": 120
+  },
+  "messages": {
+    "panelIncomplete": "اطلاعات پنل برای محاسبه کامل نیست.",
+    "layoutUnknown": "ابعاد واقعی نصب کامل نیست؛ فقط برآورد کلی انجام شد.",
+    "areaLimited": "پنل از نظر توان مناسب است ولی در ناحیه نصب کامل جا نمی‌شود.",
+    "inverterMissing": "اینورتر هنوز انتخاب نشده؛ Ns/Np با منطق پیش‌فرض برآورد شد.",
+    "previewNeedZones": "برای نمایش چیدمان، ابعاد واقعی ناحیه نصب را وارد کنید.",
+    "previewEmpty": "چیدمانی برای نمایش وجود ندارد.",
+    "statusTitle": "وضعیت طراحی پنل",
+    "suggestedFallback": "پیشنهادی",
+    "compatibleFallback": "مناسب"
+  }
+}

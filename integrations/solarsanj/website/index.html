@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>سولارسنج | محاسبه هوشمند برق خورشیدی</title>
+  <link rel="icon" type="image/png" href="images/log.png" />
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    :root{
+      --teal:#009999;
+      --teal-dark:#018e8e;
+      --wave:#26c9b3;
+      --ink:#222;
+      --line:#dfeff0;
+      --card:#ffffff;
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%}
+
+    @font-face{
+      font-family:"BHelal";
+      src:url("fonts/BHelal.woff") format("woff");
+      font-weight:400;
+      font-display:swap;
+    }
+
+    @font-face{
+      font-family:"BHoma";
+      src:url("fonts/BHoma.woff") format("woff");
+      font-weight:400;
+      font-display:swap;
+    }
+
+    @font-face{
+      font-family:"Tanha";
+      src:url("fonts/Tanha.woff2") format("woff2");
+      font-weight:400;
+      font-display:swap;
+    }
+
+    @font-face{
+      font-family:"Tanha";
+      src:url("fonts/Tanha.woff") format("woff");
+      font-weight:700;
+      font-display:swap;
+    }
+
+    @font-face{
+      font-family:"Ingo-Regular";
+      src:url("fonts/Ingo-Regular.woff") format("woff");
+      font-weight:400;
+      font-style:normal;
+      font-display:swap;
+    }
+
+    @font-face{
+      font-family:"ROLATE";
+      src:url("fonts/ROLATE.woff") format("woff");
+      font-weight:400;
+      font-style:normal;
+      font-display:swap;
+    }
+
+    @font-face{
+      font-family:"RainyParade";
+      src:url("fonts/RainyParade.woff") format("woff");
+      font-weight:400;
+      font-style:normal;
+      font-display:swap;
+    }
+
+    @font-face{
+      font-family:"Runalto";
+      src:url("fonts/Runalto.woff") format("woff");
+      font-weight:400;
+      font-style:normal;
+      font-display:swap;
+    }
+
+    body{
+      margin:0;
+      font-family:"BHoma","BHelal","Tanha","Vazirmatn",Tahoma,Arial,sans-serif;
+      background:radial-gradient(1200px 600px at 80% -10%, #e9fbfb 0%, #f9fdfc 40%, #f9fdfc 100%);
+      color:var(--ink);
+      overflow-x:hidden;
+    }
+
+    /* ========= English-only font overrides ========= */
+
+    body.lang-en .hero-title{
+      font-family:"ROLATE", serif;
+      font-weight:400;
+      letter-spacing:0;
+    }
+
+    body.lang-en .hero-sub{
+      font-family:"RainyParade", serif;
+      font-weight:400;
+    }
+
+    body.lang-en .cta-hint{
+      font-family:"RainyParade", serif;
+      font-weight:400;
+    }
+
+    body.lang-en nav a,
+    body.lang-en nav a:visited{
+      font-family:"Runalto", sans-serif;
+      font-weight:400;
+      letter-spacing:0;
+    }
+
+    header{
+      background:linear-gradient(180deg, var(--teal) 0%, var(--teal-dark) 100%);
+      color:#fff;
+      padding:.65rem 1.2rem;
+      display:flex;
+      align-items:center;
+      justify-content:flex-start;
+      position:sticky;
+      top:0;
+      z-index:20;
+      box-shadow:0 6px 18px rgba(0,0,0,.06);
+      overflow:visible;
+      direction:rtl;
+      min-height:74px;
+    }
+
+    header::after{
+      content:"";
+      position:absolute;
+      left:0;
+      right:0;
+      bottom:-1px;
+      height:48px;
+      pointer-events:none;
+      z-index:1;
+      background-repeat:no-repeat;
+      background-position:bottom;
+      background-size:100% 100%;
+      background-image:url("data:image/svg+xml;utf8,\
+<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 120' preserveAspectRatio='none'>\
+<path d='M0,0V46.29c47.79,22,103.59,29.45,158,28c70.36-1.86,136.33-25.02,206.8-28C438.64,43,512.34,65.59,583,77.67c69.27,11.87,138.57,7.48,209-17.66c36.15-13,69.27-30.53,104.41-39.94C989.49,1.28,1113.64,4.54,1200,16.24V0Z' fill='%2326C9B3'/>\
+</svg>");
+    }
+
+    nav{
+      display:flex;
+      align-items:center;
+      gap:.35rem;
+      flex-wrap:nowrap;
+      position:relative;
+      z-index:2;
+      margin-right:0;
+      margin-left:auto;
+    }
+
+    nav a,
+    nav a:visited{
+      color:#fff;
+      text-decoration:none !important;
+      display:inline-flex;
+      align-items:center;
+      padding:.35rem .6rem;
+      border-radius:12px;
+      font-weight:800;
+      opacity:.95;
+      white-space:nowrap;
+      font-size:.92rem;
+      line-height:1.15;
+      transition:transform .18s ease, background-color .18s ease, box-shadow .18s ease;
+    }
+
+    nav a:hover,
+    nav a:focus{
+      outline:none;
+      opacity:1;
+      transform:translateY(2px);
+      background:rgba(255,255,255,.14);
+      box-shadow:
+        inset 0 2px 6px rgba(0,0,0,.35),
+        inset 0 1px 0 rgba(255,255,255,.2);
+    }
+
+    .lang-switch{
+      position:absolute;
+      left:1.2rem;
+      top:50%;
+      transform:translateY(-50%);
+      display:flex;
+      align-items:center;
+      gap:.45rem;
+      direction:ltr;
+      z-index:3;
+    }
+
+    .lang-switch button{
+      border:1px solid rgba(255,255,255,.35);
+      background:rgba(255,255,255,.12);
+      color:#fff;
+      border-radius:18px;
+      padding:.55rem .95rem;
+      font-weight:800;
+      font-size:.95rem;
+      cursor:pointer;
+      transition:all .18s ease;
+    }
+
+    .lang-switch button:hover,
+    .lang-switch button:focus{
+      outline:none;
+      background:rgba(255,255,255,.22);
+    }
+
+    .lang-switch button.active{
+      background:#fff;
+      color:var(--teal);
+    }
+
+    main{
+      background:transparent;
+    }
+
+    .form-wrap{
+      max-width:1000px;
+      margin:1.5rem auto;
+      position:relative;
+      z-index:1;
+      padding:0 12px;
+    }
+
+    .decor{
+      position:absolute;
+      pointer-events:none;
+      user-select:none;
+      opacity:.92;
+      filter:drop-shadow(0 10px 22px rgba(0,0,0,.12));
+      height:auto;
+    }
+
+    .decor.ml{
+      left:-180px;
+      top:18%;
+      width:260px;
+      z-index:2;
+    }
+
+    .decor.mr{
+      right:-210px;
+      bottom:-80px;
+      width:280px;
+      z-index:20;
+    }
+
+    .hero-card{
+      background:#fff;
+      border-radius:22px;
+      box-shadow:0 12px 30px rgba(0,0,0,.06), 0 2px 8px rgba(0,0,0,.03);
+      padding:2.2rem 1rem 1.8rem;
+      position:relative;
+      z-index:10;
+      overflow:hidden;
+      text-align:center;
+    }
+
+    .hero-card::before{
+      content:"";
+      position:absolute;
+      inset:0;
+      pointer-events:none;
+      z-index:0;
+      background:linear-gradient(to bottom, rgba(64,224,208,.18), rgba(255,255,255,0));
+    }
+
+    .hero-card > *{
+      position:relative;
+      z-index:1;
+    }
+
+    .hero-logo-wrap{
+      position:relative;
+      display:inline-block;
+      margin-bottom:.75rem;
+    }
+
+    .logo-button{
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      border:4px solid var(--teal);
+      border-radius:50%;
+      padding:14px;
+      background:#fff;
+      cursor:pointer;
+      animation:pulse-ring 2s infinite;
+      box-shadow:0 14px 28px rgba(0,0,0,.10);
+    }
+
+    .logo-button img{
+      width:min(260px, 72vw);
+      height:auto;
+      display:block;
+    }
+
+    @keyframes pulse-ring{
+      0%{
+        transform:scale(1);
+        box-shadow:0 14px 28px rgba(0,0,0,.10), 0 0 0 0 rgba(0,153,153,.35);
+      }
+      70%{
+        transform:scale(1.04);
+        box-shadow:0 14px 28px rgba(0,0,0,.10), 0 0 0 18px rgba(0,153,153,0);
+      }
+      100%{
+        transform:scale(1);
+        box-shadow:0 14px 28px rgba(0,0,0,.10), 0 0 0 0 rgba(0,153,153,0);
+      }
+    }
+
+    .cta-hint{
+      position:absolute;
+      right:calc(100% + 150px);
+      top:75%;
+      background:transparent;
+      border:0;
+      box-shadow:none;
+      padding:0;
+      font-weight:900;
+      font-size:1.15rem;
+      color:#003f3f;
+      white-space:nowrap;
+      text-shadow:
+        0 2px 10px rgba(0,0,0,.12),
+        0 0 18px rgba(0,153,153,.18);
+      animation:ctaBlinkText 1.1s infinite;
+      pointer-events:none;
+      user-select:none;
+    }
+
+    .cta-arrow{
+      position:absolute;
+      right:calc(100% - 10px);
+      top:34%;
+      transform:translateY(-10%) rotate(-6deg);
+      width:240px;
+      height:170px;
+      z-index:1;
+      pointer-events:none;
+      filter:drop-shadow(0 10px 16px rgba(0,0,0,.12));
+    }
+
+    .cta-arrow marker path{
+      fill:rgba(0,153,153,.95);
+    }
+
+    .cta-path{
+      fill:none;
+      stroke:rgba(0,153,153,.95);
+      stroke-width:6;
+      stroke-linecap:round;
+      stroke-linejoin:round;
+      stroke-dasharray:520;
+      stroke-dashoffset:520;
+      animation:drawDash 1.2s infinite, ctaFade 1.2s infinite;
+    }
+
+    @keyframes drawDash{
+      0%{ stroke-dashoffset:520; }
+      55%{ stroke-dashoffset:0; }
+      100%{ stroke-dashoffset:0; }
+    }
+
+    @keyframes ctaFade{
+      0%{ opacity:0; }
+      18%{ opacity:1; }
+      70%{ opacity:1; }
+      100%{ opacity:0; }
+    }
+
+    @keyframes ctaBlinkText{
+      0%,100%{ opacity:.75; }
+      50%{ opacity:1; }
+    }
+
+    .hero-title{
+      font-size:2.35rem;
+      margin:.3rem 0;
+      color:#004c4c;
+      font-weight:900;
+    }
+
+    .hero-sub{
+      font-size:1.05rem;
+      margin:.4rem auto 0;
+      color:#244;
+      max-width:52rem;
+      line-height:1.9;
+      font-weight:700;
+    }
+
+    footer{
+      background:#f1f4f4;
+      padding:1rem;
+      text-align:center;
+      font-size:.9rem;
+      color:#666;
+      border-top:1px solid var(--line);
+      margin-top:2rem;
+    }
+
+    @media (max-width:700px){
+      .hero-title{ font-size:1.65rem; }
+      .hero-sub{ font-size:.95rem; }
+      .hero-card{ padding:1.6rem .9rem 1.3rem; }
+    }
+
+    @media (max-width:600px){
+      header{
+        padding:.55rem .9rem;
+        flex-wrap:wrap;
+        min-height:auto;
+      }
+
+      header::after{
+        height:34px;
+      }
+
+      nav{
+        width:100%;
+        order:2;
+        gap:.3rem;
+        overflow-x:auto;
+        overflow-y:hidden;
+        -webkit-overflow-scrolling:touch;
+        scrollbar-width:none;
+        margin-top:.35rem;
+        margin-left:0;
+      }
+
+      nav::-webkit-scrollbar{
+        display:none;
+      }
+
+      nav a,
+      nav a:visited{
+        padding:.26rem .45rem;
+        border-radius:10px;
+        font-size:.8rem;
+      }
+
+      .lang-switch{
+        position:absolute;
+        left:.9rem;
+        top:.55rem;
+        transform:none;
+      }
+
+      .form-wrap{
+        margin:.9rem auto;
+      }
+
+      .decor{
+        opacity:.75;
+      }
+
+      .decor.ml,
+      .decor.mr,
+      .cta-hint,
+      .cta-arrow{
+        display:none;
+      }
+    }
+    
+    .footer-enamad {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin-top: 20px;
+}
+
+.footer-enamad img {
+    width: 120px;
+    height: auto;
+    cursor: pointer;
+}
+  </style>
+</head>
+
+<body>
+  <header>
+    <nav aria-label="ناوبری اصلی" data-i18n-aria-label="navAria">
+      <a href="index.html" data-i18n="navHome">خانه</a>
+      <a href="about.html" data-i18n="navAbout">درباره ما</a>
+      <a href="contact.html" data-i18n="navContact">تماس با ما</a>
+      <a href="calculator.html" data-i18n="navCalculator">محاسبه برق خورشیدی</a>
+    </nav>
+
+    <div class="lang-switch" aria-label="Language switcher">
+      <button type="button" id="btn-en">EN</button>
+      <button type="button" id="btn-fa">FA</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="form-wrap">
+      <img src="images/p3.png" class="decor ml" alt="" aria-hidden="true" />
+      <img src="images/16.png" class="decor mr" alt="" aria-hidden="true" />
+
+      <section class="hero-card" aria-label="شروع محاسبه" data-i18n-aria-label="heroAria">
+        <div class="hero-logo-wrap">
+          <a href="calculator.html" class="logo-button" aria-label="شروع محاسبه" data-i18n-aria-label="startCalcAria">
+            <img src="images/log.png" alt="لوگو سولارسنج" data-i18n-alt="logoAlt" />
+          </a>
+
+          <div class="cta-hint" aria-hidden="true" data-i18n="ctaHint">بزن بریم! شروع کن...</div>
+
+          <svg class="cta-arrow" viewBox="0 0 220 160" aria-hidden="true">
+            <defs>
+              <marker id="arrowHead" markerWidth="10" markerHeight="10" refX="7" refY="3" orient="auto">
+                <path d="M0,0 L8,3 L0,6 Z"></path>
+              </marker>
+            </defs>
+            <path
+              class="cta-path"
+              d="M18 118
+                 C55 110, 58 78, 92 84
+                 C130 92, 118 44, 158 52
+                 C182 56, 192 36, 212 26"
+              marker-end="url(#arrowHead)"
+            />
+          </svg>
+        </div>
+
+        <h1 class="hero-title" data-i18n="heroTitle">سولارسنج</h1>
+        <p class="hero-sub" data-i18n="heroSubtitle">محاسبه هوشمند نیاز برق خورشیدی شما</p>
+      </section>
+    </div>
+  </main>
+  
+  
+ 
+
+  <footer data-i18n="footerText">
+    © 2025 سولارسنج | تحلیل، طراحی و راهکارهای نو برای برق خورشیدی | ویدا مشفق
+  </footer>
+  
+   <div class="footer-enamad">
+    <a 
+        referrerpolicy="origin" 
+        target="_blank" 
+        href="https://trustseal.enamad.ir/?id=765235&Code=0fB0xyK9YGJoHvMPRy0nBYVzdntlmkZL"
+    >
+        <img
+            referrerpolicy="origin"
+            src="https://trustseal.enamad.ir/logo.aspx?id=765235&Code=0fB0xyK9YGJoHvMPRy0nBYVzdntlmkZL"
+            alt="نماد اعتماد الکترونیکی سولارسنج"
+            title="نماد اعتماد الکترونیکی"
+        >
+    </a>
+</div>
+
+  <script>
+    const translations = {
+      fa: {
+        pageTitle: "سولارسنج | محاسبه هوشمند برق خورشیدی",
+        navAria: "ناوبری اصلی",
+        navHome: "خانه",
+        navAbout: "درباره ما",
+        navContact: "تماس با ما",
+        navCalculator: "محاسبه برق خورشیدی",
+        heroAria: "شروع محاسبه",
+        startCalcAria: "شروع محاسبه",
+        logoAlt: "لوگو سولارسنج",
+        ctaHint: "بزن بریم! شروع کن...",
+        heroTitle: "سولارسنج",
+        heroSubtitle: "محاسبه هوشمند نیاز برق خورشیدی شما",
+        footerText: "© 2025 سولارسنج | تحلیل، طراحی و راهکارهای نو برای برق خورشیدی | ویدا مشفق"
+      },
+      en: {
+        pageTitle: "SolarSanj | Smart Solar Power Calculation",
+        navAria: "Main navigation",
+        navHome: "Home",
+        navAbout: "About Us",
+        navContact: "Contact Us",
+        navCalculator: "Solar Power Calculator",
+        heroAria: "Start calculation",
+        startCalcAria: "Start calculation",
+        logoAlt: "SolarSanj logo",
+        ctaHint: "Let's go! Start now...",
+        heroTitle: "SolarSanj",
+        heroSubtitle: "Smart calculation of your solar power needs",
+        footerText: "© 2025 SolarSanj | Analysis, design, and innovative solar power solutions | Vida Moshfegh"
+      }
+    };
+
+    const storageKey = "siteLanguage";
+    const defaultLanguage = "fa";
+
+    const faButton = document.getElementById("btn-fa");
+    const enButton = document.getElementById("btn-en");
+
+    function getInitialLanguage() {
+      const savedLanguage = localStorage.getItem(storageKey);
+      if (savedLanguage && translations[savedLanguage]) {
+        return savedLanguage;
+      }
+      return defaultLanguage;
+    }
+
+    function setActiveButton(language) {
+      const isFa = language === "fa";
+      faButton.classList.toggle("active", isFa);
+      enButton.classList.toggle("active", !isFa);
+      faButton.setAttribute("aria-pressed", String(isFa));
+      enButton.setAttribute("aria-pressed", String(!isFa));
+    }
+
+    function applyTranslations(language) {
+      const dict = translations[language];
+      const isFa = language === "fa";
+
+      document.documentElement.lang = language;
+      document.documentElement.dir = "rtl";
+      document.title = dict.pageTitle;
+
+      document.body.classList.toggle("lang-en", !isFa);
+      setActiveButton(language);
+
+      document.querySelectorAll("[data-i18n]").forEach((element) => {
+        const key = element.dataset.i18n;
+        if (dict[key]) {
+          element.textContent = dict[key];
+        }
+      });
+
+      document.querySelectorAll("[data-i18n-aria-label]").forEach((element) => {
+        const key = element.dataset.i18nAriaLabel;
+        if (dict[key]) {
+          element.setAttribute("aria-label", dict[key]);
+        }
+      });
+
+      document.querySelectorAll("[data-i18n-alt]").forEach((element) => {
+        const key = element.dataset.i18nAlt;
+        if (dict[key]) {
+          element.setAttribute("alt", dict[key]);
+        }
+      });
+
+      localStorage.setItem(storageKey, language);
+    }
+
+    faButton.addEventListener("click", () => applyTranslations("fa"));
+    enButton.addEventListener("click", () => applyTranslations("en"));
+
+    applyTranslations(getInitialLanguage());
+  </script>
+</body>
+</html>

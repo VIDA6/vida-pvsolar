@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>پیام شما ارسال شد | سولارسنج</title>
+  <link rel="icon" type="image/png" href="images/log.png" />
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    :root{
+      --teal:#009999;
+      --teal-dark:#018e8e;
+      --ink:#222;
+      --line:#dfeff0;
+      --card:#ffffff;
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%}
+
+    @font-face{
+      font-family:"BHelal";
+      src:url("fonts/BHelal.woff") format("woff");
+      font-weight:400;
+      font-display:swap;
+    }
+
+    @font-face{
+      font-family:"BHoma";
+      src:url("fonts/BHoma.woff") format("woff");
+      font-weight:400;
+      font-display:swap;
+    }
+
+    @font-face{
+      font-family:"Tanha";
+      src:url("fonts/Tanha.woff2") format("woff2");
+      font-weight:400;
+      font-display:swap;
+    }
+
+    @font-face{
+      font-family:"Tanha";
+      src:url("fonts/Tanha.woff") format("woff");
+      font-weight:700;
+      font-display:swap;
+    }
+
+    @font-face{
+      font-family:"Runalto";
+      src:url("fonts/Runalto.woff") format("woff");
+      font-weight:400;
+      font-style:normal;
+      font-display:swap;
+    }
+
+    body{
+      margin:0;
+      font-family:"BHoma","BHelal","Tanha","Vazirmatn",Tahoma,Arial,sans-serif;
+      background:radial-gradient(1200px 600px at 80% -10%, #e9fbfb 0%, #f9fdfc 40%, #f9fdfc 100%);
+      color:var(--ink);
+      overflow-x:hidden;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      min-height:100vh;
+      padding:1.2rem;
+      position:relative;
+    }
+
+    body.lang-en,
+    body.lang-en button,
+    body.lang-en a,
+    body.lang-en h1,
+    body.lang-en h2,
+    body.lang-en h3,
+    body.lang-en h4,
+    body.lang-en h5,
+    body.lang-en h6,
+    body.lang-en p,
+    body.lang-en span{
+      font-family:"Runalto", Arial, Helvetica, sans-serif;
+    }
+
+    .lang-switch{
+      position:fixed;
+      top:1rem;
+      left:1rem;
+      display:flex;
+      align-items:center;
+      gap:.45rem;
+      direction:ltr;
+      z-index:10;
+    }
+
+    .lang-switch button{
+      border:1px solid rgba(0,153,153,.18);
+      background:#ffffff;
+      color:var(--teal);
+      border-radius:18px;
+      padding:.55rem .95rem;
+      font-weight:800;
+      font-size:.95rem;
+      cursor:pointer;
+      transition:all .18s ease;
+      box-shadow:0 6px 18px rgba(0,0,0,.05);
+    }
+
+    .lang-switch button:hover,
+    .lang-switch button:focus{
+      outline:none;
+      background:#f3fdfd;
+    }
+
+    .lang-switch button.active{
+      background:var(--teal);
+      color:#fff;
+      border-color:var(--teal);
+    }
+
+    .card{
+      width:min(600px, 100%);
+      margin:auto;
+      background:var(--card);
+      border-radius:18px;
+      box-shadow:0 12px 30px rgba(0,0,0,.06), 0 2px 8px rgba(0,0,0,.03);
+      padding:2rem;
+      text-align:center;
+      position:relative;
+      overflow:hidden;
+    }
+
+    .card::before{
+      content:"";
+      position:absolute;
+      inset:0;
+      pointer-events:none;
+      background:linear-gradient(to bottom, rgba(64,224,208,.14), rgba(255,255,255,0));
+    }
+
+    .card > *{
+      position:relative;
+      z-index:1;
+    }
+
+    h1{
+      color:#004c4c;
+      margin:0 0 1rem;
+      font-size:2rem;
+      line-height:1.5;
+      font-weight:900;
+    }
+
+    p{
+      margin:0;
+      color:#345;
+      font-size:1.05rem;
+      line-height:2;
+    }
+
+    .actions{
+      margin-top:1.4rem;
+    }
+
+    a.button{
+      display:inline-block;
+      background:var(--teal);
+      color:#fff;
+      padding:.8rem 1.35rem;
+      border-radius:12px;
+      text-decoration:none;
+      font-weight:800;
+      box-shadow:0 6px 16px rgba(0,153,153,.18);
+      transition:.2s;
+    }
+
+    a.button:hover,
+    a.button:focus{
+      background:var(--teal-dark);
+      outline:none;
+      transform:translateY(-1px);
+    }
+
+    @media (max-width:600px){
+      body{
+        padding:1rem;
+      }
+
+      .lang-switch{
+        top:.8rem;
+        left:.8rem;
+      }
+
+      .card{
+        padding:1.25rem 1rem;
+        border-radius:16px;
+      }
+
+      h1{
+        font-size:1.45rem;
+      }
+
+      p{
+        font-size:.95rem;
+        line-height:1.9;
+      }
+
+      a.button{
+        width:100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="lang-switch" aria-label="Language switcher">
+    <button type="button" id="btn-en">EN</button>
+    <button type="button" id="btn-fa">FA</button>
+  </div>
+
+  <main>
+    <div class="card">
+      <h1 data-i18n="title">با سپاس از شما 🌿</h1>
+      <p data-i18n="message">اطلاعات شما ثبت شد و به‌زودی تیم ما با شما تماس خواهند گرفت.</p>
+      <div class="actions">
+        <a class="button" href="index.html" data-i18n="backHome">بازگشت به صفحه اصلی</a>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const translations = {
+      fa: {
+        pageTitle: "پیام شما ارسال شد | سولارسنج",
+        title: "با سپاس از شما 🌿",
+        message: "اطلاعات شما ثبت شد و به‌زودی تیم ما با شما تماس خواهند گرفت.",
+        backHome: "بازگشت به صفحه اصلی"
+      },
+      en: {
+        pageTitle: "Your Message Was Sent | SolarSanj",
+        title: "Thank You 🌿",
+        message: "Your information has been received, and our team will contact you soon.",
+        backHome: "Back to Home Page"
+      }
+    };
+
+    const storageKey = "siteLanguage";
+    const defaultLanguage = "fa";
+
+    const faButton = document.getElementById("btn-fa");
+    const enButton = document.getElementById("btn-en");
+
+    function getInitialLanguage() {
+      const savedLanguage = localStorage.getItem(storageKey);
+      if (savedLanguage && translations[savedLanguage]) {
+        return savedLanguage;
+      }
+      return defaultLanguage;
+    }
+
+    function setActiveButton(language) {
+      const isFa = language === "fa";
+      faButton.classList.toggle("active", isFa);
+      enButton.classList.toggle("active", !isFa);
+      faButton.setAttribute("aria-pressed", String(isFa));
+      enButton.setAttribute("aria-pressed", String(!isFa));
+    }
+
+    function applyTranslations(language) {
+      const dict = translations[language];
+      const isFa = language === "fa";
+
+      document.documentElement.lang = language;
+      document.documentElement.dir = "rtl";
+      document.title = dict.pageTitle;
+
+      document.body.classList.toggle("lang-en", !isFa);
+      setActiveButton(language);
+
+      document.querySelectorAll("[data-i18n]").forEach((element) => {
+        const key = element.dataset.i18n;
+        if (dict[key]) {
+          element.textContent = dict[key];
+        }
+      });
+
+      localStorage.setItem(storageKey, language);
+    }
+
+    faButton.addEventListener("click", () => applyTranslations("fa"));
+    enButton.addEventListener("click", () => applyTranslations("en"));
+
+    applyTranslations(getInitialLanguage());
+  </script>
+</body>
+</html>

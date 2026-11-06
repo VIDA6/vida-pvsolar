@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>تماس با ما | سولارسنج</title>
+  <link rel="icon" type="image/png" href="images/log.png" />
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    :root{
+      --teal:#009999;
+      --teal-dark:#018e8e;
+      --ink:#222;
+      --muted:#5e6b73;
+      --line:#dfeff0;
+      --card:#ffffff;
+      --soft:#f3fdfd;
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%}
+
+    @font-face{
+      font-family:"BHelal";
+      src:url("fonts/BHelal.woff") format("woff");
+      font-weight:400;
+      font-display:swap;
+    }
+
+    @font-face{
+      font-family:"BHoma";
+      src:url("fonts/BHoma.woff") format("woff");
+      font-weight:400;
+      font-display:swap;
+    }
+
+    @font-face{
+      font-family:"Tanha";
+      src:url("fonts/Tanha.woff2") format("woff2");
+      font-weight:400;
+      font-display:swap;
+    }
+
+    @font-face{
+      font-family:"Tanha";
+      src:url("fonts/Tanha.woff") format("woff");
+      font-weight:700;
+      font-display:swap;
+    }
+
+    @font-face{
+      font-family:"Runalto";
+      src:url("fonts/Runalto.woff") format("woff");
+      font-weight:400;
+      font-style:normal;
+      font-display:swap;
+    }
+
+    body{
+      margin:0;
+      font-family:"BHoma","BHelal","Tanha","Vazirmatn",Tahoma,Arial,sans-serif;
+      background:radial-gradient(1200px 600px at 80% -10%, #e9fbfb 0%, #f9fdfc 40%, #f9fdfc 100%);
+      color:var(--ink);
+      overflow-x:hidden;
+    }
+
+    body.lang-en,
+    body.lang-en button,
+    body.lang-en a,
+    body.lang-en h1,
+    body.lang-en h2,
+    body.lang-en h3,
+    body.lang-en h4,
+    body.lang-en h5,
+    body.lang-en h6,
+    body.lang-en p,
+    body.lang-en span,
+    body.lang-en li,
+    body.lang-en label,
+    body.lang-en input,
+    body.lang-en select,
+    body.lang-en textarea{
+      font-family:"Runalto", Arial, Helvetica, sans-serif;
+    }
+
+    header{
+      background:linear-gradient(180deg, var(--teal) 0%, var(--teal-dark) 100%);
+      color:#fff;
+      padding:.65rem 1.2rem;
+      display:flex;
+      align-items:center;
+      justify-content:flex-start;
+      position:sticky;
+      top:0;
+      z-index:20;
+      box-shadow:0 6px 18px rgba(0,0,0,.06);
+      overflow:visible;
+      direction:rtl;
+      min-height:74px;
+    }
+
+    header::after{
+      content:"";
+      position:absolute;
+      left:0;
+      right:0;
+      bottom:-1px;
+      height:48px;
+      pointer-events:none;
+      z-index:1;
+      background-repeat:no-repeat;
+      background-position:bottom;
+      background-size:100% 100%;
+      background-image:url("data:image/svg+xml;utf8,\
+<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 120' preserveAspectRatio='none'>\
+<path d='M0,0V46.29c47.79,22,103.59,29.45,158,28c70.36-1.86,136.33-25.02,206.8-28C438.64,43,512.34,65.59,583,77.67c69.27,11.87,138.57,7.48,209-17.66c36.15-13,69.27-30.53,104.41-39.94C989.49,1.28,1113.64,4.54,1200,16.24V0Z' fill='%2326C9B3'/>\
+</svg>");
+    }
+
+    nav{
+      display:flex;
+      align-items:center;
+      gap:.35rem;
+      flex-wrap:nowrap;
+      position:relative;
+      z-index:2;
+      margin-right:0;
+      margin-left:auto;
+    }
+
+    nav a,
+    nav a:visited{
+      color:#fff;
+      text-decoration:none !important;
+      display:inline-flex;
+      align-items:center;
+      padding:.35rem .6rem;
+      border-radius:12px;
+      font-weight:800;
+      opacity:.95;
+      white-space:nowrap;
+      font-size:.92rem;
+      line-height:1.15;
+      transition:transform .18s ease, background-color .18s ease, box-shadow .18s ease;
+    }
+
+    nav a:hover,
+    nav a:focus{
+      outline:none;
+      opacity:1;
+      transform:translateY(2px);
+      background:rgba(255,255,255,.14);
+      box-shadow:
+        inset 0 2px 6px rgba(0,0,0,.35),
+        inset 0 1px 0 rgba(255,255,255,.2);
+    }
+
+    nav a[aria-current="page"]{
+      background:rgba(255,255,255,.18);
+      box-shadow:
+        inset 0 2px 6px rgba(0,0,0,.35),
+        inset 0 1px 0 rgba(255,255,255,.2);
+    }
+
+    .lang-switch{
+      position:absolute;
+      left:1.2rem;
+      top:50%;
+      transform:translateY(-50%);
+      display:flex;
+      align-items:center;
+      gap:.45rem;
+      direction:ltr;
+      z-index:3;
+    }
+
+    .lang-switch button{
+      border:1px solid rgba(255,255,255,.35);
+      background:rgba(255,255,255,.12);
+      color:#fff;
+      border-radius:18px;
+      padding:.55rem .95rem;
+      font-weight:800;
+      font-size:.95rem;
+      cursor:pointer;
+      transition:all .18s ease;
+    }
+
+    .lang-switch button:hover,
+    .lang-switch button:focus{
+      outline:none;
+      background:rgba(255,255,255,.22);
+    }
+
+    .lang-switch button.active{
+      background:#fff;
+      color:var(--teal);
+    }
+
+    main{
+      background:transparent;
+    }
+
+    .contact-wrap{
+      max-width:1200px;
+      margin:1.5rem auto;
+      padding:0 1.5rem;
+    }
+
+    .contact-card{
+      background:var(--card);
+      border-radius:22px;
+      box-shadow:0 12px 30px rgba(0,0,0,.06), 0 2px 8px rgba(0,0,0,.03);
+      padding:1.6rem;
+      position:relative;
+      overflow:hidden;
+    }
+
+    .contact-card::before{
+      content:"";
+      position:absolute;
+      inset:0;
+      pointer-events:none;
+      z-index:0;
+      background:linear-gradient(to bottom, rgba(64,224,208,.14), rgba(255,255,255,0));
+    }
+
+    .contact-layout{
+      position:relative;
+      z-index:1;
+      display:grid;
+      grid-template-columns:minmax(280px, 1fr) minmax(280px, 1fr);
+      gap:2rem;
+      align-items:start;
+    }
+
+    .contact-image{
+      margin:0;
+    }
+
+    .contact-image img{
+      width:100%;
+      display:block;
+      border-radius:16px;
+      box-shadow:0 10px 24px rgba(0,0,0,.08);
+    }
+
+    .contact-content{
+      color:#234;
+    }
+
+    .contact-title{
+      margin:0 0 1rem;
+      color:#004c4c;
+      font-size:2rem;
+      font-weight:900;
+      line-height:1.5;
+      text-align:right;
+    }
+
+    .contact-sub{
+      margin:0 0 1.25rem;
+      color:var(--muted);
+      font-size:1rem;
+      line-height:2;
+    }
+
+    .contact-info{
+      margin:0 0 1.25rem;
+      color:#234;
+      font-size:1rem;
+      line-height:2.1;
+    }
+
+    .contact-info a{
+      color:#006d6d;
+      text-decoration:none;
+      font-weight:700;
+    }
+
+    .contact-info a:hover,
+    .contact-info a:focus{
+      text-decoration:underline;
+      outline:none;
+    }
+
+    form{
+      display:grid;
+      gap:.9rem;
+    }
+
+    label{
+      display:block;
+      font-weight:800;
+      color:#004c4c;
+      margin:0 0 .35rem;
+    }
+
+    input,
+    textarea{
+      width:100%;
+      padding:.72rem .9rem;
+      border-radius:14px;
+      border:1px solid #d9e6e6;
+      background:#fff;
+      font-family:inherit;
+      font-size:1rem;
+      transition:border-color .15s, box-shadow .15s;
+    }
+
+    input:focus,
+    textarea:focus{
+      outline:none;
+      border-color:var(--teal);
+      box-shadow:0 0 0 4px rgba(0,153,153,.15);
+    }
+
+    textarea{
+      min-height:150px;
+      resize:vertical;
+      line-height:1.8;
+    }
+
+    input[type="email"],
+    input[type="text"]{
+      text-align:right;
+    }
+
+    .help{
+      margin-top:-.2rem;
+      color:#667;
+      font-size:.82rem;
+      line-height:1.45;
+    }
+
+    .actions{
+      display:flex;
+      gap:.75rem;
+      justify-content:flex-start;
+      margin-top:.2rem;
+      flex-wrap:wrap;
+    }
+
+    button[type="submit"]{
+      background:var(--teal);
+      color:#fff;
+      padding:.85rem 1.25rem;
+      border:0;
+      border-radius:12px;
+      font-weight:900;
+      cursor:pointer;
+      box-shadow:0 6px 16px rgba(0,153,153,.18);
+      transition:.2s;
+      min-width:160px;
+    }
+
+    button[type="submit"]:hover{
+      background:#007777;
+      transform:translateY(-1px);
+    }
+
+    footer{
+      background:#f1f4f4;
+      padding:1rem;
+      text-align:center;
+      font-size:.9rem;
+      color:#667;
+      margin-top:2rem;
+      border-top:1px solid var(--line);
+    }
+
+    @media (max-width:900px){
+      .contact-layout{
+        grid-template-columns:1fr;
+      }
+
+      .contact-title{
+        text-align:center;
+      }
+
+      .contact-sub,
+      .contact-info{
+        text-align:center;
+      }
+    }
+
+    @media (max-width:700px){
+      .contact-title{
+        font-size:1.55rem;
+      }
+    }
+
+    @media (max-width:600px){
+      header{
+        padding:.55rem .9rem;
+        flex-wrap:wrap;
+        min-height:auto;
+      }
+
+      header::after{
+        height:34px;
+      }
+
+      nav{
+        width:100%;
+        order:2;
+        gap:.3rem;
+        overflow-x:auto;
+        overflow-y:hidden;
+        -webkit-overflow-scrolling:touch;
+        scrollbar-width:none;
+        margin-top:.35rem;
+        margin-left:0;
+      }
+
+      nav::-webkit-scrollbar{
+        display:none;
+      }
+
+      nav a,
+      nav a:visited{
+        padding:.26rem .45rem;
+        border-radius:10px;
+        font-size:.8rem;
+      }
+
+      .lang-switch{
+        position:absolute;
+        left:.9rem;
+        top:.55rem;
+        transform:none;
+      }
+
+      .contact-wrap{
+        margin:.9rem auto;
+        padding:0 .9rem;
+      }
+
+      .contact-card{
+        padding:1rem;
+      }
+
+      .contact-title{
+        font-size:1.35rem;
+      }
+
+      .contact-sub,
+      .contact-info,
+      .help,
+      input,
+      textarea{
+        font-size:.95rem;
+      }
+
+      .actions{
+        flex-direction:column;
+        align-items:stretch;
+      }
+
+      .actions button{
+        width:100%;
+        min-width:0;
+      }
+    }
+    
+    .footer-enamad {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin-top: 20px;
+}
+
+.footer-enamad img {
+    width: 120px;
+    height: auto;
+    cursor: pointer;
+}
+  </style>
+</head>
+<body>
+  <header>
+    <nav aria-label="ناوبری اصلی" data-i18n-aria-label="navAria">
+      <a href="index.html" data-i18n="navHome">خانه</a>
+      <a href="about.html" data-i18n="navAbout">درباره ما</a>
+      <a href="contact.html" aria-current="page" data-i18n="navContact">تماس با ما</a>
+      <a href="calculator.html" data-i18n="navCalculator">محاسبه برق خورشیدی</a>
+    </nav>
+
+    <div class="lang-switch" aria-label="Language switcher">
+      <button type="button" id="btn-en">EN</button>
+      <button type="button" id="btn-fa">FA</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="contact-wrap">
+      <div class="contact-card">
+        <div class="contact-layout">
+          <figure class="contact-image">
+            <img src="images/contact.png" alt="تماس با سولارسنج" data-i18n-alt="contactImageAlt" />
+          </figure>
+
+          <div class="contact-content">
+            <h1 class="contact-title" data-i18n="contactTitle">با ما در تماس باشید</h1>
+            <p class="contact-sub" data-i18n="contactSubtitle">
+              برای مشاوره، سوالات تخصصی یا همکاری، از طریق راه‌های زیر با ما در ارتباط باشید.
+            </p>
+
+            <div class="contact-info">
+              <div><span data-i18n="addressLabel">📍 آدرس:</span> <span data-i18n="addressValue">تهران، جردن</span></div>
+              <div><span data-i18n="phoneLabel">📞 شماره تماس و واتس‌اپ:</span> <a href="https://wa.me/989981474445" dir="ltr">+989981474445</a></div>
+              <div><span data-i18n="emailLabel">📧 ایمیل:</span> <a href="mailto:info@solarsang.ir">info@solarsang.ir</a></div>
+            </div>
+
+            <form action="send_mail.php" method="POST" enctype="multipart/form-data">
+              <div>
+                <label for="name" data-i18n="nameLabel">نام شما</label>
+                <input id="name" type="text" name="name" placeholder="نام شما" data-i18n-placeholder="namePlaceholder" required />
+              </div>
+
+              <div>
+                <label for="email" data-i18n="emailFormLabel">ایمیل شما</label>
+                <input id="email" type="email" name="email" placeholder="ایمیل شما" data-i18n-placeholder="emailPlaceholder" required />
+              </div>
+
+              <div>
+                <label for="message" data-i18n="messageLabel">پیام شما</label>
+                <textarea id="message" name="message" rows="6" placeholder="پیام شما..." data-i18n-placeholder="messagePlaceholder" required></textarea>
+              </div>
+
+              <div>
+                <label for="bill" data-i18n="fileLabel">آپلود فایل قبض</label>
+                <input id="bill" type="file" name="bill" accept=".jpg,.jpeg,.png,.pdf" />
+                <div class="help" data-i18n="fileHelp">فرمت‌های مجاز: JPG, PNG, PDF</div>
+              </div>
+
+              <div class="actions">
+                <button type="submit" data-i18n="submitButton">ارسال پیام</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer data-i18n="footerText">
+    © 2025 سولارسنج | تحلیل، طراحی و راهکارهای نو برای برق خورشیدی | ویدا مشفق
+  </footer>
+  
+  <div class="footer-enamad">
+    <a 
+        referrerpolicy="origin" 
+        target="_blank" 
+        href="https://trustseal.enamad.ir/?id=765235&Code=0fB0xyK9YGJoHvMPRy0nBYVzdntlmkZL"
+    >
+        <img
+            referrerpolicy="origin"
+            src="https://trustseal.enamad.ir/logo.aspx?id=765235&Code=0fB0xyK9YGJoHvMPRy0nBYVzdntlmkZL"
+            alt="نماد اعتماد الکترونیکی سولارسنج"
+            title="نماد اعتماد الکترونیکی"
+        >
+    </a>
+</div>
+
+  <script>
+    const translations = {
+      fa: {
+        pageTitle: "تماس با ما | سولارسنج",
+        navAria: "ناوبری اصلی",
+        navHome: "خانه",
+        navAbout: "درباره ما",
+        navContact: "تماس با ما",
+        navCalculator: "محاسبه برق خورشیدی",
+        contactImageAlt: "تماس با سولارسنج",
+        contactTitle: "با ما در تماس باشید",
+        contactSubtitle: "برای مشاوره، سوالات تخصصی یا همکاری، از طریق راه‌های زیر با ما در ارتباط باشید.",
+        addressLabel: "📍 آدرس:",
+        addressValue: "تهران، جردن",
+        phoneLabel: "📞 شماره تماس و واتس‌اپ:",
+        emailLabel: "📧 ایمیل:",
+        nameLabel: "نام شما",
+        namePlaceholder: "نام شما",
+        emailFormLabel: "ایمیل شما",
+        emailPlaceholder: "ایمیل شما",
+        messageLabel: "پیام شما",
+        messagePlaceholder: "پیام شما...",
+        fileLabel: "آپلود فایل قبض",
+        fileHelp: "فرمت‌های مجاز: JPG, PNG, PDF",
+        submitButton: "ارسال پیام",
+        footerText: "© 2025 سولارسنج | تحلیل، طراحی و راهکارهای نو برای برق خورشیدی | ویدا مشفق"
+      },
+      en: {
+        pageTitle: "Contact Us | SolarSanj",
+        navAria: "Main navigation",
+        navHome: "Home",
+        navAbout: "About Us",
+        navContact: "Contact Us",
+        navCalculator: "Solar Power Calculator",
+        contactImageAlt: "Contact SolarSanj",
+        contactTitle: "Get in Touch With Us",
+        contactSubtitle: "For consultation, technical questions, or collaboration, contact us through the following channels.",
+        addressLabel: "📍 Address:",
+        addressValue: "Jordan, Tehran",
+        phoneLabel: "📞 Phone & WhatsApp:",
+        emailLabel: "📧 Email:",
+        nameLabel: "Your Name",
+        namePlaceholder: "Your Name",
+        emailFormLabel: "Your Email",
+        emailPlaceholder: "Your Email",
+        messageLabel: "Your Message",
+        messagePlaceholder: "Your message...",
+        fileLabel: "Upload Bill File",
+        fileHelp: "Allowed formats: JPG, PNG, PDF",
+        submitButton: "Send Message",
+        footerText: "© 2025 SolarSanj | Analysis, design, and innovative solar power solutions | Vida Moshfegh"
+      }
+    };
+
+    const storageKey = "siteLanguage";
+    const defaultLanguage = "fa";
+
+    const faButton = document.getElementById("btn-fa");
+    const enButton = document.getElementById("btn-en");
+
+    function getInitialLanguage() {
+      const savedLanguage = localStorage.getItem(storageKey);
+      if (savedLanguage && translations[savedLanguage]) {
+        return savedLanguage;
+      }
+      return defaultLanguage;
+    }
+
+    function setActiveButton(language) {
+      const isFa = language === "fa";
+      faButton.classList.toggle("active", isFa);
+      enButton.classList.toggle("active", !isFa);
+      faButton.setAttribute("aria-pressed", String(isFa));
+      enButton.setAttribute("aria-pressed", String(!isFa));
+    }
+
+    function applyTranslations(language) {
+      const dict = translations[language];
+      const isFa = language === "fa";
+
+      document.documentElement.lang = language;
+      document.documentElement.dir = "rtl";
+      document.title = dict.pageTitle;
+
+      document.body.classList.toggle("lang-en", !isFa);
+      setActiveButton(language);
+
+      document.querySelectorAll("[data-i18n]").forEach((element) => {
+        const key = element.dataset.i18n;
+        if (dict[key]) {
+          element.textContent = dict[key];
+        }
+      });
+
+      document.querySelectorAll("[data-i18n-aria-label]").forEach((element) => {
+        const key = element.dataset.i18nAriaLabel;
+        if (dict[key]) {
+          element.setAttribute("aria-label", dict[key]);
+        }
+      });
+
+      document.querySelectorAll("[data-i18n-alt]").forEach((element) => {
+        const key = element.dataset.i18nAlt;
+        if (dict[key]) {
+          element.setAttribute("alt", dict[key]);
+        }
+      });
+
+      document.querySelectorAll("[data-i18n-placeholder]").forEach((element) => {
+        const key = element.dataset.i18nPlaceholder;
+        if (dict[key]) {
+          element.setAttribute("placeholder", dict[key]);
+        }
+      });
+
+      localStorage.setItem(storageKey, language);
+    }
+
+    faButton.addEventListener("click", () => applyTranslations("fa"));
+    enButton.addEventListener("click", () => applyTranslations("en"));
+
+    applyTranslations(getInitialLanguage());
+  </script>
+</body>
+</html>

@@ -1,0 +1,24 @@
+{
+  "layout": {
+    "defaultEdgeMarginM": 0.25,
+    "defaultRowSpacingM": 0.05,
+    "defaultWalkwayM": 0
+  },
+  "messages": {
+    "statusGood": "✅ مناسب",
+    "statusWarn": "⚠️ هشدار",
+    "statusBad": "❌ نامناسب",
+    "statusIdle": "—",
+    "finalDcPower": "توان DC",
+    "finalAcPower": "توان AC",
+    "finalDcAcRatio": "نسبت DC/AC",
+    "finalRequiredArea": "مساحت موردنیاز",
+    "finalStatus": "وضعیت نهایی",
+    "zonesEmpty": "هنوز ناحیه‌ای اضافه نشده است.",
+    "primaryZoneTitleRoof": "ناحیه اصلی",
+    "primaryZoneTitleGround": "زمین اصلی",
+    "primaryZoneSubtitle": "این ناحیه از ابعاد محل نصب به‌صورت خودکار پر می‌شود.",
+    "extraZoneSubtitle": "ناحیه تکمیلی برای چیدمان واقعی پنل",
+    "extraZoneName": "ناحیه"
+  }
+}
