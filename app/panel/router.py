@@ -296,7 +296,7 @@ def status():
         "engineering_tools": [item["key"] for item in tool_catalog()],
         "tool_registry": [row["tool_id"] for row in list_registry()],
         "llm": llm_provider.provider_status(),
-        "web_search": web_sources.status(),
+        "web_search": web_sources.public_status(),
         "files": assistant_files.capability(),
         "equipment_catalog": equipment_catalog_state(),
         "ui": {
@@ -709,12 +709,14 @@ def admin_overview(request: Request):
         ).fetchone()["n"]
         runs = connection.execute("SELECT COUNT(*) AS n FROM usage_events").fetchone()["n"]
         tx = connection.execute("SELECT COUNT(*) AS n FROM transactions").fetchone()["n"]
+    services = status()
+    services["web_search"] = web_sources.status()
     return {
         "users": users,
         "active_subscriptions": active,
         "engineering_runs": runs,
         "transactions": tx,
-        "services": status(),
+        "services": services,
     }
 
 

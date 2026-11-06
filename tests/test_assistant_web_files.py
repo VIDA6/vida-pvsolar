@@ -94,7 +94,8 @@ def test_web_search_off_reports_the_setting_and_invents_no_source(client, env, m
     assert response.status_code == 200, response.text
     body = response.json()["orchestration"]
     assert body["llm"]["used"] is False
-    assert "VIDA_AI_WEB_SEARCH" in body["assistant_message"]
+    assert "جست‌وجوی وب انجام نشد" in body["assistant_message"]
+    assert "VIDA_AI_WEB_SEARCH" not in body["assistant_message"]
     assert "http" not in body["assistant_message"]
     assert body.get("web_sources") in (None, [])
     assert body["tool_id"] is None
@@ -452,7 +453,12 @@ def test_status_lists_real_capabilities(client, env, monkeypatch):
     assert "equipment_search" in body["tool_registry"]
     assert "read_web_source" not in body["tool_registry"]
     assert body["web_search"]["enabled"] is False
-    assert body["web_search"]["setting"] == "VIDA_AI_WEB_SEARCH"
+    assert body["web_search"]["message_fa"] == "جست‌وجوی وب خاموش است."
+    assert "VIDA_AI_WEB_SEARCH" not in json.dumps(body["web_search"], ensure_ascii=False)
+    overview = client.get("/panel/api/admin/overview", headers=HEADER)
+    assert overview.status_code == 200, overview.text
+    diagnostic = overview.json()["services"]["web_search"]["diagnostic"]
+    assert "VIDA_AI_WEB_SEARCH" in diagnostic
     assert body["files"]["image_text"] is False
     assert body["files"]["ocr_setting"] == "VIDA_OCR_SERVICE_URL"
     assert body["equipment_catalog"]["setting"] == "VIDA_EQUIPMENT_DB_PATH"
