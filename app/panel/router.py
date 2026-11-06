@@ -513,6 +513,7 @@ async def chat_endpoint(body: ChatTurnWrite, request: Request):
             user["id"],
             body.title or (body.content[:80] if body.content else "VIDA chat"),
             body.project_id,
+            initial_turn_id=chat_service._normalize_turn_id(body.client_turn_id),
         )
         conversation_id = created["id"]
     arguments = {

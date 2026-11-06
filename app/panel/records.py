@@ -7,7 +7,7 @@ from typing import Any
 from .db import iso, read, transaction
 from .engineering import TOOLS, chart_for, markdown_report, run_tool, summarize
 from .errors import PanelError
-from .security import new_token
+from .security import new_token, digest
 from .subscriptions import charge, sync_user
 
 
@@ -113,16 +113,18 @@ def get_project(user_id: str, project_id: str) -> dict:
     return item
 
 
-def create_conversation(user_id: str, title: str, project_id: str | None) -> dict:
+def create_conversation(user_id: str, title: str, project_id: str | None, *, initial_turn_id: str | None = None) -> dict:
     if project_id:
         get_project(user_id, project_id)
     now = iso()
-    conversation_id = new_token()
+    conversation_id = (digest(json.dumps(["initial-chat-v1", user_id, initial_turn_id]))
+                       if initial_turn_id else new_token())
     with transaction() as connection:
         connection.execute(
             """
             INSERT INTO conversations (id, user_id, project_id, title, created_at, updated_at)
             VALUES (?, ?, ?, ?, ?, ?)
+            ON CONFLICT(id) DO NOTHING
             """,
             (conversation_id, user_id, project_id, _clean(title, 160), now, now),
         )
@@ -291,6 +293,8 @@ def execute_analysis(
     with transaction() as connection:
         _own_project(connection, user["id"], project_id)
         conversation = _own_conversation(connection, user["id"], conversation_id)
+        project_id = project_id or (conversation["project_id"] if conversation is not None else None)
+        _own_project(connection, user["id"], project_id)
         charge(connection, user, tool_key)
         try:
             result = run_tool(tool_key, inputs)
@@ -320,18 +324,20 @@ def execute_analysis(
             question = _clean(user_message or TOOLS[tool_key]["title"], 8000, keep_lines=True)
             connection.execute(
                 """
-                INSERT INTO messages (id, conversation_id, user_id, role, content, tool_key, created_at)
-                VALUES (?, ?, ?, 'user', ?, ?, ?)
+                INSERT INTO messages (id, conversation_id, user_id, role, content, tool_key, meta_json, created_at)
+                VALUES (?, ?, ?, 'user', ?, ?, ?, ?)
                 """,
-                (new_token(), conversation_id, user["id"], question, tool_key, now),
+                (new_token(), conversation_id, user["id"], question, tool_key,
+                 json.dumps({"context_project_id": project_id}), now),
             )
             connection.execute(
                 """
                 INSERT INTO messages (
-                    id, conversation_id, user_id, role, content, tool_key, analysis_id, created_at
-                ) VALUES (?, ?, ?, 'assistant', ?, ?, ?, ?)
+                    id, conversation_id, user_id, role, content, tool_key, analysis_id, meta_json, created_at
+                ) VALUES (?, ?, ?, 'assistant', ?, ?, ?, ?, ?)
                 """,
-                (new_token(), conversation_id, user["id"], summary, tool_key, analysis_id, now),
+                (new_token(), conversation_id, user["id"], summary, tool_key, analysis_id,
+                 json.dumps({"context_project_id": project_id}), now),
             )
             connection.execute(
                 "UPDATE conversations SET updated_at = ?, project_id = COALESCE(?, project_id) WHERE id = ?",
@@ -458,3 +464,4 @@ def dashboard(user) -> dict:
         "recent_analyses": analyses,
         "recent_payments": list_transactions(user["id"])[:8],
     }
+
