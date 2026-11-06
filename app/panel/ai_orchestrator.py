@@ -13,6 +13,7 @@ from typing import Any
 logger = logging.getLogger("vida.llm")
 
 from . import knowledge, llm_provider, web_sources
+from .response_units import verified_unit_equivalence
 from .engineering import TOOLS, chart_for, summarize
 from .errors import PanelError
 from .tool_registry import execute_registered_tool, get_tool, list_registry, reference_message
@@ -817,7 +818,8 @@ def _sentence_keeps_model_numbers(sentence: str, allowed_numbers: list[int | flo
     whole answer, and it is not shown as a VIDA calculation.
     """
     lowered = sentence.lower()
-    if any(token in lowered for token in ("pass", "annual_energy_kwh", "نتیجه موتور", "محاسبه انجام شد")):
+    if (re.search(r"\bpass\b", lowered) or any(token in lowered for token in
+            ("annual_energy_kwh", "نتیجه موتور", "محاسبه انجام شد"))):
         return False
     if re.search(r"/panel/api/analyses/", sentence):
         return False
@@ -825,7 +827,7 @@ def _sentence_keeps_model_numbers(sentence: str, allowed_numbers: list[int | flo
         number for number in _numbers_in_text(sentence)
         if not any(_same_number(number, item) for item in allowed_numbers)
     ]
-    return not invented
+    return not invented or verified_unit_equivalence(sentence)
 
 
 def _safe_model_text(content: str, allowed_numbers: list[int | float]) -> str | None:
@@ -967,7 +969,8 @@ def _orchestrate_with_model(
     messages.extend(_prompt_turns(history))
     messages.append({"role": "user", "content": text})
     search = web_sources.status()
-    use_search = bool(search.get("enabled")) and web_sources.needs_live_web(text)
+    use_search = bool(search.get("enabled")) and (
+        web_sources.needs_live_web(text) or knowledge.asks_for_source(text))
     if use_search and on_activity:
         on_activity("search")
     completion = llm_provider.complete_chat(
@@ -1030,11 +1033,12 @@ def _orchestrate_with_model(
             "llm": {"used": True, "status": llm_meta},
         })
     if len(calls) > 1:
-        names = ", ".join(call["name"] for call in calls[:4])
-        question = model_text or (
-            f"چند محاسبه با هم خواسته شد ({names}). یکی را مشخص کنید."
+        names = ", ".join(get_tool(call["name"])["tool_name"] for call in calls[:4]
+                          if call.get("name") in registered)
+        question = (
+            f"این درخواست چند مرحله دارد و هنوز محاسبه‌ای اجرا نشده است. از کدام بخش شروع کنم: {names}؟"
             if lang == "fa"
-            else f"Several calculations were requested ({names}). Name one."
+            else f"This request has several steps; no calculation has run yet. Which part should start: {names}?"
         )
         return pack({
             "mode": "clarification",
@@ -1521,7 +1525,9 @@ def orchestrate(
 
     # Conceptual questions must not accidentally trigger a calculation tool.
     conceptual = not preferred_tool and _conceptual_question(text) and not _asks_catalog(text)
-    if knowledge.asks_for_source(text) and conceptual and not knowledge.retrieve(text):
+    search_info = web_sources.status()
+    if (knowledge.asks_for_source(text) and conceptual and not knowledge.retrieve(text)
+            and not search_info.get("enabled")):
         note, _passages = knowledge.source_note(text, lang)
         return {
             "mode": "conversation",
@@ -1535,7 +1541,6 @@ def orchestrate(
             "analysis": None,
             "llm": {"used": False, "status": llm_meta},
         }
-    search_info = web_sources.status()
     equipment_request = None if preferred_tool else _equipment_request(text)
     if equipment_request and equipment_request.get("clarify"):
         return {
@@ -1671,7 +1676,7 @@ def orchestrate(
     if (
         llm_meta["enabled"]
         and conceptual
-        and web_sources.needs_live_web(text)
+        and (web_sources.needs_live_web(text) or knowledge.asks_for_source(text))
         and search_info.get("enabled")
         and not web_sources.explicit_calculation(text)
     ):
