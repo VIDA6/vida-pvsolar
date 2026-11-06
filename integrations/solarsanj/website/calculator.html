@@ -1,0 +1,2544 @@
+<!-- file: public_html/calculator.html -->
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>محاسبه برق خورشیدی | سولارسنج — مرحله ۱</title>
+  <link rel="icon" type="image/png" href="images/log.png" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+  <style>
+    :root{
+      --teal:#009999;
+      --teal-dark:#018e8e;
+      --teal-600:#007777;
+      --ink:#222;
+      --line:#dfeff0;
+      --card:#ffffff;
+      --warn-bg:#fff7cd;
+      --warn-bd:#ffe48a;
+      --danger:#e53935;
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%}
+
+    @font-face{
+      font-family:"BHelal";
+      src:url("fonts/BHelal.woff") format("woff");
+      font-weight:400;
+      font-display:swap;
+    }
+
+    @font-face{
+      font-family:"BHoma";
+      src:url("fonts/BHoma.woff") format("woff");
+      font-weight:400;
+      font-display:swap;
+    }
+
+    @font-face{
+      font-family:"Tanha";
+      src:url("fonts/Tanha.woff2") format("woff2");
+      font-weight:400;
+      font-display:swap;
+    }
+
+    @font-face{
+      font-family:"Tanha";
+      src:url("fonts/Tanha.woff") format("woff");
+      font-weight:700;
+      font-display:swap;
+    }
+
+    @font-face{
+      font-family:"MaronRose";
+      src:url("fonts/MaronRose.woff") format("woff");
+      font-weight:400;
+      font-style:normal;
+      font-display:swap;
+    }
+
+    @font-face{
+      font-family:"Runalto";
+      src:url("fonts/Runalto.woff") format("woff");
+      font-weight:400;
+      font-style:normal;
+      font-display:swap;
+    }
+
+    body{
+      margin:0;
+      font-family:"BHoma","BHelal","Tanha",Tahoma,Arial,sans-serif;
+      background:radial-gradient(1200px 600px at 80% -10%, #e9fbfb 0%, #f9fdfc 40%, #f9fdfc 100%);
+      color:var(--ink);
+      overflow-x:hidden;
+    }
+
+    body.lang-en,
+    body.lang-en button,
+    body.lang-en label,
+    body.lang-en input,
+    body.lang-en select,
+    body.lang-en textarea,
+    body.lang-en p,
+    body.lang-en h1,
+    body.lang-en h2,
+    body.lang-en h3,
+    body.lang-en h4,
+    body.lang-en h5,
+    body.lang-en h6{
+      font-family:"MaronRose",Arial,Helvetica,sans-serif;
+    }
+
+    body.lang-en .main-nav a,
+    body.lang-en .main-nav a:visited{
+      font-family:"Runalto",Arial,Helvetica,sans-serif;
+      font-weight:400;
+    }
+
+    header{
+      background:linear-gradient(180deg, var(--teal) 0%, var(--teal-dark) 100%);
+      color:#fff;
+      padding:.65rem 1.2rem;
+      display:flex;
+      align-items:center;
+      justify-content:flex-start;
+      position:sticky;
+      top:0;
+      z-index:30;
+      box-shadow:0 6px 18px rgba(0,0,0,.06);
+      overflow:visible;
+      direction:rtl;
+      min-height:74px;
+    }
+
+    header::after{
+      content:"";
+      position:absolute;
+      left:0;
+      right:0;
+      bottom:-1px;
+      height:48px;
+      pointer-events:none;
+      z-index:1;
+      background-repeat:no-repeat;
+      background-position:bottom;
+      background-size:100% 100%;
+      background-image:url("data:image/svg+xml;utf8,\
+<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 120' preserveAspectRatio='none'>\
+<path d='M0,0V46.29c47.79,22,103.59,29.45,158,28c70.36-1.86,136.33-25.02,206.8-28C438.64,43,512.34,65.59,583,77.67c69.27,11.87,138.57,7.48,209-17.66c36.15-13,69.27-30.53,104.41-39.94C989.49,1.28,1113.64,4.54,1200,16.24V0Z' fill='%2326C9B3'/>\
+</svg>");
+    }
+
+    .main-nav{
+      display:flex;
+      align-items:center;
+      gap:.35rem;
+      flex-wrap:nowrap;
+      position:relative;
+      z-index:2;
+      margin-right:0;
+      margin-left:auto;
+    }
+
+    .main-nav a,
+    .main-nav a:visited{
+      color:#fff;
+      text-decoration:none !important;
+      display:inline-flex;
+      align-items:center;
+      padding:.35rem .6rem;
+      border-radius:12px;
+      font-weight:800;
+      opacity:.95;
+      white-space:nowrap;
+      font-size:.92rem;
+      line-height:1.15;
+      transition:transform .18s ease, background-color .18s ease, box-shadow .18s ease;
+    }
+
+    .main-nav a:hover,
+    .main-nav a:focus{
+      outline:none;
+      opacity:1;
+      transform:translateY(2px);
+      background:rgba(255,255,255,.14);
+      box-shadow:inset 0 2px 6px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.2);
+    }
+
+    .main-nav a[aria-current="page"]{
+      background:rgba(255,255,255,.18);
+      box-shadow:inset 0 2px 6px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.2);
+    }
+
+    .lang-switch{
+      position:absolute;
+      left:1.2rem;
+      top:50%;
+      transform:translateY(-50%);
+      display:flex;
+      align-items:center;
+      gap:.45rem;
+      direction:ltr;
+      z-index:3;
+    }
+
+    .lang-switch button{
+      border:1px solid rgba(255,255,255,.35);
+      background:rgba(255,255,255,.12);
+      color:#fff;
+      border-radius:18px;
+      padding:.55rem .95rem;
+      font-weight:800;
+      font-size:.95rem;
+      cursor:pointer;
+      transition:all .18s ease;
+      min-width:58px;
+      box-shadow:none;
+    }
+
+    .lang-switch button.active{
+      background:#fff;
+      color:var(--teal);
+    }
+
+    .lang-switch button:hover,
+    .lang-switch button:focus{
+      outline:none;
+      background:rgba(255,255,255,.22);
+    }
+
+    .form-wrap{
+      max-width:1100px;
+      margin:1.5rem auto;
+      position:relative;
+      padding:0 12px;
+      width:100%;
+    }
+
+    .form-step{
+      width:100%;
+      margin:0;
+      background:transparent;
+      padding:0;
+      border:0;
+      box-shadow:none;
+      position:relative;
+      overflow:visible !important;
+      z-index:10;
+    }
+
+    .decor{
+      position:absolute;
+      pointer-events:none;
+      width:240px;
+      height:auto;
+      opacity:1;
+      filter:drop-shadow(0 12px 26px rgba(0,0,0,.14));
+    }
+
+    .decor.bl{ left:-170px; bottom:-70px; width:300px; z-index:2; }
+    .decor.br{ right:-170px; bottom:-70px; width:300px; z-index:2; }
+
+    .card-inner{
+      padding:1.5rem;
+      background:var(--card);
+      border-radius:16px;
+      box-shadow:0 12px 30px rgba(0,0,0,.06),0 2px 8px rgba(0,0,0,.03);
+      position:relative;
+      overflow:visible !important;
+    }
+
+    .card-inner::before{
+      content:"";
+      position:absolute;
+      inset:0;
+      z-index:0;
+      pointer-events:none;
+      border-radius:16px;
+      background-image:url("images/p4.png");
+      background-repeat:no-repeat;
+      background-position:center;
+      background-size:cover;
+      opacity:.12;
+      filter:saturate(1.05);
+    }
+
+    .card-inner > *{
+      position:relative;
+      z-index:1;
+    }
+
+    .form-header{
+      display:flex;
+      align-items:center;
+      gap:.35rem;
+      border-bottom:2px solid var(--line);
+      padding-bottom:.9rem;
+      margin-bottom:.9rem;
+      flex-wrap:wrap;
+      justify-content:flex-start;
+    }
+
+    .form-header .brand{
+      position:relative;
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      padding:.85rem;
+      border-radius:999px;
+      background:radial-gradient(circle at 35% 30%, #ffffff 0%, #e8fbfb 45%, #cdeeee 100%);
+      border:1px solid rgba(0,153,153,.22);
+      box-shadow:
+        0 18px 30px rgba(0,0,0,.14),
+        0 6px 10px rgba(0,0,0,.10),
+        inset 0 2px 2px rgba(255,255,255,.85),
+        inset 0 -10px 18px rgba(0,153,153,.12);
+      flex:0 0 auto;
+    }
+
+    .form-header .brand img{
+      height:50px;
+      width:auto;
+      position:relative;
+      z-index:1;
+      filter:drop-shadow(0 10px 14px rgba(0,0,0,.22)) drop-shadow(0 3px 4px rgba(0,0,0,.12));
+    }
+
+    .form-header h1{
+      color:#004c4c;
+      margin:0;
+      font-weight:800;
+      font-size:1.2rem;
+      flex:0 0 auto;
+      white-space:nowrap;
+    }
+
+    .steps-panel{
+      flex:1 1 420px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      gap:14px;
+      padding:12px 18px;
+      border:2px solid rgba(0,153,153,.22);
+      border-radius:999px;
+      background:rgba(255,255,255,.70);
+      margin-inline:auto;
+      min-width:0;
+      flex-wrap:wrap;
+      box-shadow:0 18px 40px rgba(0,0,0,.10);
+      backdrop-filter:blur(14px) saturate(1.2);
+      -webkit-backdrop-filter:blur(14px) saturate(1.2);
+    }
+
+    .steps-panel .step-link,
+    .steps-panel .step-link:visited{
+      color:#004c4c;
+      font-weight:900;
+      text-decoration:none;
+      font-size:1.05rem;
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      white-space:nowrap;
+      padding:10px 18px;
+      border-radius:999px;
+      background:rgba(255,255,255,.85);
+      border:2px solid rgba(0,0,0,.06);
+      box-shadow:0 8px 18px rgba(0,0,0,.08);
+    }
+
+    .steps-panel .step-link.is-active,
+    .steps-panel .step-link[aria-current="step"]{
+      background:rgba(236,251,251,.90);
+      border:2px solid rgba(0,153,153,.45);
+      color:#006d6d;
+      box-shadow:0 10px 22px rgba(0,0,0,.08);
+    }
+
+    .steps-panel .sep{
+      color:rgba(0,90,90,.55);
+      font-weight:900;
+      line-height:1;
+      user-select:none;
+    }
+
+    .header-help{
+      min-width:auto;
+      padding:.65rem 1rem;
+      white-space:nowrap;
+      flex:0 0 auto;
+      background:rgba(255,255,255,.60) !important;
+      backdrop-filter:blur(14px) saturate(1.2);
+      -webkit-backdrop-filter:blur(14px) saturate(1.2);
+      border:1px solid rgba(0,153,153,.22) !important;
+      color:#006d6d !important;
+      box-shadow:
+        0 14px 26px rgba(0,0,0,.12),
+        0 6px 14px rgba(0,153,153,.12),
+        inset 0 2px 0 rgba(255,255,255,.95),
+        inset 0 -2px 0 rgba(0,0,0,.05) !important;
+    }
+
+    .grid{ display:grid; gap:1rem; }
+    .grid.c4{ grid-template-columns:repeat(4,minmax(0,1fr)); }
+
+    .form-row{
+      display:grid;
+      gap:.75rem;
+      align-items:start;
+    }
+
+    .form-row.row-5{
+      grid-template-columns:repeat(5,minmax(0,1fr));
+    }
+
+    @media (max-width:1200px){
+      .form-row.row-5{ grid-template-columns:repeat(3,minmax(0,1fr)); }
+    }
+
+    @media (max-width:800px){
+      .form-row.row-5{ grid-template-columns:repeat(2,minmax(0,1fr)); }
+    }
+
+    @media (max-width:520px){
+      .form-row.row-5{ grid-template-columns:1fr; }
+    }
+
+    .question-box,
+    .q{
+      background:transparent !important;
+      border:0 !important;
+      box-shadow:none !important;
+      padding:0 !important;
+      margin:0 !important;
+      border-radius:0 !important;
+      min-width:0;
+      overflow:visible !important;
+    }
+
+    .q label,
+    .question-box label{
+      font-weight:800;
+      margin:0 0 .35rem;
+      display:block;
+      color:#004c4c;
+    }
+
+    .q label.req::after,
+    .question-box label.req::after{
+      content:" *";
+      color:var(--danger);
+      font-weight:900;
+    }
+
+    input,select,textarea{
+      width:100%;
+      padding:.7rem .9rem;
+      border-radius:14px;
+      border:1px solid #d9e6e6;
+      background:#fff;
+      font-family:"Tanha",Tahoma,Arial,sans-serif;
+      transition:border-color .15s, box-shadow .15s;
+      min-width:0;
+      color:rgba(0,77,77,.85);
+    }
+
+    input:focus,select:focus,textarea:focus{
+      outline:none;
+      border-color:var(--teal);
+      box-shadow:0 0 0 4px rgba(0,153,153,.15);
+    }
+
+    body.lang-en input,
+    body.lang-en textarea{
+      direction:ltr;
+      text-align:left;
+    }
+
+    input[type="number"], input[type="tel"]{
+      direction:ltr;
+      text-align:right;
+    }
+
+    body.lang-en input[type="number"],
+    body.lang-en input[type="tel"]{
+      text-align:left;
+    }
+
+    .is-invalid{
+      border-color:var(--danger)!important;
+      box-shadow:0 0 0 3px rgba(229,57,53,.12)!important;
+    }
+
+    .help{
+      font-size:.82rem;
+      color:#667;
+      margin-top:.35rem;
+      line-height:1.4;
+    }
+
+    .ss{
+      position:relative;
+      z-index:1;
+    }
+
+    .ss-wrap{
+      position:relative;
+      overflow:visible !important;
+    }
+
+    .ss-input{
+      padding-left:2.4rem;
+      padding-right:.9rem;
+      text-align:right;
+      cursor:text;
+    }
+
+    body.lang-en .ss-input{
+      text-align:left;
+      padding-right:2.4rem;
+      padding-left:.9rem;
+    }
+
+    .ss-list{
+      background:#fff;
+      border:1px solid #cfdede;
+      border-radius:14px;
+      box-shadow:0 12px 30px rgba(0,0,0,.08);
+      max-height:240px;
+      overflow:auto;
+      display:none;
+      padding:.35rem;
+      margin:0;
+      list-style:none;
+    }
+
+    .ss-list.show{ display:block; }
+
+    .ss-list.ss-portal{
+      position:fixed !important;
+      z-index:2147483647 !important;
+      inset:auto !important;
+      display:none;
+    }
+
+    .ss-list.ss-portal.show{
+      display:block !important;
+    }
+
+    .ss-opt{
+      padding:.6rem .75rem;
+      border-radius:10px;
+      cursor:pointer;
+      user-select:none;
+    }
+
+    .ss-opt:hover,
+    .ss-opt[aria-selected="true"],
+    .ss-opt.ss-active{
+      background:#ecfbfb;
+    }
+
+    .ss-empty{
+      padding:.6rem .75rem;
+      color:#688;
+    }
+
+    .ss-disabled .ss-input{
+      background:#f6fbfb;
+      color:#788;
+      cursor:not-allowed;
+    }
+
+    .ss-clear{
+      all:unset;
+      position:absolute;
+      left:.35rem;
+      top:50%;
+      transform:translateY(-50%);
+      width:28px;
+      height:28px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      cursor:pointer;
+      border-radius:10px;
+      opacity:0;
+      visibility:hidden;
+      pointer-events:none;
+    }
+
+    body.lang-en .ss-clear{
+      left:auto;
+      right:.35rem;
+    }
+
+    .ss.has-value .ss-clear{
+      opacity:1;
+      visibility:visible;
+      pointer-events:auto;
+    }
+
+    .ss-icon{
+      width:18px;
+      height:18px;
+      opacity:.7;
+      stroke:#577;
+      stroke-width:1.4;
+      stroke-linecap:round;
+      stroke-linejoin:round;
+      fill:none;
+    }
+
+    .ss-input::-webkit-contacts-auto-fill-button,
+    .ss-input::-webkit-credentials-auto-fill-button{
+      visibility:hidden;
+      display:none !important;
+      pointer-events:none;
+      position:absolute;
+      right:0;
+    }
+
+    .map-wrap{
+      background:transparent !important;
+      border:0 !important;
+      border-radius:0 !important;
+      padding:0 !important;
+      box-shadow:none !important;
+      position:relative;
+      z-index:0;
+      overflow:visible !important;
+    }
+
+    .map-head{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:1rem;
+      flex-wrap:wrap;
+      margin-bottom:.6rem;
+    }
+
+    .map-title{
+      font-weight:800;
+      color:#004c4c;
+    }
+
+    #map{
+      height:420px;
+      border-radius:16px;
+      border:1px solid rgba(0,0,0,.08);
+      background:#eef6f6;
+    }
+
+    .map-grid{
+      display:grid;
+      grid-template-columns:1fr;
+      gap:1rem;
+    }
+
+    .coord-row{
+      display:grid;
+      grid-template-columns:repeat(4,minmax(0,1fr));
+      gap:1rem;
+      align-items:start;
+    }
+
+    @media (max-width:900px){
+      .coord-row{ grid-template-columns:repeat(2,minmax(0,1fr)); }
+    }
+
+    @media (max-width:520px){
+      .coord-row{ grid-template-columns:1fr; }
+    }
+
+    .map-actions{
+      display:flex;
+      gap:.5rem;
+      flex-wrap:wrap;
+      margin-top:.75rem;
+    }
+
+    .map-actions button{
+      min-width:auto;
+      padding:.65rem .95rem;
+    }
+
+    .buttons{
+      display:flex;
+      justify-content:space-between;
+      gap:.75rem;
+      margin-top:1.25rem;
+      flex-wrap:wrap;
+    }
+
+    button{
+      background:var(--teal);
+      color:#fff;
+      padding:.8rem 1.25rem;
+      border:0;
+      border-radius:10px;
+      font-weight:800;
+      cursor:pointer;
+      min-width:140px;
+      transition:.2s;
+      font-family:"Tanha",Tahoma,Arial,sans-serif;
+      box-shadow:0 6px 16px rgba(0,153,153,.18);
+    }
+
+    button:hover{
+      background:var(--teal-600);
+      transform:translateY(-1px);
+    }
+
+    .btn-secondary{
+      background:#ecfbfb;
+      color:#006d6d;
+      box-shadow:none;
+      border:1px solid var(--line);
+    }
+
+    .btn-secondary:hover{
+      background:#e3f6f6;
+    }
+
+    #btnNext{
+      background:linear-gradient(180deg, #00b0b0 0%, #009999 55%, #007b7b 100%) !important;
+      border:1px solid rgba(0,0,0,.06) !important;
+      box-shadow:
+        0 18px 34px rgba(0,0,0,.16),
+        0 8px 18px rgba(0,153,153,.20),
+        inset 0 2px 0 rgba(255,255,255,.30),
+        inset 0 -2px 0 rgba(0,0,0,.12) !important;
+    }
+
+    .toast{
+      display:none;
+      margin-top:.75rem;
+      padding:.75rem 1rem;
+      border:1px solid var(--warn-bd);
+      background:var(--warn-bg);
+      border-radius:10px;
+      color:#6a5600;
+    }
+
+    .toast.show{ display:block; }
+
+    footer{
+      background:#f1f4f4;
+      padding:1rem;
+      text-align:center;
+      font-size:.9rem;
+      color:#667;
+      margin-top:2rem;
+      border-top:1px solid var(--line);
+    }
+
+    .mt-overlay{
+      position:fixed;
+      inset:0;
+      background:rgba(0,0,0,.45);
+      z-index:99998;
+      display:none;
+    }
+
+    .mt-overlay.show{ display:block; }
+
+    .mt-tooltip{
+      position:fixed;
+      z-index:99999;
+      max-width:min(360px, calc(100vw - 24px));
+      background:#fff;
+      border:1px solid rgba(0,0,0,.12);
+      box-shadow:0 18px 40px rgba(0,0,0,.18);
+      border-radius:14px;
+      padding:10px 10px 8px;
+      direction:rtl;
+    }
+
+    body.lang-en .mt-tooltip{ direction:ltr; }
+
+    .mt-title{
+      font-weight:900;
+      color:#004c4c;
+      margin:0 0 6px;
+      font-size:.95rem;
+    }
+
+    .mt-text{
+      color:#223;
+      margin:0 0 8px;
+      line-height:1.55;
+      font-size:.9rem;
+    }
+
+    .mt-actions{
+      display:flex;
+      gap:8px;
+      justify-content:flex-start;
+      align-items:center;
+      flex-wrap:wrap;
+    }
+
+    .mt-btn{
+      border:0;
+      cursor:pointer;
+      border-radius:8px;
+      padding:.42rem .7rem;
+      font-weight:800;
+      font-size:.78rem;
+      line-height:1;
+      min-width:auto;
+      box-shadow:none;
+    }
+
+    .mt-btn-primary{
+      background:#009999;
+      color:#fff;
+    }
+
+    .mt-btn-secondary{
+      background:#ecfbfb;
+      color:#006d6d;
+      border:1px solid #dfeff0;
+    }
+
+    .mt-highlight{
+      position:relative;
+      z-index:99997 !important;
+      box-shadow:0 0 0 4px rgba(0,153,153,.18), 0 10px 28px rgba(0,0,0,.18);
+      border-radius:14px;
+    }
+
+    @media (max-width:600px){
+      header{
+        padding:.55rem .9rem;
+        min-height:auto;
+      }
+
+      header::after{ height:34px; }
+
+      .main-nav{
+        gap:.3rem !important;
+        overflow-x:auto;
+        overflow-y:hidden;
+        -webkit-overflow-scrolling:touch;
+        scrollbar-width:none;
+        position:relative;
+        z-index:20;
+      }
+
+      .main-nav::-webkit-scrollbar{ display:none; }
+
+      .main-nav a,
+      .main-nav a:visited{
+        padding:.26rem .45rem !important;
+        border-radius:10px !important;
+        font-size:.8rem !important;
+      }
+
+      .lang-switch{
+        left:.9rem;
+        top:.55rem;
+        transform:none;
+      }
+
+      .form-wrap{
+        margin:.9rem auto;
+        padding:0 10px;
+      }
+
+      .card-inner{ padding:1rem; }
+
+      .form-header{
+        flex-direction:column;
+        align-items:stretch;
+        gap:.55rem;
+        padding-bottom:.75rem;
+        margin-bottom:.85rem;
+      }
+
+      .form-header .brand{
+        width:64px !important;
+        height:64px !important;
+        padding:0 !important;
+        border-radius:50% !important;
+        display:grid !important;
+        place-items:center !important;
+      }
+
+      .form-header .brand img{
+        height:44px !important;
+        width:auto !important;
+      }
+
+      .steps-panel{
+        flex:0 0 auto;
+        width:100%;
+        justify-content:flex-start;
+        overflow-x:auto;
+        overflow-y:hidden;
+        flex-wrap:nowrap;
+        gap:10px;
+        padding:10px 12px;
+        scrollbar-width:none;
+      }
+
+      .steps-panel::-webkit-scrollbar{ display:none; }
+      .steps-panel .sep{ display:none !important; }
+
+      .steps-panel .step-link{
+        flex:0 0 auto;
+        font-size:.88rem;
+        padding:8px 14px;
+        border-radius:12px !important;
+      }
+
+      .header-help{
+        width:100%;
+        padding:.6rem .9rem;
+        border-radius:14px;
+        font-size:.9rem;
+      }
+
+      .grid.c4,
+      .form-row.row-5,
+      .coord-row{
+        grid-template-columns:1fr !important;
+      }
+
+      .grid, .form-row, .map-grid{
+        gap:.6rem !important;
+      }
+
+      input,select,textarea{
+        padding:.62rem .78rem;
+        font-size:.95rem;
+      }
+
+      .help{ font-size:.78rem; }
+
+      #map{ height:400px !important; }
+
+      .map-actions button{
+        width:100%;
+        min-width:0;
+      }
+
+      .buttons{
+        flex-direction:column;
+        align-items:stretch;
+        gap:.55rem;
+      }
+
+      .buttons button{
+        width:100%;
+        min-width:0;
+        border-radius:14px;
+      }
+
+      .ss-list{ max-height:min(42vh, 260px); }
+      .ss-input{ padding-left:2.2rem; }
+
+      body.lang-en .ss-input{
+        padding-right:2.2rem;
+        padding-left:.78rem;
+      }
+
+      .ss-clear{
+        width:26px;
+        height:26px;
+        left:.2rem;
+      }
+
+      body.lang-en .ss-clear{
+        left:auto;
+        right:.2rem;
+      }
+
+      .decor.bl,
+      .decor.br{
+        display:none;
+      }
+    }
+    .footer-enamad {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin-top: 20px;
+}
+
+.footer-enamad img {
+    width: 120px;
+    height: auto;
+    cursor: pointer;
+}
+  </style>
+</head>
+
+<body>
+  <header role="banner">
+    <nav class="main-nav" aria-label="Main navigation">
+      <a href="index.html" data-i18n="nav_home">خانه</a>
+      <a href="about.html" data-i18n="nav_about">درباره ما</a>
+      <a href="contact.html" data-i18n="nav_contact">تماس با ما</a>
+      <a href="calculator.html" aria-current="page" data-i18n="nav_calc">محاسبه برق خورشیدی</a>
+    </nav>
+
+    <div class="lang-switch" aria-label="Language switch">
+      <button type="button" id="lang-en">EN</button>
+      <button type="button" id="lang-fa" class="active">FA</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="form-wrap">
+      <img src="images/51.png" class="decor bl" alt="" aria-hidden="true">
+      <img src="images/52.png" class="decor br" alt="" aria-hidden="true">
+
+      <form id="step1" class="form-step" novalidate autocomplete="off">
+        <div class="card-inner">
+          <div class="form-header">
+            <a href="index.html" class="brand" id="brandLink" aria-label="رفتن به صفحه اصلی">
+              <img src="images/log.png" alt="لوگوی سولارسنج" id="brandLogo">
+            </a>
+
+            <h1 data-i18n="page_title">مرحله ۱: اطلاعات اولیه پروژه</h1>
+
+            <nav class="steps-panel" aria-label="Calculator steps">
+              <a class="step-link is-active" href="calculator.html" aria-current="step" data-i18n="step1">مرحله ۱: اطلاعات اولیه پروژه</a>
+              <span class="sep" aria-hidden="true">|</span>
+              <a class="step-link" href="calculator2.html" data-i18n="step2">مرحله ۲</a>
+              <span class="sep" aria-hidden="true">|</span>
+              <a class="step-link" href="calculator3.html" data-i18n="step3">مرحله ۳</a>
+              <span class="sep" aria-hidden="true">|</span>
+              <a class="step-link" href="calculator4.html" data-i18n="step4">مرحله ۴</a>
+            </nav>
+
+            <button type="button" class="btn-secondary header-help" id="btnHelpTour" data-i18n="help">راهنما</button>
+          </div>
+
+          <section class="form-row row-5" aria-label="Contact information">
+            <div class="question-box">
+              <label class="req" for="fullname" data-i18n="fullname_label">نام و نام خانوادگی</label>
+              <input type="text" id="fullname" name="fullname" autocomplete="name" required />
+            </div>
+
+            <div class="question-box">
+              <label class="req" for="phone" data-i18n="phone_label">شماره تماس</label>
+              <input type="tel" id="phone" name="phone" autocomplete="tel" inputmode="tel" maxlength="20" required />
+            </div>
+
+            <div class="question-box">
+              <label for="email" data-i18n="email_label">ایمیل</label>
+              <input type="email" id="email" name="email" autocomplete="email" inputmode="email" />
+              <div class="help" data-i18n="email_help">در صورت وارد کردن ایمیل، نتیجه نهایی برای شما ارسال می‌شود</div>
+            </div>
+
+            <div class="q">
+                    <label for="map_country_text" data-i18n="map_country_text_label">کشور</label>
+                    <input type="text" id="map_country_text" name="map_country_text" readonly />
+                 </div> 
+            
+
+            <div class="q">
+                    <label for="map_city_text" data-i18n="map_city_text_label">شهر</label>
+                    <input type="text" id="map_city_text" name="map_city_text" readonly />
+                 </div>
+            
+          </section>
+
+          <section class="grid c4" aria-label="Project details" style="margin-top:1rem;">
+            <div class="q">
+              <label for="usage" data-i18n="usage_label">کاربری نیروگاه</label>
+              <select id="usage" name="usage"></select>
+            </div>
+
+            <div class="q">
+              <label for="install_location" data-i18n="install_location_label">محل نصب نیروگاه</label>
+              <select id="install_location" name="install_location"></select>
+            </div>
+
+            <div class="q">
+              <label for="roof_slope" data-i18n="roof_slope_label">شیب پشت‌بام (°)</label>
+              <input type="number" id="roof_slope" name="roof_slope" min="0" max="90" />
+              <div class="help" id="roofHelp" data-i18n="roof_help">اگر سقف تخت است مقدار 0 وارد کنید</div>
+            </div>
+
+            <div class="q">
+              <label for="area" data-i18n="area_label">متراژ محل نصب (متر مربع)</label>
+              <input type="number" id="area" name="area" min="0" step="0.1" />
+            </div>
+          </section>
+
+          <section class="map-wrap" aria-label="Project map" style="margin-top:1rem;">
+            <div class="map-head">
+              <div class="map-title" data-i18n="map_title">موقعیت پروژه روی نقشه</div>
+              <div class="help" style="margin:0;" data-i18n="map_help">روی نقشه کلیک کن؛ کشور و شهر هم به‌روزرسانی می‌شود</div>
+            </div>
+
+            <div class="map-grid">
+              <div>
+                <div id="map" aria-label="Map"></div>
+                <div class="map-actions">
+                  <button type="button" class="btn-secondary" id="btnMyLocation" data-i18n="my_location">موقعیت من</button>
+                  <button type="button" class="btn-secondary" id="btnClearLocation" data-i18n="clear_location">پاک کردن موقعیت</button>
+                </div>
+              </div>
+
+              <div class="coord-box" aria-label="Coordinates">
+                <div class="coord-row">
+                  <div class="q">
+                    <label for="lat" data-i18n="lat_label">Latitude</label>
+                    <input type="text" id="lat" name="lat" inputmode="decimal" />
+                  </div>
+
+                  <div class="q">
+                    <label for="lng" data-i18n="lng_label">Longitude</label>
+                    <input type="text" id="lng" name="lng" inputmode="decimal" />
+                  </div>
+
+                 
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="q" aria-label="Description" style="margin-top:1rem;">
+            <label for="description" data-i18n="description_label">توضیحات بیشتر</label>
+            <textarea id="description" name="description" rows="3"></textarea>
+          </section>
+
+          <div class="toast" id="toast" role="alert" aria-live="polite"></div>
+
+          <div class="buttons">
+            <button type="button" class="btn-secondary" id="btnBack" data-i18n="back">بازگشت</button>
+            <button type="submit" id="btnNext" data-i18n="next">ادامه</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </main>
+
+  <footer data-i18n="footer">
+    © 2025 سولارسنج | تحلیل، طراحی و راهکارهای نو برای برق خورشیدی | ویدا مشفق
+  </footer>
+<div class="footer-enamad">
+    <a 
+        referrerpolicy="origin" 
+        target="_blank" 
+        href="https://trustseal.enamad.ir/?id=765235&Code=0fB0xyK9YGJoHvMPRy0nBYVzdntlmkZL"
+    >
+        <img
+            referrerpolicy="origin"
+            src="https://trustseal.enamad.ir/logo.aspx?id=765235&Code=0fB0xyK9YGJoHvMPRy0nBYVzdntlmkZL"
+            alt="نماد اعتماد الکترونیکی سولارسنج"
+            title="نماد اعتماد الکترونیکی"
+        >
+    </a>
+</div>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+  const STORAGE_KEY = "solar_calc_step1";
+  const LANGUAGE_KEY = "solarsanj_lang";
+  const COUNTRY_DATA_URL = "data/country.json";
+  const MAP_DEFAULT = { lat: 35.699756, lng: 51.338076 };
+
+  const $ = (sel, root = document) => root.querySelector(sel);
+
+  const state = {
+    lang: localStorage.getItem(LANGUAGE_KEY) === "en" ? "en" : "fa",
+    countries: [],
+    countryMap: new Map(),
+    cityIndex: [],
+    map: null,
+    marker: null,
+    countrySS: null,
+    citySS: null,
+    suppressGeocode: false
+  };
+
+  const dict = {
+    fa: {
+      doc_title: "محاسبه برق خورشیدی | سولارسنج — مرحله ۱",
+      nav_home: "خانه",
+      nav_about: "درباره ما",
+      nav_contact: "تماس با ما",
+      nav_calc: "محاسبه برق خورشیدی",
+      page_title: "مرحله ۱: اطلاعات اولیه پروژه",
+      step1: "مرحله ۱: اطلاعات اولیه پروژه",
+      step2: "مرحله ۲",
+      step3: "مرحله ۳",
+      step4: "مرحله ۴",
+      help: "راهنما",
+      fullname_label: "نام و نام خانوادگی",
+      phone_label: "شماره تماس",
+      email_label: "ایمیل",
+      email_help: "در صورت وارد کردن ایمیل، نتیجه نهایی برای شما ارسال می‌شود",
+      country_label: "کشور",
+      city_label: "شهر",
+      usage_label: "کاربری نیروگاه",
+      install_location_label: "محل نصب نیروگاه",
+      roof_slope_label: "شیب پشت‌بام (°)",
+      roof_help: "اگر سقف تخت است مقدار 0 وارد کنید",
+      area_label: "متراژ محل نصب (متر مربع)",
+      map_title: "موقعیت پروژه روی نقشه",
+      map_help: "روی نقشه کلیک کن؛ کشور و شهر هم به‌روزرسانی می‌شود",
+      map_country_text_label: "کشور روی نقشه",
+      map_city_text_label: "شهر روی نقشه",
+      my_location: "موقعیت من",
+      clear_location: "پاک کردن موقعیت",
+      lat_label: "عرض جغرافیایی",
+      lng_label: "طول جغرافیایی",
+      description_label: "توضیحات بیشتر",
+      back: "بازگشت",
+      next: "ادامه",
+      footer: "© 2025 سولارسنج | تحلیل، طراحی و راهکارهای نو برای برق خورشیدی | ویدا مشفق",
+      fullname_ph: "نام و نام خانوادگی را وارد کنید",
+      phone_ph: "0912xxxxxxx",
+      email_ph: "مثلاً name@example.com",
+      country_ph: "جستجو یا انتخاب کشور…",
+      city_ph: "جستجو یا انتخاب شهر…",
+      city_ph_disabled: "ابتدا کشور را انتخاب کنید…",
+      roof_slope_ph: "مثلاً 20",
+      area_ph: "مثلاً 120",
+      description_ph: "در صورت نیاز توضیح بنویسید...",
+      usage_home: "خانه",
+      usage_garden: "باغ",
+      usage_shop: "مغازه",
+      usage_company: "شرکت",
+      usage_workshop: "کارگاه",
+      usage_factory: "کارخانه",
+      usage_unknown: "نامشخص",
+      install_roof: "پشت‌بام",
+      install_ground: "زمین",
+      empty: "موردی یافت نشد",
+      loading_locations: "در حال بارگذاری اطلاعات کشورها...",
+      country_load_error: "خواندن country.json با خطا مواجه شد",
+      invalid_form: "لطفاً فیلدهای ضروری را کامل و درست وارد کنید",
+      invalid_phone: "شماره تماس معتبر نیست",
+      invalid_email: "ایمیل معتبر نیست",
+      invalid_coords: "مختصات معتبر نیست",
+      map_not_available: "نقشه در دسترس نیست",
+      my_location_error: "دریافت موقعیت شما ممکن نشد",
+      reverse_lookup_error: "استخراج کشور و شهر از نقشه انجام نشد"
+    },
+    en: {
+      doc_title: "Solar Power Calculator | SolarSanj — Step 1",
+      nav_home: "Home",
+      nav_about: "About Us",
+      nav_contact: "Contact Us",
+      nav_calc: "Solar Power Calculator",
+      page_title: "Step 1: Initial Project Information",
+      step1: "Step 1: Initial Project Information",
+      step2: "Step 2",
+      step3: "Step 3",
+      step4: "Step 4",
+      help: "Help",
+      fullname_label: "Full name",
+      phone_label: "Phone number",
+      email_label: "Email",
+      email_help: "If you enter your email, the final result will be sent to you",
+      country_label: "Country",
+      city_label: "City",
+      usage_label: "System usage",
+      install_location_label: "Installation location",
+      roof_slope_label: "Roof slope (°)",
+      roof_help: "Enter 0 if the roof is flat",
+      area_label: "Installation area (m²)",
+      map_title: "Project location on map",
+      map_help: "Click the map; country and city update too",
+      map_country_text_label: "Map country",
+      map_city_text_label: "Map city",
+      my_location: "My location",
+      clear_location: "Clear location",
+      lat_label: "Latitude",
+      lng_label: "Longitude",
+      description_label: "Additional notes",
+      back: "Back",
+      next: "Continue",
+      footer: "© 2025 SolarSanj | Analysis, design, and innovative solar power solutions | Vida Moshfegh",
+      fullname_ph: "Enter your full name",
+      phone_ph: "e.g. +98912xxxxxxx",
+      email_ph: "e.g. name@example.com",
+      country_ph: "Search or select country...",
+      city_ph: "Search or select city...",
+      city_ph_disabled: "Select country first...",
+      roof_slope_ph: "e.g. 20",
+      area_ph: "e.g. 120",
+      description_ph: "Write extra notes if needed...",
+      usage_home: "Home",
+      usage_garden: "Garden",
+      usage_shop: "Shop",
+      usage_company: "Company",
+      usage_workshop: "Workshop",
+      usage_factory: "Factory",
+      usage_unknown: "Unknown",
+      install_roof: "Rooftop",
+      install_ground: "Ground",
+      empty: "No results found",
+      loading_locations: "Loading country data...",
+      country_load_error: "Failed to load country.json",
+      invalid_form: "Please complete the required fields correctly",
+      invalid_phone: "Phone number is invalid",
+      invalid_email: "Email is invalid",
+      invalid_coords: "Coordinates are invalid",
+      map_not_available: "Map is unavailable",
+      my_location_error: "Could not get your location",
+      reverse_lookup_error: "Reverse geocoding failed"
+    }
+  };
+
+  const tourI18n = {
+    fa: {
+      buttons: { back: "قبلی", next: "بعدی", finish: "تمام", close: "بستن" },
+      steps: [
+        { sel: "#fullname", title: "نام و نام خانوادگی", text: "اینجا نام و نام خانوادگی را وارد کن" },
+        { sel: "#phone", title: "شماره تماس", text: "شماره تماس را وارد کن" },
+        { sel: "#email", title: "ایمیل", text: "اگر ایمیل را وارد کنی، نتیجه برایت ارسال می‌شود" },
+        { sel: "#map_country_text", title: "کشور", text: "بعد از انتخاب موقعیت روی نقشه، کشور اینجا نمایش داده می‌شود" },
+	{ sel: "#map_city_text", title: "شهر", text: "بعد از انتخاب موقعیت روی نقشه، شهر اینجا نمایش داده می‌شود" },
+        { sel: "#usage", title: "کاربری نیروگاه", text: "نوع کاربری محل مصرف برق خورشیدی را انتخاب کن؛ مثل خانه، باغ، مغازه یا کارخانه" },
+        { sel: "#install_location", title: "محل نصب نیروگاه", text: "مشخص کن پنل‌ها روی پشت‌بام نصب می‌شوند یا روی زمین" },
+        { sel: "#roof_slope", title: "شیب پشت‌بام", text: "شیب پشت‌بام را برحسب درجه وارد کن؛ برای سقف تخت مقدار صفر مناسب است" },
+        { sel: "#area", title: "متراژ محل نصب", text: "مساحت قابل استفاده برای نصب پنل‌ها را برحسب متر مربع وارد کن" },
+        { sel: "#map", title: "نقشه", text: "روی نقشه کلیک کن تا مختصات، کشور و شهر آپدیت شوند" },
+        { sel: "#btnNext", title: "ادامه", text: "در پایان روی ادامه بزن" }
+      ]
+    },
+    en: {
+      buttons: { back: "Back", next: "Next", finish: "Finish", close: "Close" },
+      steps: [
+        { sel: "#fullname", title: "Full Name", text: "Enter your full name here" },
+        { sel: "#phone", title: "Phone Number", text: "Enter your phone number here" },
+        { sel: "#email", title: "Email", text: "If you enter your email, the result can be sent to you" },
+        { sel: "#map_country_text", title: "Country", text: "After selecting a location on the map, the country will appear here" },
+{ sel: "#map_city_text", title: "City", text: "After selecting a location on the map, the city will appear here" },
+        { sel: "#usage", title: "System Usage", text: "Select the property's usage, such as home, garden, shop, or factory" },
+        { sel: "#install_location", title: "Installation Location", text: "Choose whether the solar panels will be installed on a rooftop or on the ground" },
+        { sel: "#roof_slope", title: "Roof Slope", text: "Enter the roof slope in degrees; use zero for a flat roof" },
+        { sel: "#area", title: "Installation Area", text: "Enter the usable installation area in square metres" },
+        { sel: "#map", title: "Map", text: "Click the map to update coordinates, country, and city" },
+        { sel: "#btnNext", title: "Continue", text: "Click Continue when you are done" }
+      ]
+    }
+  };
+
+  function t(key) {
+    return dict[state.lang][key] || key;
+  }
+
+  function normalizeText(value = "") {
+    return String(value)
+      .replace(/\u064A/g, "\u06CC")
+      .replace(/\u0643/g, "\u06A9")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  function slugify(value = "") {
+    return normalizeText(value)
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}]+/gu, "-")
+      .replace(/^-+|-+$/g, "");
+  }
+
+  function faToEnDigits(str = "") {
+    return String(str).replace(/[۰-۹٠-٩]/g, (d) => {
+      const code = d.charCodeAt(0);
+      if (code >= 1776) return code - 1776;
+      if (code >= 1632) return code - 1632;
+      return d;
+    });
+  }
+
+  function normalizePhone(input = "") {
+    let s = faToEnDigits(String(input)).trim();
+    s = s.replace(/[^\d+]/g, "");
+    if (s.startsWith("0098")) s = s.replace("0098", "0");
+    else if (s.startsWith("+98")) s = s.replace("+98", "0");
+    else if (s.startsWith("98")) s = s.replace(/^98/, "0");
+    return s;
+  }
+
+  function toast(message) {
+    const box = $("#toast");
+    if (!box) return;
+    box.textContent = message || "";
+    box.classList.toggle("show", Boolean(message));
+    if (message) {
+      clearTimeout(toast._timer);
+      toast._timer = setTimeout(() => box.classList.remove("show"), 4500);
+    }
+  }
+
+  function setInvalid(el, invalid) {
+    if (!el) return;
+    el.classList.toggle("is-invalid", Boolean(invalid));
+    el.setAttribute("aria-invalid", invalid ? "true" : "false");
+  }
+
+  function readState() {
+    try {
+      return JSON.parse(sessionStorage.getItem(STORAGE_KEY) || "{}");
+    } catch {
+      return {};
+    }
+  }
+
+  function writeState(data) {
+    sessionStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  }
+
+  function collect() {
+    return {
+      fullname: $("#fullname")?.value.trim() || "",
+      phone: normalizePhone($("#phone")?.value || ""),
+      email: $("#email")?.value.trim().toLowerCase() || "",
+      country: $("#country")?.value || "",
+      city: $("#city")?.value || "",
+      usage: $("#usage")?.value || "",
+      install_location: $("#install_location")?.value || "",
+      roof_slope: $("#roof_slope")?.value || "",
+      area: $("#area")?.value || "",
+      lat: $("#lat")?.value.trim() || "",
+      lng: $("#lng")?.value.trim() || "",
+      map_country_text: $("#map_country_text")?.value.trim() || "",
+      map_city_text: $("#map_city_text")?.value.trim() || "",
+      description: $("#description")?.value.trim() || ""
+    };
+  }
+
+  function save() {
+    const data = collect();
+    writeState(data);
+    return data;
+  }
+
+  function optionLabel(item) {
+    return state.lang === "fa"
+      ? (item.name_fa || item.name_en || item.id || "")
+      : (item.name_en || item.name_fa || item.id || "");
+  }
+
+  function normalizeCity(city) {
+    if (typeof city === "string") {
+      const name = normalizeText(city);
+      return {
+        id: slugify(name),
+        name_fa: name,
+        name_en: name
+      };
+    }
+
+    const nameFa = normalizeText(city.city_fa || city.name_fa || city.fa || city.name || "");
+    const nameEn = normalizeText(city.city_en || city.name_en || city.en || city.name || nameFa);
+
+    return {
+      id: normalizeText(city.city_code || city.code || city.id || slugify(nameEn || nameFa)),
+      name_fa: nameFa,
+      name_en: nameEn
+    };
+  }
+
+  function normalizeCountry(country) {
+    const nameFa = normalizeText(country.country_fa || country.name_fa || country.fa || country.name || "");
+    const nameEn = normalizeText(country.country_en || country.name_en || country.en || country.name || nameFa);
+
+    return {
+      id: normalizeText(country.country_code || country.code || country.id || slugify(nameEn || nameFa)),
+      code: normalizeText(country.country_code || country.code || ""),
+      name_fa: nameFa,
+      name_en: nameEn,
+      cities: Array.isArray(country.cities) ? country.cities.map(normalizeCity) : []
+    };
+  }
+
+  function parseCountryPayload(raw) {
+    if (Array.isArray(raw)) return raw;
+    if (raw && Array.isArray(raw.countries)) return raw.countries;
+    if (raw && Array.isArray(raw.data)) return raw.data;
+    if (raw && Array.isArray(raw.items)) return raw.items;
+    return [];
+  }
+
+  function uniqueCities(cities) {
+    const seen = new Map();
+
+    for (const city of cities) {
+      const key = city.id || slugify(city.name_en || city.name_fa || "");
+      if (!seen.has(key)) {
+        seen.set(key, city);
+      }
+    }
+
+    return Array.from(seen.values());
+  }
+
+  function getCountryCities(countryId) {
+    const country = state.countryMap.get(countryId);
+    if (!country) return [];
+    return uniqueCities(country.cities || []);
+  }
+
+  function rebuildCityIndex() {
+    state.cityIndex = [];
+
+    state.countries.forEach((country) => {
+      getCountryCities(country.id).forEach((city) => {
+        state.cityIndex.push({
+          ...city,
+          countryId: country.id,
+          countryCode: country.code || country.id,
+          countryNameFa: country.name_fa,
+          countryNameEn: country.name_en
+        });
+      });
+    });
+  }
+
+  function fillStaticSelects() {
+    const usage = $("#usage");
+    const install = $("#install_location");
+    if (!usage || !install) return;
+
+    const currentUsage = usage.value || "home";
+    const currentInstall = install.value || "roof";
+
+    const usageOptions = [
+      { value: "home", label: t("usage_home") },
+      { value: "garden", label: t("usage_garden") },
+      { value: "shop", label: t("usage_shop") },
+      { value: "company", label: t("usage_company") },
+      { value: "workshop", label: t("usage_workshop") },
+      { value: "factory", label: t("usage_factory") },
+      { value: "unknown", label: t("usage_unknown") }
+    ];
+
+    const installOptions = [
+      { value: "roof", label: t("install_roof") },
+      { value: "ground", label: t("install_ground") }
+    ];
+
+    usage.innerHTML = usageOptions.map((opt) =>
+      `<option value="${opt.value}" ${opt.value === currentUsage ? "selected" : ""}>${opt.label}</option>`
+    ).join("");
+
+    install.innerHTML = installOptions.map((opt) =>
+      `<option value="${opt.value}" ${opt.value === currentInstall ? "selected" : ""}>${opt.label}</option>`
+    ).join("");
+
+    syncRoofState();
+  }
+
+  function syncRoofState() {
+    const installLocation = $("#install_location");
+    const roofSlope = $("#roof_slope");
+    const roofHelp = $("#roofHelp");
+    if (!installLocation || !roofSlope || !roofHelp) return;
+
+    const isGround = installLocation.value === "ground";
+    roofSlope.disabled = isGround;
+    if (isGround) {
+      roofSlope.value = "";
+      setInvalid(roofSlope, false);
+    }
+    roofHelp.textContent = t("roof_help");
+  }
+
+  function applyLanguage() {
+    document.documentElement.lang = state.lang;
+    document.documentElement.dir = state.lang === "fa" ? "rtl" : "ltr";
+    document.body.classList.toggle("lang-en", state.lang === "en");
+    document.title = t("doc_title");
+
+    $("#lang-fa")?.classList.toggle("active", state.lang === "fa");
+    $("#lang-en")?.classList.toggle("active", state.lang === "en");
+
+    document.querySelectorAll("[data-i18n]").forEach((el) => {
+      el.textContent = t(el.dataset.i18n);
+    });
+
+    if ($("#brandLink")) {
+      $("#brandLink").setAttribute("aria-label", state.lang === "fa" ? "رفتن به صفحه اصلی" : "Go to homepage");
+    }
+
+    if ($("#brandLogo")) {
+      $("#brandLogo").alt = state.lang === "fa" ? "لوگوی سولارسنج" : "SolarSanj logo";
+    }
+
+    if ($("#fullname")) $("#fullname").placeholder = t("fullname_ph");
+    if ($("#phone")) $("#phone").placeholder = t("phone_ph");
+    if ($("#email")) $("#email").placeholder = t("email_ph");
+    if ($("#roof_slope")) $("#roof_slope").placeholder = t("roof_slope_ph");
+    if ($("#area")) $("#area").placeholder = t("area_ph");
+    if ($("#description")) $("#description").placeholder = t("description_ph");
+
+    fillStaticSelects();
+    refreshCountryOptions();
+    refreshCityOptions($("#country")?.value || "", $("#city")?.value || "");
+
+    if (window.refreshMiniTourLanguage) {
+      window.refreshMiniTourLanguage();
+    }
+  }
+
+  function createSearchSelect({ rootId, inputId, hiddenId, onChange }) {
+    const root = document.getElementById(rootId);
+    const input = document.getElementById(inputId);
+    const hidden = document.getElementById(hiddenId);
+
+    if (!root || !input || !hidden) {
+      return {
+        setOptions() {},
+        setValue() {},
+        clear() {},
+        close() {},
+        setDisabled() {},
+        setPlaceholder() {},
+        addOption() {},
+        get value() {
+          return "";
+        }
+      };
+    }
+
+    const clearBtn = root.querySelector(".ss-clear");
+    const sourceList = root.querySelector(".ss-list");
+
+    const portalList = document.createElement("ul");
+    portalList.className = `${sourceList ? sourceList.className : "ss-list"} ss-portal`;
+    portalList.setAttribute("role", sourceList?.getAttribute("role") || "listbox");
+    document.body.appendChild(portalList);
+    if (sourceList) sourceList.remove();
+
+    let options = [];
+    let filtered = [];
+    let activeIndex = -1;
+    let isOpen = false;
+
+    function normalize(value = "") {
+      return normalizeText(value).toLowerCase();
+    }
+
+    function syncValueState() {
+      root.classList.toggle("has-value", Boolean(hidden.value));
+    }
+
+    function setDisabled(disabled) {
+      input.disabled = disabled;
+      root.classList.toggle("ss-disabled", disabled);
+      if (disabled) close();
+    }
+
+    function positionList() {
+      const rect = input.getBoundingClientRect();
+      portalList.style.width = `${rect.width}px`;
+      portalList.style.left = `${rect.left}px`;
+      portalList.style.top = `${rect.bottom + 6}px`;
+    }
+
+    function render(query = "") {
+      const q = normalize(query);
+      filtered = q ? options.filter((opt) => normalize(opt.label).includes(q)) : options.slice();
+
+      portalList.innerHTML = "";
+
+      if (!filtered.length) {
+        const li = document.createElement("li");
+        li.className = "ss-empty";
+        li.textContent = t("empty");
+        portalList.appendChild(li);
+        return;
+      }
+
+      filtered.forEach((opt, index) => {
+        const li = document.createElement("li");
+        li.className = "ss-opt";
+        li.textContent = opt.label;
+        li.setAttribute("role", "option");
+        li.setAttribute("aria-selected", hidden.value === opt.value ? "true" : "false");
+
+        if (index === activeIndex) li.classList.add("ss-active");
+
+        li.addEventListener("mousedown", (event) => {
+          event.preventDefault();
+          setValue(opt.value, true);
+          close();
+        });
+
+        portalList.appendChild(li);
+      });
+    }
+
+    function open() {
+      if (input.disabled) return;
+      isOpen = true;
+      positionList();
+      render(input.value);
+      portalList.classList.add("show");
+      input.setAttribute("aria-expanded", "true");
+    }
+
+    function close() {
+      isOpen = false;
+      portalList.classList.remove("show");
+      input.setAttribute("aria-expanded", "false");
+      activeIndex = -1;
+    }
+
+    function setOptions(nextOptions) {
+      options = Array.isArray(nextOptions) ? nextOptions.slice() : [];
+      if (isOpen) render(input.value);
+    }
+
+    function setValue(value, fire = true) {
+      const selected = options.find((opt) => opt.value === value);
+      hidden.value = selected ? selected.value : "";
+      input.value = selected ? selected.label : "";
+      syncValueState();
+      if (fire && typeof onChange === "function") onChange(hidden.value);
+    }
+
+    function clear(fire = true) {
+      hidden.value = "";
+      input.value = "";
+      syncValueState();
+      if (isOpen) render("");
+      if (fire && typeof onChange === "function") onChange("");
+    }
+
+    input.addEventListener("focus", () => {
+      input.removeAttribute("readonly");
+      setTimeout(open, 0);
+    });
+
+    input.addEventListener("mousedown", () => {
+      input.removeAttribute("readonly");
+      setTimeout(open, 0);
+    });
+
+    input.addEventListener("click", open);
+
+    input.addEventListener("input", () => {
+      hidden.value = "";
+      syncValueState();
+      open();
+    });
+
+    input.addEventListener("keydown", (event) => {
+      if (!isOpen && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
+        open();
+        return;
+      }
+
+      if (event.key === "Escape") {
+        close();
+        return;
+      }
+
+      if (!filtered.length) return;
+
+      if (event.key === "ArrowDown") {
+        event.preventDefault();
+        activeIndex = Math.min(activeIndex + 1, filtered.length - 1);
+        render(input.value);
+      }
+
+      if (event.key === "ArrowUp") {
+        event.preventDefault();
+        activeIndex = Math.max(activeIndex - 1, 0);
+        render(input.value);
+      }
+
+      if (event.key === "Enter" && activeIndex >= 0) {
+        event.preventDefault();
+        setValue(filtered[activeIndex].value, true);
+        close();
+      }
+    });
+
+    if (clearBtn) {
+      clearBtn.addEventListener("click", (event) => {
+        event.preventDefault();
+        clear(true);
+        input.focus();
+        open();
+      });
+    }
+
+    document.addEventListener("mousedown", (event) => {
+      if (!root.contains(event.target) && !portalList.contains(event.target)) {
+        close();
+      }
+    });
+
+    window.addEventListener("resize", () => {
+      if (isOpen) positionList();
+    });
+
+    window.addEventListener("scroll", () => {
+      if (isOpen) positionList();
+    }, true);
+
+    syncValueState();
+
+    return {
+      setOptions,
+      setValue,
+      clear,
+      close,
+      setDisabled,
+      setPlaceholder(text) {
+        input.placeholder = text;
+      },
+      addOption(option) {
+        if (!options.find((item) => item.value === option.value)) {
+          options.unshift(option);
+        }
+      },
+      get value() {
+        return hidden.value;
+      }
+    };
+  }
+
+  function refreshCountryOptions() {
+    if (!state.countrySS) return;
+
+    const currentCountry = $("#country")?.value || "";
+    const options = state.countries.map((country) => ({
+      value: country.id,
+      label: optionLabel(country)
+    }));
+
+    state.countrySS.setOptions(options);
+    state.countrySS.setPlaceholder(t("country_ph"));
+
+    if (options.length) {
+      state.countrySS.setValue(currentCountry, false);
+    } else {
+      state.countrySS.setValue("", false);
+      if ($("#country")) $("#country").value = "";
+    }
+  }
+
+  function refreshCityOptions(countryId, selectedCityId = "") {
+    if (!state.citySS) return;
+
+    const cities = getCountryCities(countryId);
+
+    if (!countryId || !cities.length) {
+      state.citySS.setOptions([]);
+      state.citySS.setValue("", false);
+      state.citySS.setDisabled(true);
+      state.citySS.setPlaceholder(t("city_ph_disabled"));
+      if ($("#city")) $("#city").value = "";
+      return;
+    }
+
+    const options = cities.map((city) => ({
+      value: city.id,
+      label: optionLabel(city)
+    }));
+
+    state.citySS.setOptions(options);
+    state.citySS.setDisabled(false);
+    state.citySS.setPlaceholder(t("city_ph"));
+    state.citySS.setValue(selectedCityId, false);
+  }
+
+  async function loadCountryData() {
+    toast(t("loading_locations"));
+
+    try {
+      const response = await fetch(COUNTRY_DATA_URL, { cache: "no-store" });
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+
+      const raw = await response.json();
+      const payload = parseCountryPayload(raw);
+      const countries = payload.map(normalizeCountry).filter((item) => item.id);
+
+      state.countries = countries;
+      state.countryMap = new Map(countries.map((item) => [item.id, item]));
+      rebuildCityIndex();
+
+      refreshCountryOptions();
+
+      const saved = readState();
+      if (saved.country && state.countrySS) {
+        state.countrySS.setValue(saved.country, false);
+        if ($("#country")) $("#country").value = saved.country;
+      }
+
+      refreshCityOptions(saved.country || "", saved.city || "");
+      toast("");
+    } catch (error) {
+      console.error("country.json error:", error);
+      state.countries = [];
+      state.countryMap = new Map();
+      state.cityIndex = [];
+      refreshCountryOptions();
+      refreshCityOptions("", "");
+      toast(t("country_load_error"));
+    }
+  }
+
+  function initMap() {
+    const mapEl = document.getElementById("map");
+    if (!mapEl || !window.L) {
+      toast(t("map_not_available"));
+      return;
+    }
+
+    try {
+      state.map = L.map("map").setView([MAP_DEFAULT.lat, MAP_DEFAULT.lng], 13);
+
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        attribution: "&copy; OpenStreetMap contributors",
+        maxZoom: 19
+      }).addTo(state.map);
+
+      state.marker = L.marker([MAP_DEFAULT.lat, MAP_DEFAULT.lng], {
+        draggable: true
+      }).addTo(state.map);
+
+      state.marker.on("dragend", () => {
+        const pos = state.marker.getLatLng();
+        updateMapLocation(pos.lat, pos.lng, false);
+        reverseGeocodeAndSync(pos.lat, pos.lng);
+      });
+
+      state.map.on("click", (event) => {
+        updateMapLocation(event.latlng.lat, event.latlng.lng, false);
+        reverseGeocodeAndSync(event.latlng.lat, event.latlng.lng);
+      });
+    } catch (error) {
+      console.error("Map init failed:", error);
+      toast(t("map_not_available"));
+    }
+  }
+
+  function updateMapLocation(lat, lng, centerMap = true) {
+    const safeLat = Number(lat);
+    const safeLng = Number(lng);
+    if (Number.isNaN(safeLat) || Number.isNaN(safeLng)) return;
+
+    if ($("#lat")) $("#lat").value = safeLat.toFixed(6);
+    if ($("#lng")) $("#lng").value = safeLng.toFixed(6);
+
+    if (state.map && state.marker) {
+      state.marker.setLatLng([safeLat, safeLng]);
+      if (centerMap) state.map.setView([safeLat, safeLng], 12);
+    }
+
+    save();
+  }
+
+  function setMapText(countryText = "", cityText = "") {
+    if ($("#map_country_text")) $("#map_country_text").value = countryText;
+    if ($("#map_city_text")) $("#map_city_text").value = cityText;
+  }
+
+  function fillForm(data) {
+    if (!data) return;
+
+    if ($("#fullname")) $("#fullname").value = data.fullname || "";
+    if ($("#phone")) $("#phone").value = data.phone || "";
+    if ($("#email")) $("#email").value = data.email || "";
+    if ($("#usage")) $("#usage").value = data.usage || "home";
+    if ($("#install_location")) $("#install_location").value = data.install_location || "roof";
+    if ($("#roof_slope")) $("#roof_slope").value = data.roof_slope || "";
+    if ($("#area")) $("#area").value = data.area || "";
+    if ($("#lat")) $("#lat").value = data.lat || "";
+    if ($("#lng")) $("#lng").value = data.lng || "";
+    setMapText(data.map_country_text || "", data.map_city_text || "");
+    if ($("#description")) $("#description").value = data.description || "";
+
+    syncRoofState();
+
+    if (data.lat && data.lng) {
+      updateMapLocation(Number(data.lat), Number(data.lng), false);
+    }
+  }
+
+function validate(data) {
+  let ok = true;
+
+  [
+    ["fullname", data.fullname],
+    ["phone", data.phone]
+  ].forEach(([id, value]) => {
+    const valid = Boolean(value);
+    setInvalid(document.getElementById(id), !valid);
+    ok = ok && valid;
+  });
+
+  setInvalid(document.getElementById("country"), false);
+  setInvalid(document.getElementById("city"), false);
+
+  const phoneOk = /^09\d{9}$/.test(data.phone) || /^[0-9+\-\s()]{6,20}$/.test(data.phone);
+  setInvalid($("#phone"), !phoneOk);
+  if (!phoneOk) ok = false;
+
+  const emailOk = !data.email || /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/i.test(data.email);
+  setInvalid($("#email"), !emailOk);
+  if (!emailOk) ok = false;
+
+  const slope = Number(data.roof_slope);
+  const slopeOk =
+    !$("#roof_slope") ||
+    $("#roof_slope").disabled ||
+    data.roof_slope === "" ||
+    (!Number.isNaN(slope) && slope >= 0 && slope <= 90);
+  setInvalid($("#roof_slope"), !slopeOk);
+  if (!slopeOk) ok = false;
+
+  const area = Number(data.area);
+  const areaOk = data.area === "" || (!Number.isNaN(area) && area >= 0);
+  setInvalid($("#area"), !areaOk);
+  if (!areaOk) ok = false;
+
+  const lat = Number(data.lat);
+  const lng = Number(data.lng);
+  const hasLat = data.lat !== "";
+  const hasLng = data.lng !== "";
+  const coordsOk =
+    (!hasLat && !hasLng) ||
+    (hasLat && hasLng && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180);
+
+  setInvalid($("#lat"), !coordsOk && hasLat);
+  setInvalid($("#lng"), !coordsOk && hasLng);
+  if (!coordsOk) ok = false;
+
+  return ok;
+}
+  function findCountryByName(name) {
+    const target = normalizeText(name);
+    if (!target) return null;
+
+    return state.countries.find((country) =>
+      normalizeText(country.name_fa) === target ||
+      normalizeText(country.name_en) === target
+    ) || null;
+  }
+
+  function findCityByName(countryId, cityName) {
+    const target = normalizeText(cityName);
+    if (!countryId || !target) return null;
+
+    return getCountryCities(countryId).find((city) =>
+      normalizeText(city.name_fa) === target ||
+      normalizeText(city.name_en) === target
+    ) || null;
+  }
+
+  function parseAddressToCountryCity(address = {}) {
+    return {
+      country: normalizeText(address.country || ""),
+      city: normalizeText(
+        address.city ||
+        address.town ||
+        address.village ||
+        address.municipality ||
+        address.county ||
+        address.state_district ||
+        address.region ||
+        ""
+      )
+    };
+  }
+
+  async function reverseGeocode(lat, lng) {
+    const url = new URL("https://nominatim.openstreetmap.org/reverse");
+    url.searchParams.set("format", "jsonv2");
+    url.searchParams.set("lat", String(lat));
+    url.searchParams.set("lon", String(lng));
+    url.searchParams.set("zoom", "10");
+    url.searchParams.set("addressdetails", "1");
+    url.searchParams.set("accept-language", state.lang === "fa" ? "fa,en" : "en");
+
+    const response = await fetch(url.toString(), {
+      headers: { Accept: "application/json" }
+    });
+
+    if (!response.ok) throw new Error(`Reverse geocode failed: ${response.status}`);
+    return response.json();
+  }
+
+  async function searchPlace(query) {
+    const url = new URL("https://nominatim.openstreetmap.org/search");
+    url.searchParams.set("format", "jsonv2");
+    url.searchParams.set("q", query);
+    url.searchParams.set("limit", "1");
+    url.searchParams.set("accept-language", state.lang === "fa" ? "fa,en" : "en");
+
+    const response = await fetch(url.toString(), {
+      headers: { Accept: "application/json" }
+    });
+
+    if (!response.ok) throw new Error(`Search place failed: ${response.status}`);
+    return response.json();
+  }
+
+  async function updateMapFromSelectedPlace() {
+    if (state.suppressGeocode) return;
+
+    const countryId = $("#country")?.value || "";
+    const cityId = $("#city")?.value || "";
+    const country = state.countryMap.get(countryId);
+    const city = getCountryCities(countryId).find((item) => item.id === cityId);
+
+    const cityText = city ? optionLabel(city) : "";
+    const countryText = country ? optionLabel(country) : "";
+    const query = cityText && countryText ? `${cityText}, ${countryText}` : countryText;
+
+    if (!query) return;
+
+    try {
+      const results = await searchPlace(query);
+      if (Array.isArray(results) && results.length) {
+        updateMapLocation(Number(results[0].lat), Number(results[0].lon), true);
+        setMapText(countryText, cityText);
+        save();
+      }
+    } catch (error) {
+      console.warn("place search error", error);
+    }
+  }
+
+  async function reverseGeocodeAndSync(lat, lng) {
+    try {
+      const result = await reverseGeocode(lat, lng);
+      const parsed = parseAddressToCountryCity(result.address || {});
+      setMapText(parsed.country || "", parsed.city || "");
+
+      state.suppressGeocode = true;
+
+      const country = findCountryByName(parsed.country);
+      if (country && state.countrySS) {
+        $("#country").value = country.id;
+        state.countrySS.setValue(country.id, false);
+        refreshCityOptions(country.id, "");
+
+        const city = findCityByName(country.id, parsed.city);
+        if (city && state.citySS) {
+          $("#city").value = city.id;
+          state.citySS.setValue(city.id, false);
+        } else if ($("#city")) {
+          $("#city").value = "";
+        }
+      }
+
+      state.suppressGeocode = false;
+      save();
+    } catch (error) {
+      console.warn("reverse geocode error", error);
+      toast(t("reverse_lookup_error"));
+      state.suppressGeocode = false;
+    }
+  }
+
+  function initMiniTour() {
+    if (window.__miniTourInited) return;
+    window.__miniTourInited = true;
+
+    const overlay = document.createElement("div");
+    overlay.className = "mt-overlay";
+    overlay.setAttribute("aria-hidden", "true");
+
+    const tip = document.createElement("div");
+    tip.className = "mt-tooltip";
+    tip.setAttribute("role", "dialog");
+    tip.innerHTML = `
+      <div class="mt-title" id="mtTitle"></div>
+      <p class="mt-text" id="mtText"></p>
+      <div class="mt-actions">
+        <button class="mt-btn mt-btn-secondary" id="mtBack"></button>
+        <button class="mt-btn mt-btn-primary" id="mtNext"></button>
+        <button class="mt-btn mt-btn-secondary" id="mtClose"></button>
+      </div>
+    `;
+
+    document.body.append(overlay, tip);
+
+    const titleEl = tip.querySelector("#mtTitle");
+    const textEl = tip.querySelector("#mtText");
+    const btnBack = tip.querySelector("#mtBack");
+    const btnNext = tip.querySelector("#mtNext");
+    const btnClose = tip.querySelector("#mtClose");
+
+    let idx = -1;
+    let currentEl = null;
+    let rafId = 0;
+
+    const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+
+    function getPack() {
+      return tourI18n[state.lang] || tourI18n.fa;
+    }
+
+    function getSteps() {
+      return getPack().steps;
+    }
+
+    function syncButtons() {
+      const pack = getPack();
+      btnBack.textContent = pack.buttons.back;
+      btnClose.textContent = pack.buttons.close;
+      btnNext.textContent = idx === getSteps().length - 1 ? pack.buttons.finish : pack.buttons.next;
+      tip.dir = state.lang === "en" ? "ltr" : "rtl";
+    }
+
+    function clearHighlight() {
+      if (currentEl) currentEl.classList.remove("mt-highlight");
+      currentEl = null;
+    }
+
+    function hideUI() {
+      overlay.classList.remove("show");
+      tip.style.display = "none";
+    }
+
+    function showUI() {
+      overlay.classList.add("show");
+      tip.style.display = "block";
+    }
+
+    function closeTour() {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+      clearHighlight();
+      idx = -1;
+      hideUI();
+    }
+
+    function placeTooltip(target) {
+      const r = target.getBoundingClientRect();
+      const pad = 10;
+      const gap = 10;
+
+      tip.style.left = "0";
+      tip.style.top = "0";
+      const tr = tip.getBoundingClientRect();
+
+      let x = state.lang === "en" ? r.left : r.right - tr.width;
+      if (x < pad) x = pad;
+      if (x + tr.width > window.innerWidth - pad) {
+        x = window.innerWidth - tr.width - pad;
+      }
+
+      let y = r.bottom + gap;
+      if (y + tr.height > window.innerHeight - pad) {
+        y = r.top - tr.height - gap;
+      }
+
+      y = clamp(y, pad, window.innerHeight - tr.height - pad);
+
+      tip.style.left = `${x}px`;
+      tip.style.top = `${y}px`;
+    }
+
+    function ensureVisible(target) {
+      const r = target.getBoundingClientRect();
+      const inView = r.top >= 0 && r.bottom <= window.innerHeight;
+      if (!inView) target.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+
+    function findExistingStep(startIndex, direction = 1) {
+      const steps = getSteps();
+      let candidateIndex = startIndex;
+
+      while (candidateIndex >= 0 && candidateIndex < steps.length) {
+        const step = steps[candidateIndex];
+        const element = step?.sel
+          ? document.querySelector(step.sel)
+          : null;
+
+        if (element) {
+          return {
+            index: candidateIndex,
+            step,
+            element
+          };
+        }
+
+        candidateIndex += direction;
+      }
+
+      return null;
+    }
+
+    function showStep(i, direction = 1) {
+      const result = findExistingStep(i, direction);
+
+      if (!result) {
+        closeTour();
+        return;
+      }
+
+      idx = result.index;
+      clearHighlight();
+      currentEl = result.element;
+      currentEl.classList.add("mt-highlight");
+
+      titleEl.textContent = result.step.title || "";
+      textEl.textContent = result.step.text || "";
+
+      btnBack.disabled = !findExistingStep(idx - 1, -1);
+      syncButtons();
+
+      showUI();
+      ensureVisible(currentEl);
+
+      cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(() => placeTooltip(currentEl));
+    }
+
+    function next() {
+      if (idx < 0) {
+        showStep(0, 1);
+        return;
+      }
+
+      const nextStep = findExistingStep(idx + 1, 1);
+
+      if (!nextStep) {
+        closeTour();
+        return;
+      }
+
+      showStep(nextStep.index, 1);
+    }
+
+    function back() {
+      if (idx <= 0) return;
+
+      const previousStep = findExistingStep(idx - 1, -1);
+      if (!previousStep) return;
+
+      showStep(previousStep.index, -1);
+    }
+
+    function startTour() {
+      closeTour();
+      syncButtons();
+      showStep(0);
+    }
+
+    overlay.addEventListener("click", closeTour);
+    btnClose.addEventListener("click", closeTour);
+    btnNext.addEventListener("click", next);
+    btnBack.addEventListener("click", back);
+
+    window.addEventListener("resize", () => {
+      if (idx < 0 || !currentEl) return;
+      cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(() => placeTooltip(currentEl));
+    }, { passive: true });
+
+    window.addEventListener("scroll", () => {
+      if (idx < 0 || !currentEl) return;
+      cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(() => placeTooltip(currentEl));
+    }, { passive: true });
+
+    document.addEventListener("keydown", (e) => {
+      if (idx < 0) return;
+      if (e.key === "Escape") closeTour();
+      if (e.key === "ArrowRight") state.lang === "fa" ? next() : back();
+      if (e.key === "ArrowLeft") state.lang === "fa" ? back() : next();
+    });
+
+    const helpBtn = document.getElementById("btnHelpTour");
+    if (helpBtn) helpBtn.addEventListener("click", startTour);
+
+    window.refreshMiniTourLanguage = function refreshMiniTourLanguage() {
+      if (idx >= 0) {
+        syncButtons();
+        showStep(idx);
+      } else {
+        syncButtons();
+      }
+    };
+  }
+
+  function initSearchSelects() {
+    state.countrySS = createSearchSelect({
+      rootId: "countrySS",
+      inputId: "country_search",
+      hiddenId: "country",
+      onChange: async (countryId) => {
+        if ($("#city")) $("#city").value = "";
+        refreshCityOptions(countryId, "");
+        save();
+
+        if (!state.suppressGeocode) {
+          await updateMapFromSelectedPlace();
+        }
+      }
+    });
+
+    state.citySS = createSearchSelect({
+      rootId: "citySS",
+      inputId: "city_search",
+      hiddenId: "city",
+      onChange: async () => {
+        save();
+
+        if (!state.suppressGeocode) {
+          await updateMapFromSelectedPlace();
+        }
+      }
+    });
+
+    state.citySS.setDisabled(true);
+    state.citySS.setPlaceholder(t("city_ph_disabled"));
+  }
+
+  function restoreSavedSelections() {
+    const saved = readState();
+
+    if (saved.country && state.countrySS) {
+      state.countrySS.setValue(saved.country, false);
+      if ($("#country")) $("#country").value = saved.country;
+    }
+
+    refreshCityOptions(saved.country || "", saved.city || "");
+
+    if (saved.city && state.citySS) {
+      state.citySS.setValue(saved.city, false);
+      if ($("#city")) $("#city").value = saved.city;
+    }
+
+    setMapText(saved.map_country_text || "", saved.map_city_text || "");
+  }
+
+  function initEvents() {
+    $("#lang-fa")?.addEventListener("click", () => {
+      state.lang = "fa";
+      localStorage.setItem(LANGUAGE_KEY, "fa");
+      applyLanguage();
+    });
+
+    $("#lang-en")?.addEventListener("click", () => {
+      state.lang = "en";
+      localStorage.setItem(LANGUAGE_KEY, "en");
+      applyLanguage();
+    });
+
+    $("#install_location")?.addEventListener("change", () => {
+      syncRoofState();
+      save();
+    });
+
+    ["fullname", "phone", "email", "usage", "roof_slope", "area", "lat", "lng", "description"].forEach((id) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+
+      el.addEventListener("input", () => {
+        if (id === "phone" && $("#phone")) {
+          $("#phone").value = normalizePhone($("#phone").value);
+        }
+        save();
+      });
+
+      el.addEventListener("change", () => {
+        save();
+      });
+    });
+
+    $("#lat")?.addEventListener("change", () => {
+      const lat = Number($("#lat").value);
+      const lng = Number($("#lng")?.value);
+      if (!Number.isNaN(lat) && !Number.isNaN(lng)) {
+        updateMapLocation(lat, lng, true);
+        reverseGeocodeAndSync(lat, lng);
+      }
+    });
+
+    $("#lng")?.addEventListener("change", () => {
+      const lat = Number($("#lat")?.value);
+      const lng = Number($("#lng").value);
+      if (!Number.isNaN(lat) && !Number.isNaN(lng)) {
+        updateMapLocation(lat, lng, true);
+        reverseGeocodeAndSync(lat, lng);
+      }
+    });
+
+    $("#btnBack")?.addEventListener("click", () => {
+      window.location.href = "index.html";
+    });
+
+    $("#btnClearLocation")?.addEventListener("click", () => {
+      if ($("#lat")) $("#lat").value = "";
+      if ($("#lng")) $("#lng").value = "";
+      setMapText("", "");
+
+      if (state.map && state.marker) {
+        state.map.setView([MAP_DEFAULT.lat, MAP_DEFAULT.lng], 13);
+        state.marker.setLatLng([MAP_DEFAULT.lat, MAP_DEFAULT.lng]);
+      }
+
+      save();
+    });
+
+    $("#btnMyLocation")?.addEventListener("click", () => {
+      if (!navigator.geolocation) {
+        toast(t("my_location_error"));
+        return;
+      }
+
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          updateMapLocation(position.coords.latitude, position.coords.longitude, true);
+          reverseGeocodeAndSync(position.coords.latitude, position.coords.longitude);
+        },
+        () => {
+          toast(t("my_location_error"));
+        },
+        {
+          enableHighAccuracy: true,
+          timeout: 10000,
+          maximumAge: 0
+        }
+      );
+    });
+
+    $("#step1")?.addEventListener("submit", (event) => {
+      event.preventDefault();
+
+      const data = collect();
+      if (!validate(data)) {
+        toast(t("invalid_form"));
+        return;
+      }
+
+      save();
+      window.location.href = "calculator2.html";
+    });
+  }
+
+  async function boot() {
+    applyLanguage();
+    initSearchSelects();
+    initEvents();
+    initMiniTour();
+    fillForm(readState());
+    initMap();
+    await loadCountryData();
+    restoreSavedSelections();
+    applyLanguage();
+  }
+
+  document.addEventListener("DOMContentLoaded", boot);
+</script>
+</body>
+</html>

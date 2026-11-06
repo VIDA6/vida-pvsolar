@@ -1,0 +1,36 @@
+[
+    
+{"Province":"تهران","PSH":5.3,"tmin":-5,"Jan":4.6,"Feb":5.3,"Mar":6.6,"Apr":7.6,"May":7.7,"Jun":6.9,"Jul":5.7,"Aug":4.2,"Sep":3.1,"Oct":2.6,"Nov":2.8,"Dec":3.7},
+{"Province":"البرز","PSH":5.2,"tmin":-6,"Jan":4.5,"Feb":5.2,"Mar":6.5,"Apr":7.5,"May":7.6,"Jun":6.8,"Jul":5.6,"Aug":4.1,"Sep":3,"Oct":2.5,"Nov":2.7,"Dec":3.6},
+{"Province":"قم","PSH":5.8,"tmin":-6,"Jan":4.9,"Feb":5.8,"Mar":7.2,"Apr":8.3,"May":8.4,"Jun":7.6,"Jul":6.4,"Aug":4.8,"Sep":3.5,"Oct":3,"Nov":3.1,"Dec":4.1},
+{"Province":"قزوین","PSH":5.3,"tmin":-8,"Jan":4.4,"Feb":5.2,"Mar":6.4,"Apr":7.4,"May":7.6,"Jun":6.8,"Jul":5.5,"Aug":4.1,"Sep":3,"Oct":2.5,"Nov":2.7,"Dec":3.6},
+{"Province":"گیلان","PSH":4.7,"tmin":0,"Jan":2.6,"Feb":3.4,"Mar":4.8,"Apr":5.9,"May":6.5,"Jun":6.8,"Jul":6.4,"Aug":5.5,"Sep":4.2,"Oct":3.2,"Nov":2.5,"Dec":2.1},
+{"Province":"مازندران","PSH":4.9,"tmin":1,"Jan":2.8,"Feb":3.6,"Mar":5,"Apr":6.2,"May":6.8,"Jun":7.1,"Jul":6.7,"Aug":5.8,"Sep":4.4,"Oct":3.4,"Nov":2.7,"Dec":2.3},
+{"Province":"گلستان","PSH":5,"tmin":0,"Jan":3,"Feb":3.8,"Mar":5.2,"Apr":6.5,"May":7.2,"Jun":7.4,"Jul":7,"Aug":6,"Sep":4.6,"Oct":3.5,"Nov":2.8,"Dec":2.5},
+{"Province":"آذربایجان شرقی","PSH":5.1,"tmin":-12,"Jan":3.6,"Feb":4.5,"Mar":6,"Apr":7.1,"May":7.6,"Jun":7.9,"Jul":7.7,"Aug":7,"Sep":5.6,"Oct":4.2,"Nov":3.4,"Dec":3.1},
+{"Province":"آذربایجان غربی","PSH":5.1,"tmin":-10,"Jan":3.7,"Feb":4.6,"Mar":6.1,"Apr":7.2,"May":7.8,"Jun":8,"Jul":7.8,"Aug":7.1,"Sep":5.7,"Oct":4.3,"Nov":3.5,"Dec":3.2},
+{"Province":"اردبیل","PSH":4.9,"tmin":-16,"Jan":3.2,"Feb":4,"Mar":5.6,"Apr":6.8,"May":7.4,"Jun":7.7,"Jul":7.5,"Aug":6.8,"Sep":5.2,"Oct":3.8,"Nov":3,"Dec":2.8},
+{"Province":"زنجان","PSH":5.2,"tmin":-12,"Jan":3.6,"Feb":4.5,"Mar":6.1,"Apr":7.3,"May":7.9,"Jun":8.2,"Jul":8,"Aug":7.3,"Sep":5.8,"Oct":4.3,"Nov":3.5,"Dec":3.2},
+{"Province":"کردستان","PSH":5.4,"tmin":-12,"Jan":3.8,"Feb":4.8,"Mar":6.3,"Apr":7.4,"May":8,"Jun":8.3,"Jul":8.1,"Aug":7.4,"Sep":6,"Oct":4.6,"Nov":3.8,"Dec":3.4},
+{"Province":"کرمانشاه","PSH":5.4,"tmin":-10,"Jan":4,"Feb":5,"Mar":6.5,"Apr":7.6,"May":8.2,"Jun":8.5,"Jul":8.3,"Aug":7.6,"Sep":6.2,"Oct":4.8,"Nov":4,"Dec":3.6},
+{"Province":"همدان","PSH":5.4,"tmin":-15,"Jan":3.7,"Feb":4.7,"Mar":6.2,"Apr":7.4,"May":8,"Jun":8.3,"Jul":8.1,"Aug":7.3,"Sep":5.9,"Oct":4.4,"Nov":3.6,"Dec":3.3},
+{"Province":"لرستان","PSH":5.6,"tmin":-7,"Jan":4.2,"Feb":5.2,"Mar":6.8,"Apr":7.9,"May":8.4,"Jun":8.7,"Jul":8.5,"Aug":7.8,"Sep":6.4,"Oct":5,"Nov":4.2,"Dec":3.8},
+{"Province":"ایلام","PSH":5.6,"tmin":-6,"Jan":4.3,"Feb":5.3,"Mar":6.9,"Apr":8,"May":8.6,"Jun":8.9,"Jul":8.7,"Aug":8,"Sep":6.6,"Oct":5.2,"Nov":4.3,"Dec":3.9},
+{"Province":"چهارمحال و بختیاری","PSH":5.5,"tmin":-16,"Jan":3.9,"Feb":4.9,"Mar":6.5,"Apr":7.6,"May":8.1,"Jun":8.4,"Jul":8.2,"Aug":7.5,"Sep":6,"Oct":4.6,"Nov":3.8,"Dec":3.5},
+{"Province":"کهگیلویه و بویراحمد","PSH":5.6,"tmin":-6,"Jan":4.4,"Feb":5.4,"Mar":7,"Apr":8.1,"May":8.6,"Jun":8.9,"Jul":8.7,"Aug":8,"Sep":6.5,"Oct":5.1,"Nov":4.3,"Dec":3.9},
+{"Province":"خوزستان","PSH":6.1,"tmin":5,"Jan":5.1,"Feb":6,"Mar":7.4,"Apr":8.4,"May":9,"Jun":9.3,"Jul":9.2,"Aug":8.7,"Sep":7.3,"Oct":6,"Nov":5.1,"Dec":4.6},
+{"Province":"اصفهان","PSH":6,"tmin":-8,"Jan":4.5,"Feb":5.5,"Mar":7,"Apr":8.1,"May":8.7,"Jun":9,"Jul":8.8,"Aug":8.1,"Sep":6.6,"Oct":5.2,"Nov":4.4,"Dec":4},
+{"Province":"یزد","PSH":6.2,"tmin":-3,"Jan":4.8,"Feb":5.8,"Mar":7.4,"Apr":8.5,"May":9.1,"Jun":9.4,"Jul":9.2,"Aug":8.5,"Sep":7,"Oct":5.6,"Nov":4.8,"Dec":4.4},
+{"Province":"مرکزی","PSH":5.6,"tmin":-12,"Jan":4,"Feb":5,"Mar":6.6,"Apr":7.7,"May":8.3,"Jun":8.6,"Jul":8.4,"Aug":7.7,"Sep":6.2,"Oct":4.8,"Nov":4,"Dec":3.6},
+{"Province":"سمنان","PSH":6.1,"tmin":-8,"Jan":4.6,"Feb":5.6,"Mar":7.2,"Apr":8.3,"May":8.9,"Jun":9.2,"Jul":9,"Aug":8.3,"Sep":6.8,"Oct":5.4,"Nov":4.6,"Dec":4.1},
+{"Province":"خراسان رضوی","PSH":5.7,"tmin":-12,"Jan":4.1,"Feb":5,"Mar":6.6,"Apr":7.8,"May":8.4,"Jun":8.7,"Jul":8.5,"Aug":7.8,"Sep":6.3,"Oct":4.9,"Nov":4.1,"Dec":3.7},
+{"Province":"خراسان شمالی","PSH":5.6,"tmin":-13,"Jan":3.9,"Feb":4.9,"Mar":6.5,"Apr":7.7,"May":8.3,"Jun":8.6,"Jul":8.4,"Aug":7.7,"Sep":6.2,"Oct":4.8,"Nov":3.9,"Dec":3.6},
+{"Province":"خراسان جنوبی","PSH":6,"tmin":-8,"Jan":4.6,"Feb":5.6,"Mar":7.1,"Apr":8.2,"May":8.8,"Jun":9.1,"Jul":8.9,"Aug":8.2,"Sep":6.7,"Oct":5.3,"Nov":4.5,"Dec":4.1},
+{"Province":"فارس","PSH":5.8,"tmin":-2,"Jan":4.6,"Feb":5.6,"Mar":7.1,"Apr":8.2,"May":8.8,"Jun":9.1,"Jul":8.9,"Aug":8.2,"Sep":6.7,"Oct":5.3,"Nov":4.5,"Dec":4.1},
+{"Province":"بوشهر","PSH":5.9,"tmin":8,"Jan":5,"Feb":5.9,"Mar":7.3,"Apr":8.3,"May":8.9,"Jun":9.2,"Jul":9.1,"Aug":8.6,"Sep":7.2,"Oct":5.9,"Nov":5,"Dec":4.5},
+{"Province":"هرمزگان","PSH":6,"tmin":10,"Jan":5.2,"Feb":6.1,"Mar":7.5,"Apr":8.5,"May":9.1,"Jun":9.4,"Jul":9.3,"Aug":8.8,"Sep":7.4,"Oct":6.1,"Nov":5.2,"Dec":4.7},
+{"Province":"کرمان","PSH":6.2,"tmin":-10,"Jan":4.8,"Feb":5.8,"Mar":7.4,"Apr":8.6,"May":9.2,"Jun":9.5,"Jul":9.3,"Aug":8.6,"Sep":7.1,"Oct":5.7,"Nov":4.9,"Dec":4.5},
+{"Province":"سیستان و بلوچستان","PSH":6.4,"tmin":-6,"Jan":5.3,"Feb":6.3,"Mar":7.8,"Apr":8.9,"May":9.5,"Jun":9.8,"Jul":9.7,"Aug":9.1,"Sep":7.7,"Oct":6.3,"Nov":5.4,"Dec":4.9}
+
+
+]
