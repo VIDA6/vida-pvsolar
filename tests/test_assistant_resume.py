@@ -56,6 +56,20 @@ def test_bare_number_after_detour_does_not_implicitly_resume(offline):
     assert result["tool_id"] is None and result["analysis"] is None
 
 
+def test_plain_scalar_still_binds_without_a_resume_prefix():
+    assert assistant._continuation_number("۳۰") == 30
+
+
+def test_resume_without_value_keeps_pending_tool_even_if_model_suggests_another(monkeypatch, offline):
+    monkeypatch.setenv("VIDA_AI_LLM_PROVIDER", "openai")
+    monkeypatch.setenv("VIDA_AI_LLM_API_KEY", "test-placeholder")
+    monkeypatch.setattr(llm_provider, "complete_chat", lambda *a, **k: {
+        "content": "توان نصب‌شده چقدر است؟", "tool_calls": [{"id": "wrong", "name": "bess_sizing", "arguments": {}}]})
+    result = assistant.orchestrate(message="continue", history=thread(), language_hint="fa", execute=False)
+    assert result["tool_id"] == "yield_estimate" and result["needs_clarification"]
+    assert result["collected_inputs"] == {"annual_specific_yield_kwh_per_kwp": 1600}
+
+
 def test_legacy_unknown_scope_and_old_thread_cannot_resume(offline):
     history = thread()
     del history[0]["meta"]["context_project_id"]

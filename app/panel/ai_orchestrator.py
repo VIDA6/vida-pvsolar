@@ -1175,7 +1175,7 @@ def _orchestrate_with_model(
     tool_id = preferred_tool if preferred_tool in registered else model_tool
     if (prior_tool in registered and not preferred_tool and (
             _continuation_number(text) is not None
-            or (_RESUME_PREFIX.match(_fold_fa(text).strip()) and _explicit_user_inputs(prior_tool, text)))):
+            or _RESUME_PREFIX.match(_fold_fa(text).strip()))):
         tool_id = prior_tool
     if tool_id is None and prior_mode == "clarification" and prior_tool in registered:
         tool_id = prior_tool
