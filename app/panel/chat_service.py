@@ -19,7 +19,7 @@ from .errors import PanelError
 from .security import new_token
 from .subscriptions import charge, note_reference_use, sync_user
 from .tool_registry import execute_registered_tool, get_tool, reference_message
-from . import records, llm_provider, web_sources
+from . import records, llm_provider, web_sources, project_record
 from .stage3_import import project_inputs_for
 
 _TURN_ID = re.compile(r"^[A-Za-z0-9_-]{8,80}$")
@@ -522,6 +522,7 @@ def _perform_turn(
             language_hint=language,
             execute=False,
             project_inputs=project_inputs_for(user["id"], conversation),
+            project_context=project_record.context_for_chat(user["id"], conversation.get("project_id")),
             file_context=file_info,
             on_activity=on_activity,
         ),
@@ -658,8 +659,6 @@ def _perform_turn(
                     now,
                 ),
             )
-            from . import project_record
-
             project_record.note_basis(
                 connection,
                 user["id"],

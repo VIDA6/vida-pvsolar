@@ -132,6 +132,26 @@ def get_record(user_id: str, project_id: str) -> dict[str, Any]:
     return _public(project_id, revision, document)
 
 
+def context_for_chat(user_id: str, project_id: str | None) -> dict[str, Any] | None:
+    """Read bounded facts from this user's active project, never another account."""
+    if not project_id:
+        return None
+    try:
+        record = get_record(user_id, project_id)
+    except PanelError as exc:
+        if exc.status == 404:
+            return None
+        raise
+    facts = []
+    for fact in record["facts"]:
+        if (fact.get("section"), fact.get("key")) not in _FIELDS:
+            continue
+        facts.append({key: fact.get(key) for key in (
+            "section", "key", "value", "unit", "source", "source_ref", "locked",
+        )})
+    return {"schema": record["schema"], "revision": record["revision"], "facts": facts} if facts else None
+
+
 def _write(connection, user_id: str, project_id: str, document: dict[str, Any], revision: int) -> None:
     now = iso()
     payload = json.dumps(document, ensure_ascii=False, separators=(",", ":"))
