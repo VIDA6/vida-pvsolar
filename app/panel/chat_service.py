@@ -13,7 +13,7 @@ from typing import Any
 from .ai_orchestrator import _numbers_in_text, _origin_note, _same_number, _table_from_result, orchestrate
 from .assistant_eval import record as record_eval
 from . import assistant_files
-from .db import iso, parse_iso, transaction, utcnow
+from .db import iso, parse_iso, read, transaction, utcnow
 from .engineering import TOOLS, chart_for, summarize
 from .errors import PanelError
 from .security import new_token
@@ -28,11 +28,36 @@ _TURN_ID = re.compile(r"^[A-Za-z0-9_-]{8,80}$")
 def _history(user_id: str, conversation_id: str) -> list[dict[str, Any]]:
     conversation = records.get_conversation(user_id, conversation_id)
     history: list[dict[str, Any]] = []
-    for item in conversation.get("messages") or []:
+    items = conversation.get("messages") or []
+    execution_meta = {}
+    # Older form-driven executions have an analysis_id but no message metadata.
+    # Load bounded, owned results; do not reconstruct numeric inputs from prose.
+    with read() as connection:
+        for item in items[-24:]:
+            if item.get("role") != "assistant" or not item.get("analysis_id"):
+                continue
+            row = connection.execute(
+                "SELECT tool_key, inputs_json, stale FROM analyses "
+                "WHERE id = ? AND user_id = ? AND conversation_id = ?",
+                (item["analysis_id"], user_id, conversation_id),
+            ).fetchone()
+            if row is None:
+                continue
+            try:
+                saved_inputs = json.loads(row["inputs_json"])
+            except (json.JSONDecodeError, TypeError):
+                saved_inputs = {}
+            execution_meta[item["id"]] = {
+                **(item.get("meta") or {}), "mode": "engineering_result", "tool_id": row["tool_key"],
+                "collected_inputs": saved_inputs if isinstance(saved_inputs, dict) and not row["stale"] else {},
+                "needs_recalculation": bool(row["stale"]),
+            }
+    for item in items:
         role = item.get("role")
         content = item.get("content")
         if role in {"user", "assistant"} and isinstance(content, str):
-            history.append({"role": role, "content": content, "meta": item.get("meta")})
+            history.append({"role": role, "content": content,
+                            "meta": execution_meta.get(item["id"], item.get("meta"))})
     return history
 
 
