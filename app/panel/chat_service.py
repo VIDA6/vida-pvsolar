@@ -105,7 +105,10 @@ def _authoritative_message(
     limitations = result.get("limitations") if isinstance(result.get("limitations"), list) else []
     if language == "fa":
         lines = [
-            "نتیجه موتور ویدا آماده است.",
+            {"PASS": "محاسبه انجام شد و کنترل‌های اجراشده پذیرفته شدند.",
+             "FAIL": "محاسبه انجام شد؛ بعضی کنترل‌ها رد شدند.",
+             "WARNING": "محاسبه انجام شد؛ هشدارهای مؤثر نیازمند بررسی‌اند.",
+             "NOT_CHECKED": "نتیجه مقدماتی است؛ بخشی از کنترل‌ها انجام نشده‌اند."}.get(status, "وضعیت محاسبه نیازمند بررسی است."),
             summary,
             f"ورودی‌های استفاده‌شده: {used}" if used else "ورودی ثبت‌شده‌ای در این اجرا نیست.",
             f"گزارش همین تحلیل: {report}",
@@ -121,7 +124,10 @@ def _authoritative_message(
             lines.append(note)
         return "\n".join(lines)
     lines = [
-        "The VIDA engine result is ready.",
+        {"PASS": "Calculation complete; the checks performed passed.",
+         "FAIL": "Calculation complete; some engineering checks failed.",
+         "WARNING": "Calculation complete with warnings requiring review.",
+         "NOT_CHECKED": "Preliminary result; some checks have not been performed."}.get(status, "Calculation status requires review."),
         summary,
         f"Inputs used: {used}" if used else "This run has no recorded inputs.",
         f"Report for this analysis: {report}",
