@@ -19,8 +19,15 @@ def test_repository_source_is_cited_and_missing_sources_are_stated():
     empty = orchestrate(message="دیتاشیت سازنده XYZ999 را طبق استاندارد نقل کن", language_hint="fa", execute=False)
     assert empty["llm"]["used"] is False
     assert empty["tool_id"] is None
-    assert "ساخته نشده" in empty["assistant_message"]
-    assert "IEC 6" not in empty["assistant_message"]
+    search = empty.get("web_search") or {}
+    assert search.get("enabled") is False
+    assert empty.get("web_sources") == []
+    assert empty.get("sources") == []
+    message = empty["assistant_message"]
+    assert "جست" in message
+    assert "نشد" in message or "نشده" in message
+    assert "http://" not in message and "https://" not in message
+    assert "IEC 6" not in message
 
 
 def test_contradictory_values_are_asked_instead_of_guessed():
