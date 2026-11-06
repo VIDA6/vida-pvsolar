@@ -64,6 +64,9 @@ def _history(user_id: str, conversation_id: str, project_id: str | None = None) 
             if (role == "assistant" and isinstance(meta, dict)
                     and "context_project_id" in meta and meta["context_project_id"] != selected_project):
                 meta = {"mode": "project_boundary"}
+            if isinstance(meta, dict) and meta.get("mode") == "project_boundary":
+                history = []
+                continue
             history.append({"role": role, "content": content,
                             "meta": meta})
     return history
@@ -568,8 +571,8 @@ def _perform_turn(
             )
         connection.execute(
             """
-            INSERT INTO messages (id, conversation_id, user_id, role, content, tool_key, created_at)
-            VALUES (?, ?, ?, 'user', ?, ?, ?)
+            INSERT INTO messages (id, conversation_id, user_id, role, content, tool_key, meta_json, created_at)
+            VALUES (?, ?, ?, 'user', ?, ?, ?, ?)
             """,
             (
                 new_token(),
@@ -577,6 +580,7 @@ def _perform_turn(
                 user["id"],
                 records._clean(content, 8000, keep_lines=True),
                 tool_id,
+                json.dumps({"context_project_id": selected_project}),
                 now,
             ),
         )
