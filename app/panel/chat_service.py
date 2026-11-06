@@ -61,8 +61,7 @@ def _authoritative_message(
     limitations = result.get("limitations") if isinstance(result.get("limitations"), list) else []
     if language == "fa":
         lines = [
-            f"نتیجه معتبر موتور ویدا برای تحلیل {analysis_id} (وضعیت موتور: {status}).",
-            "این خروجی طراحی نهایی تأییدشده نیست.",
+            "نتیجه موتور ویدا آماده است.",
             summary,
             f"ورودی‌های استفاده‌شده: {used}" if used else "ورودی ثبت‌شده‌ای در این اجرا نیست.",
             f"گزارش همین تحلیل: {report}",
@@ -72,14 +71,13 @@ def _authoritative_message(
         if limitations:
             lines.append("محدودیت‌ها: " + "؛ ".join(str(item) for item in limitations[:4]))
         if status.upper() != "PASS":
-            lines.append("وضعیت موتور PASS نیست؛ این خروجی را طراحی نهایی در نظر نگیرید.")
+            lines.append("این خروجی طراحی نهایی تأییدشده نیست.")
         note = _origin_note(origins, inputs, language)
         if note:
             lines.append(note)
         return "\n".join(lines)
     lines = [
-        f"Authoritative VIDA engine result for analysis {analysis_id} (engine status: {status}).",
-        "This output is not a stamped final design.",
+        "The VIDA engine result is ready.",
         summary,
         f"Inputs used: {used}" if used else "This run has no recorded inputs.",
         f"Report for this analysis: {report}",
