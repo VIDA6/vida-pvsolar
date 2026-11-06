@@ -1,0 +1,25 @@
+{
+  "revision": "candidate-on-9064ae7",
+  "mode": "live",
+  "fixture_sha256": "c4884282ce6dd8c592585cbc62d3ab799831a25f456c82a0fe8f5eff4c3c4ff0",
+  "model": "gpt-4o-mini",
+  "reasoning_effort": null,
+  "web_enabled": false,
+  "rubric": [
+    "روانی فارسی",
+    "پاسخ مستقیم",
+    "درستی آموزش و مقایسه",
+    "حفظ هدف و فرض‌ها",
+    "سؤال‌های ضروری",
+    "تفکیک داده و تخمین",
+    "کیفیت منابع"
+  ],
+  "human_review": "pending",
+  "cases": [],
+  "status": "blocked",
+  "blocker": "Authorized live provider/key is not configured",
+  "summary": {
+    "provider_calls": 0,
+    "cost": null
+  }
+}

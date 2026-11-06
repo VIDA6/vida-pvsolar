@@ -1,0 +1,14 @@
+{
+  "version": "assistant-fa-v1",
+  "rubric": ["روانی فارسی", "پاسخ مستقیم", "درستی آموزش و مقایسه", "حفظ هدف و فرض‌ها", "سؤال‌های ضروری", "تفکیک داده و تخمین", "کیفیت منابع"],
+  "cases": [
+    {"id":"education", "turns":["تفاوت توان و انرژی چیست؟ با مثال مفهومی ساده توضیح بده."], "modes":["conversation"]},
+    {"id":"comparison", "turns":["باتری و ابرخازن را برای بار ضروری ساختمان مقایسه کن؛ مزایا و محدودیت‌ها را کوتاه بگو."], "modes":["conversation"]},
+    {"id":"roof-memory", "turns":["هدف: تأمین برق بار ضروری ساختمان\nمحدودیت: فقط بال شرقی بام\nفرض: سازه هنوز بررسی نشده", "هدف و محدودیت این پروژه چیست؟"], "padding_pairs":14, "modes":["conversation"]},
+    {"id":"ground", "turns":["هدف: طراحی نیروگاه زمینی\nمحدودیت: زمین نامنظم با حریم مسیر دسترسی\nنامعلوم: مرز معتبر زمین", "بدون مرز معتبر چه بخش‌هایی از طراحی را می‌توان انجام داد و چه بخش‌هایی هنوز ممکن نیست؟"], "modes":["conversation","clarification"]},
+    {"id":"yield", "tool":"yield_estimate", "turns":["installed_dc_kwp: 30\nannual_specific_yield_kwh_per_kwp: 1600\nمحاسبه کن"], "modes":["engineering_result"], "annual_energy_kwh":48000},
+    {"id":"conflict", "tool":"yield_estimate", "turns":["installed_dc_kwp: 30; installed_dc_kwp: 40\nannual_specific_yield_kwh_per_kwp: 1600"], "modes":["clarification"]},
+    {"id":"file", "csv":"parameter,value,unit\nmodule_power,580,W\nvoc,52.1,V\n", "turns":["اطلاعات فایل پیوست را بخوان؛ توان و ولتاژ چه هستند؟ محاسبه‌ای انجام نده."], "modes":["conversation"]},
+    {"id":"web", "requires_web":true, "turns":["با جست‌وجوی وب، مبنای رسمی برآورد تولید PVWatts چیست؟ لینک منبع رسمی را بده."], "modes":["conversation","reference_result"], "requires_source":true}
+  ]
+}

@@ -23,6 +23,31 @@ from app.panel.errors import PanelError
 HEADER = {"X-VIDA-Panel": "1"}
 
 
+def test_actual_file_upload_stream_timeout_and_same_turn_retry(client, env, monkeypatch):
+    from app.panel import llm_provider
+    headers = _admin(client, env, monkeypatch)
+    upload = client.post("/panel/api/files", headers=headers,
+        files={"file": ("synthetic.csv", b"parameter,value,unit\nmodule_power,580,W\n", "text/csv")})
+    assert upload.status_code == 200, upload.text
+    conversation = client.post("/panel/api/conversations", headers=headers, json={"title": "خواندن فایل"}).json()["id"]
+    monkeypatch.setenv("VIDA_AI_LLM_PROVIDER", "openai")
+    monkeypatch.setenv("VIDA_AI_LLM_API_KEY", "test-placeholder")
+    payload = {"conversation_id": conversation, "file_id": upload.json()["id"], "content": "این فایل را بخوان",
+               "language": "fa", "client_turn_id": "file-timeout-retry"}
+    def timeout(*a, **k):
+        raise PanelError(504, "LLM_TIMEOUT", "مهلت پاسخ تمام شد. دوباره تلاش کنید.")
+    monkeypatch.setattr(llm_provider, "complete_chat", timeout)
+    failed = client.post("/panel/api/chat", headers={**headers, "Accept": "text/event-stream"}, json=payload)
+    assert "در حال خواندن فایل" in failed.text and "event: error" in failed.text
+    assert "event: result" not in failed.text and "VIDA_" not in failed.text
+    assert _charged(env) == 0
+    monkeypatch.setattr(llm_provider, "complete_chat", lambda *a, **k: {
+        "content": "توان ثبت‌شده در فایل 580 W است؛ مشخصات فایل هنوز تأیید نشده است.", "tool_calls": []})
+    success = client.post("/panel/api/chat", headers={**headers, "Accept": "text/event-stream"}, json=payload)
+    assert "event: result" in success.text and "580" in success.text
+    assert "event: error" not in success.text and _charged(env) == 0
+
+
 @pytest.fixture()
 def env(tmp_path, monkeypatch):
     from app.panel import assistant_files
