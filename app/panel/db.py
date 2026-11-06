@@ -391,6 +391,22 @@ def _migrate(connection: sqlite3.Connection) -> None:
         )
         """
     )
+    connection.execute(
+        """
+        CREATE TABLE IF NOT EXISTS equipment_web_reviews (
+            id TEXT PRIMARY KEY,
+            user_id TEXT NOT NULL,
+            equipment_type TEXT NOT NULL,
+            model TEXT NOT NULL,
+            source_url TEXT NOT NULL,
+            retrieved_at TEXT NOT NULL,
+            snapshot_json TEXT NOT NULL,
+            decision TEXT NOT NULL CHECK(decision IN ('approve', 'reject')),
+            decided_by TEXT NOT NULL,
+            decided_at TEXT NOT NULL
+        )
+        """
+    )
 
 
 def reset_ready_cache() -> None:
