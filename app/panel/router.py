@@ -46,7 +46,7 @@ from .subscriptions import (
     subscription_view,
     update_plan,
 )
-from .tool_registry import equipment_catalog_state, list_registry
+from .tool_registry import equipment_catalog_diagnostic, equipment_catalog_state, list_registry
 
 router = APIRouter(tags=["vida-ai-panel"])
 STATIC = Path(__file__).with_name("static")
@@ -711,6 +711,8 @@ def admin_overview(request: Request):
         tx = connection.execute("SELECT COUNT(*) AS n FROM transactions").fetchone()["n"]
     services = status()
     services["web_search"] = web_sources.status()
+    services["files"] = assistant_files.capability_diagnostic()
+    services["equipment_catalog"] = equipment_catalog_diagnostic()
     return {
         "users": users,
         "active_subscriptions": active,

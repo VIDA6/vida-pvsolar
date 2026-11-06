@@ -219,7 +219,8 @@ def test_catalog_missing_is_reported_and_replay_does_not_charge(client, env, mon
     first = client.post("/panel/api/chat", json=payload, headers={**headers, "Accept": "text/event-stream"})
     assert first.status_code == 200, first.text
     assert "در حال جست‌وجوی کاتالوگ" in first.text
-    assert "VIDA_EQUIPMENT_DB_PATH" in first.text
+    assert "کاتالوگ محلی" in first.text
+    assert "VIDA_EQUIPMENT_DB_PATH" not in first.text
     assert "Tiger" not in first.text
     assert _usage(env) == before + 1
     assert _charged(env) == 0
@@ -295,7 +296,9 @@ startxref
     )
     assert image.status_code == 200, image.text
     assert image.json()["status"] == "UNREAD"
-    assert "VIDA_OCR_SERVICE_URL" in " ".join(image.json()["warnings"])
+    warning = " ".join(image.json()["warnings"])
+    assert "خواندن متن تصویر روی این سرور فعال نیست" in warning
+    assert "VIDA_OCR_SERVICE_URL" not in warning
     assert image.json()["text_excerpt"] == ""
 
     workbook = Workbook()
@@ -460,8 +463,13 @@ def test_status_lists_real_capabilities(client, env, monkeypatch):
     diagnostic = overview.json()["services"]["web_search"]["diagnostic"]
     assert "VIDA_AI_WEB_SEARCH" in diagnostic
     assert body["files"]["image_text"] is False
-    assert body["files"]["ocr_setting"] == "VIDA_OCR_SERVICE_URL"
-    assert body["equipment_catalog"]["setting"] == "VIDA_EQUIPMENT_DB_PATH"
+    assert "VIDA_OCR_SERVICE_URL" not in json.dumps(body["files"], ensure_ascii=False)
+    assert "VIDA_EQUIPMENT_DB_PATH" not in json.dumps(body["equipment_catalog"], ensure_ascii=False)
+    services = overview.json()["services"]
+    assert services["files"]["ocr_setting"] == "VIDA_OCR_SERVICE_URL"
+    assert "VIDA_OCR_SERVICE_URL" in services["files"]["diagnostic"]
+    assert services["equipment_catalog"]["setting"] == "VIDA_EQUIPMENT_DB_PATH"
+    assert "VIDA_EQUIPMENT_DB_PATH" in services["equipment_catalog"]["diagnostic"]
 
 
 @pytest.mark.skipif(

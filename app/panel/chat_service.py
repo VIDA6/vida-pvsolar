@@ -14,7 +14,7 @@ from .ai_orchestrator import _numbers_in_text, _origin_note, _same_number, _tabl
 from .assistant_eval import record as record_eval
 from . import assistant_files
 from .db import iso, parse_iso, transaction, utcnow
-from .engineering import chart_for, summarize
+from .engineering import TOOLS, chart_for, summarize
 from .errors import PanelError
 from .security import new_token
 from .subscriptions import charge, note_reference_use, sync_user
@@ -51,7 +51,12 @@ def _authoritative_message(
     status = str(result.get("status") or "NOT_CHECKED")
     summary = summarize(tool_id, result)
     report = f"/panel/api/analyses/{analysis_id}/report"
-    used = ", ".join(f"{key}={value}" for key, value in inputs.items())
+    spec = TOOLS.get(tool_id) or {}
+    labels = {str(field.get("name")): str(field.get("label") or field.get("name")) for field in spec.get("fields") or []}
+    if language == "fa":
+        used = "، ".join(f"{labels.get(str(key), str(key))}: {value}" for key, value in inputs.items())
+    else:
+        used = ", ".join(f"{key}={value}" for key, value in inputs.items())
     assumptions = result.get("assumptions") if isinstance(result.get("assumptions"), list) else []
     limitations = result.get("limitations") if isinstance(result.get("limitations"), list) else []
     if language == "fa":
@@ -260,6 +265,8 @@ def _message_meta(orchestration: dict[str, Any], analysis_id: str | None) -> str
             "tables": orchestration.get("tables") or [],
             "charts": orchestration.get("charts"),
             "result_status": result.get("status"),
+            "assumptions": result.get("assumptions") if isinstance(result.get("assumptions"), list) else [],
+            "limitations": result.get("limitations") if isinstance(result.get("limitations"), list) else [],
             "analysis_id": analysis_id,
             "llm_used": bool((orchestration.get("llm") or {}).get("used")),
             "sources": [
