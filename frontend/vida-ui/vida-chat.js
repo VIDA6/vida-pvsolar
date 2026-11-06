@@ -20,6 +20,7 @@ const state = {
   files: null,
   file: null,
   uploading: false,
+  uploadingImage: false,
   query: '',
   projectQuery: '',
   projects: [],
@@ -525,8 +526,8 @@ function shell() {
             <div class="composer-tools">
               <input id="vida-file" type="file" hidden accept=".pdf,.txt,.md,.csv,.xlsx,.png,.jpg,.jpeg,.webp">
               <button type="button" data-vida="file" ${state.busy ? 'disabled' : ''}>${t('Attach file', 'پیوست فایل')}</button>
-              ${state.uploading ? `<span class="fineprint">${t('Uploading the file', 'در حال بارگذاری فایل')}</span>` : ''}
-              ${state.file ? `<span class="fineprint">${context.esc(state.file.filename)} · ${fileSize(state.file.size_bytes)} <button type="button" data-vida="clear-file">${t('Remove', 'برداشتن')}</button></span>` : ''}
+              ${state.uploading ? `<span class="fineprint" role="status">${state.uploadingImage ? t('Reading the image', 'در حال خواندن تصویر') : t('Reading the file', 'در حال خواندن فایل')}</span>` : ''}
+              ${state.file ? `<span class="fineprint" role="status">${context.esc(state.file.filename)} · ${fileSize(state.file.size_bytes)} · ${state.file.status === 'UNREAD' ? t('This part could not be read', 'خواندن این بخش ممکن نشد') : t('Text extracted', 'متن استخراج شد')}${state.file.requires_confirmation ? t(' · Confirm OCR numbers before calculation', ' · اعداد OCR پیش از محاسبه تأیید شوند') : ''} <button type="button" data-vida="clear-file">${t('Remove', 'برداشتن')}</button></span>` : ''}
               <span class="fineprint" dir="auto">${t('Enter sends. Shift+Enter adds a line.', 'با Enter پیام ارسال می‌شود. با Shift+Enter خط جدید اضافه می‌شود.')}</span>
               <button type="submit" class="primary" ${state.busy ? 'disabled' : ''} aria-label="${t('Send message', 'ارسال پیام')}">${t('Send', 'ارسال')}</button>
             </div>
@@ -837,6 +838,7 @@ async function postChat(body) {
 
 async function uploadFile(file) {
   state.uploading = true;
+  state.uploadingImage = file.type.startsWith('image/');
   state.error = null;
   paint();
   const body = new FormData();
@@ -1034,3 +1036,4 @@ export function mountVidaChat(next) {
     boot();
   }
 }
+

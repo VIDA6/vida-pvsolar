@@ -1,0 +1,53 @@
+{
+  "scope": "Synthetic nonconfidential fixtures; real local OCR, no model API. OCR confidence is not calibrated.",
+  "cases": [
+    {
+      "kind": "persian",
+      "input_sha256": "58bdedc488967198e74b236ba2119a8bdd21a9caef14d342d85cb86bfe04f53f",
+      "engine": "tesseract-local",
+      "version": "tesseract 5.3.4",
+      "seconds": 0.312,
+      "confidence": 0.8439720193333334,
+      "text": "Yule jl‏ خواندن متن فارسی\nانرژی خورشیدی و ذخیره ساز\nتوان پنل 580 وات است"
+    },
+    {
+      "kind": "panel",
+      "input_sha256": "daca1d844888c8e04d5e0ee8a762803e9c37bd136200a40c6ea5c6c93d8f5711",
+      "engine": "tesseract-local",
+      "version": "tesseract 5.3.4",
+      "seconds": 0.32,
+      "confidence": 0.8165710893333333,
+      "text": "SYNTHETIC PANEL DATASHEET\nModel\tTEST-580\nPmax\t580 W\nVoc\t52.1 V\nIsc\t14.2A"
+    },
+    {
+      "kind": "bill",
+      "input_sha256": "60759e943ec6d30da2a8a7bc0bc541bea30e50dc6b42ac00d255437f15f09f65",
+      "engine": "tesseract-local",
+      "version": "tesseract 5.3.4",
+      "seconds": 0.366,
+      "confidence": 0.877634905625,
+      "text": "نمونه آزمایشی قبض برق\nمصرف انرژی: 1250 kWh‏\nتوان پیک: 15 KW‏\nمبلغ آزمایشی: 250000 JL‏"
+    },
+    {
+      "kind": "mixed_pdf",
+      "input_sha256": "4f7362e5681a562e5d85a3283dcfc5de19d5b47c7fe9ad15ae6fa11bcabb9313",
+      "pages": [
+        {
+          "page": 1,
+          "method": "NATIVE_TEXT",
+          "text": "Native digital cover: verified text verified text verified text verified text verified text verified text verified text verified text",
+          "confidence": 1.0
+        },
+        {
+          "page": 2,
+          "method": "OCR",
+          "text": "SYNTHETIC\tPANEL DATASHEET\nModel\tTEST-580\nPmax\t580\tW\nVoc\t52.1\tV\n5\t14.2\t۸",
+          "confidence": 0.8642113290000001
+        }
+      ],
+      "warnings": [
+        "متن صفحهٔ 2 نامطمئن یا ناخواناست؛ اعداد آن باید تأیید شوند."
+      ]
+    }
+  ]
+}

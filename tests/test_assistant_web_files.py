@@ -25,6 +25,10 @@ HEADER = {"X-VIDA-Panel": "1"}
 
 @pytest.fixture()
 def env(tmp_path, monkeypatch):
+    from app.panel import assistant_files
+    from app.platform.document_intelligence import OcrHealth
+    # These cases exercise the unavailable-service path independently of host packages.
+    monkeypatch.setattr(assistant_files, "local_health", lambda *a, **k: OcrHealth(status="OCR_UNAVAILABLE"))
     monkeypatch.setenv("VIDA_PANEL_DB_PATH", str(tmp_path / "panel.sqlite3"))
     monkeypatch.setenv("VIDA_PANEL_SECRET", "test-secret-value")
     monkeypatch.setenv("VIDA_PANEL_DEV_OUTBOX", "true")

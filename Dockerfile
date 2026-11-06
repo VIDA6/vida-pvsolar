@@ -20,6 +20,9 @@ LABEL org.opencontainers.image.title="Vida PVSolar Engineering Platform" \
 WORKDIR /app
 
 RUN useradd --create-home --uid 10001 vida
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    tesseract-ocr tesseract-ocr-eng tesseract-ocr-fas poppler-utils \
+    && rm -rf /var/lib/apt/lists/*
 
 COPY requirements.txt ./requirements.txt
 RUN pip install --no-cache-dir -r requirements.txt

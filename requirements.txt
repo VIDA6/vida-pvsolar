@@ -25,3 +25,5 @@ oemof.solph==0.6.5
 highspy==1.15.1
 Pyomo==6.10.1
 standardwebhooks>=1.0.0,<2.0.0
+Pillow==13.0.0
+

@@ -1,8 +1,7 @@
 """User-owned chat files. Extraction uses the engines already in this repository.
 
-PDF text uses pypdf through Document Intelligence. Images are stored, and their
-text is read only when ``VIDA_OCR_SERVICE_URL`` is set. CSV and Excel are parsed
-locally. Nothing here is shared between user ids.
+PDF text uses pypdf through Document Intelligence. Images/scans use the configured
+OCR service or an available private local engine. Nothing is shared between users.
 """
 from __future__ import annotations
 
@@ -11,11 +10,13 @@ import hashlib
 import io
 import json
 import os
+import threading
 from typing import Any
 
 from openpyxl import load_workbook
 
 from app.adapters.ocr import HttpOCRServiceAdapter
+from app.adapters.local_ocr import LocalTesseractOCRAdapter, local_health
 from app.platform.document_intelligence import DocumentProcessingError
 from app.services.document_intelligence import analyze_document
 
@@ -26,6 +27,7 @@ from .security import new_token
 _TEXT_CAP = 6000
 _ROW_CAP = 200
 _COL_CAP = 30
+_EXTRACTION_LOCKS = [threading.Lock() for _ in range(64)]
 
 
 def max_bytes() -> int:
@@ -43,7 +45,8 @@ def max_bytes() -> int:
 
 
 def capability() -> dict[str, Any]:
-    ocr = bool(os.getenv("VIDA_OCR_SERVICE_URL", "").strip())
+    ocr = bool(os.getenv("VIDA_OCR_SERVICE_URL", "").strip()) or local_health(
+        os.getenv("VIDA_OCR_TESSDATA_DIR", "").strip()).status == "OCR_AVAILABLE"
     return {
         "pdf": True,
         "text": True,
@@ -64,7 +67,10 @@ def capability_diagnostic() -> dict[str, Any]:
         **capability(),
         "ocr_setting": "VIDA_OCR_SERVICE_URL",
         "max_bytes_setting": "VIDA_PANEL_FILE_MAX_BYTES",
-        "diagnostic": "متن تصویر فقط وقتی خوانده می‌شود که VIDA_OCR_SERVICE_URL تنظیم شده باشد.",
+        "local_ocr": local_health(os.getenv("VIDA_OCR_TESSDATA_DIR", "").strip()).model_dump(),
+        "diagnostic": "VIDA_OCR_SERVICE_URL و VIDA_OCR_SERVICE_TOKEN برای HTTP OCR؛ "
+            "در غیر این صورت Tesseract محلی با fas+eng و Poppler لازم است. "
+            "VIDA_OCR_TESSDATA_DIR مسیر اختیاری دادهٔ زبان محلی است.",
     }
 
 
@@ -94,7 +100,10 @@ def _kind(filename: str, payload: bytes) -> tuple[str, str]:
 def _ocr_adapter():
     url = os.getenv("VIDA_OCR_SERVICE_URL", "").strip()
     if not url:
-        return None
+        directory = os.getenv("VIDA_OCR_TESSDATA_DIR", "").strip()
+        if local_health(directory).status != "OCR_AVAILABLE":
+            return None
+        return LocalTesseractOCRAdapter(tessdata_dir=directory, timeout_seconds=30, max_pages=20)
     return HttpOCRServiceAdapter(url, token=os.getenv("VIDA_OCR_SERVICE_TOKEN", "").strip())
 
 
@@ -124,15 +133,21 @@ def _from_document(payload: bytes, filename: str, mime: str) -> dict[str, Any]:
             ocr=_ocr_adapter(),
             max_file_bytes=max_bytes(),
             min_native_text_chars=1,
+            max_pages=min(20, int(os.getenv("VIDA_DOCUMENT_MAX_PAGES", "20"))),
         )
     except DocumentProcessingError as exc:
         if exc.code == "OCR_UNAVAILABLE":
-            return _unread(
-                "متن این فایل خوانده نشد. خواندن متن تصویر یا PDF بدون متن روی این سرور فعال نیست.",
-            )
+            return {**_unread("خواندن تصویر یا بخش اسکن‌شده فعلاً ممکن نشد. دوباره تلاش کنید."),
+                    "retryable": True}
         return _unread("متن این فایل استخراج نشد.")
     extraction = analyzed.extraction
     warnings.extend(str(item) for item in extraction.warnings)
+    if not any(page.text.strip() for page in extraction.pages):
+        return {**_unread("خواندن این بخش ممکن نشد."), "ocr_used": bool(extraction.ocr_used),
+                "pages": [{"page": page.page, "method": page.method, "confidence": page.confidence}
+                          for page in extraction.pages]}
+    if extraction.ocr_used:
+        warnings.append("متن استخراج شد؛ اعداد، واحدها و مدل تجهیزاتِ خوانده‌شده با OCR پیش از محاسبه باید تأیید شوند.")
     text = _cap(analyzed.markdown or "", warnings)
     if text.strip() and len(text.strip()) < 80:
         warnings.append("متن استخراج‌شده کوتاه است و ممکن است بخشی از صفحه نباشد.")
@@ -147,6 +162,9 @@ def _from_document(payload: bytes, filename: str, mime: str) -> dict[str, Any]:
         "warnings": warnings,
         "units_note": "عددها و واحدهای نقل‌شده از خود فایل هستند و تبدیل نشده‌اند.",
         "ocr_used": bool(extraction.ocr_used),
+        "requires_confirmation": bool(extraction.ocr_used),
+        "pages": [{"page": page.page, "method": page.method, "confidence": page.confidence}
+                  for page in extraction.pages],
     }
 
 
@@ -240,7 +258,19 @@ def extract(filename: str, payload: bytes) -> tuple[str, dict[str, Any]]:
     elif kind == "xlsx":
         body = _from_xlsx(payload)
     elif kind == "webp":
-        body = _unread("متن WebP در موتور سند این نسخه استخراج نمی‌شود. فایل فقط ذخیره شد.")
+        if _ocr_adapter() is None:
+            body = _unread("خواندن متن این بخش روی این سرور ممکن نشد.")
+        else:
+            from PIL import Image
+            try:
+                with Image.open(io.BytesIO(payload)) as image:
+                    if image.width * image.height > 25_000_000 or getattr(image, "n_frames", 1) != 1:
+                        return mime, _unread("ابعاد یا تعداد فریم‌های تصویر از حد مجاز بیشتر است.")
+                    output = io.BytesIO()
+                    image.convert("RGB").save(output, format="PNG")
+                body = _from_document(output.getvalue(), filename + ".png", "image/png")
+            except Exception:
+                body = _unread("خواندن این بخش ممکن نشد.")
     elif kind in {"png", "jpeg"} and _ocr_adapter() is None:
         body = _unread("متن تصویر خوانده نشد. خواندن متن تصویر روی این سرور فعال نیست.")
     else:
@@ -249,6 +279,13 @@ def extract(filename: str, payload: bytes) -> tuple[str, dict[str, Any]]:
 
 
 def store(user_id: str, filename: str, payload: bytes) -> dict[str, Any]:
+    digest = hashlib.sha256(bytes(payload)).hexdigest() if isinstance(payload, (bytes, bytearray)) else ""
+    # Fixed stripes bound memory while serializing duplicate uploads per owner/content.
+    with _EXTRACTION_LOCKS[hash((user_id, digest)) % len(_EXTRACTION_LOCKS)]:
+        return _store_locked(user_id, filename, payload)
+
+
+def _store_locked(user_id: str, filename: str, payload: bytes) -> dict[str, Any]:
     if not isinstance(payload, (bytes, bytearray)) or not payload:
         raise PanelError(422, "FILE_EMPTY", "فایل خالی است.")
     payload = bytes(payload)
@@ -258,9 +295,27 @@ def store(user_id: str, filename: str, payload: bytes) -> dict[str, Any]:
     safe_name = os.path.basename(filename or "").replace("\x00", "").strip()
     if not safe_name or len(safe_name) > 180:
         raise PanelError(422, "FILE_NAME_INVALID", "نام فایل قابل قبول نیست.")
-    mime, body = extract(safe_name, payload)
-    file_id = new_token()
+    _kind(safe_name, payload)
     digest = hashlib.sha256(payload).hexdigest()
+    with read() as connection:
+        existing = connection.execute("SELECT media_type, extraction_json FROM assistant_files "
+            "WHERE user_id = ? AND sha256 = ? AND filename = ? ORDER BY created_at DESC LIMIT 1",
+            (user_id, digest, safe_name)).fetchone()
+    body = None
+    if existing:
+        try:
+            cached = json.loads(existing["extraction_json"])
+            if (cached.get("extraction_version") == 2 and cached.get("status") in {"READ", "PARTIAL"}
+                    and cached.get("text")):
+                body = cached
+        except (ValueError, TypeError, AttributeError):
+            pass
+    if body is None:
+        mime, body = extract(safe_name, payload)
+        body["extraction_version"] = 2
+    else:
+        mime = existing["media_type"]
+    file_id = new_token()
     with transaction() as connection:
         connection.execute(
             """
@@ -293,6 +348,8 @@ def public_record(file_id: str, filename: str, mime: str, size: int, body: dict[
         "warnings": body.get("warnings") or [],
         "units_note": body.get("units_note") or "",
         "text_excerpt": (body.get("text") or "")[:500],
+        "pages": body.get("pages") or [],
+        "requires_confirmation": bool(body.get("requires_confirmation")),
     }
 
 
