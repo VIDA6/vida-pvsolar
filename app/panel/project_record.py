@@ -179,23 +179,27 @@ def _write(connection, user_id: str, project_id: str, document: dict[str, Any], 
 def _refresh_stale(connection, user_id: str, project_id: str, document: dict[str, Any]) -> int:
     rows = connection.execute(
         """
-        SELECT id, basis_json FROM analyses
+        SELECT id, basis_json, stale FROM analyses
         WHERE user_id = ? AND project_id = ?
         """,
         (user_id, project_id),
     ).fetchall()
-    changed = 0
+    states, dependencies = {}, {}
     for row in rows:
         try:
             basis = json.loads(row["basis_json"] or "[]")
         except json.JSONDecodeError:
             basis = []
         if not isinstance(basis, list) or not basis:
+            states[row["id"]] = bool(row["stale"])
             continue
         stale = 0
+        dependencies[row["id"]] = []
         for item in basis:
             if not isinstance(item, dict):
                 continue
+            if isinstance(item.get("analysis_id"), str):
+                dependencies[row["id"]].append(item["analysis_id"])
             key = str(item.get("key") or "")
             if "." not in key:
                 continue
@@ -204,12 +208,24 @@ def _refresh_stale(connection, user_id: str, project_id: str, document: dict[str
             if fact is None or not _same(fact.get("value"), item.get("value")):
                 stale = 1
                 break
+        states[row["id"]] = bool(stale)
+    def is_stale(analysis_id, visiting, depth=0):
+        if analysis_id not in states or analysis_id in visiting or depth >= 64:
+            return True
+        if states[analysis_id]:
+            return True
+        visiting = visiting | {analysis_id}
+        if any(is_stale(parent, visiting, depth+1) for parent in dependencies.get(analysis_id, [])):
+            states[analysis_id] = True
+        return states[analysis_id]
+    for analysis_id in states:
+        is_stale(analysis_id, set())
+    for analysis_id, stale in states.items():
         connection.execute(
             "UPDATE analyses SET stale = ? WHERE id = ? AND user_id = ?",
-            (stale, row["id"], user_id),
+            (int(stale), analysis_id, user_id),
         )
-        changed += stale
-    return changed
+    return sum(states.values())
 
 
 def _apply(document: dict[str, Any], incoming: list[dict[str, Any]], *, source: str, source_ref: str, replace_solarsanj: bool) -> dict[str, Any]:

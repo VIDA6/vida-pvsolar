@@ -26,6 +26,10 @@ STATUS_LIVE = "LIVE"
 STATUS_REQUIRES_INPUTS = "REQUIRES_INPUTS"
 STATUS_UNAVAILABLE = "UNAVAILABLE"
 
+# Explicit reviewed local-only policy; new engines do not enter workflows automatically.
+WORKFLOW_LOCAL_TOOLS = frozenset({"system_sizing", "yield_estimate", "financial_model", "bess_sizing",
+                                  "cable_calculation"})
+
 
 def _json_schema_for_fields(fields: list[dict[str, Any]]) -> dict[str, Any]:
     properties: dict[str, Any] = {}
@@ -158,6 +162,8 @@ def list_registry() -> list[dict[str, Any]]:
                 "fields": item["fields"],
                 "connected": True,
                 "source_module": spec["run"].__module__,
+                "workflow_policy": ({"execution": "local_deterministic", "external_cost_usd": 0}
+                                    if key in WORKFLOW_LOCAL_TOOLS else None),
             }
         )
     rows.append(
