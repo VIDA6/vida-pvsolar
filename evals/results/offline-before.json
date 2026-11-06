@@ -377,5 +377,9 @@
     "provider_calls": 0,
     "provider_elapsed_ms": 0,
     "cost": null
+  },
+  "budget": {
+    "max_calls": 16,
+    "max_seconds": 180
   }
 }
