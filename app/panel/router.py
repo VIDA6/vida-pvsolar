@@ -538,7 +538,7 @@ async def chat_endpoint(body: ChatTurnWrite, request: Request):
 def upload_assistant_file(request: Request, file: UploadFile = File(...)):
     """Store one chat file for the signed-in user. Another user's id cannot read it."""
     user = _actor(request, mutate=True)
-    return assistant_files.store(user["id"], file.filename or "", file.file.read())
+    return assistant_files.store(user["id"], file.filename or "", file.file.read(assistant_files.max_bytes() + 1))
 
 
 @router.get("/panel/api/files/{file_id}")

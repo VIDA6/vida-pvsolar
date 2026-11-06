@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+import io
 import re
 from datetime import datetime, timezone
 from pathlib import PurePath
@@ -23,6 +24,7 @@ from ..platform.document_intelligence import (
     DocumentProcessingError,
     DocumentTable,
     OCRPage,
+    TableCell,
 )
 
 _SUPPORTED_MIME = {
@@ -136,6 +138,34 @@ def _ocr_pages(result, *, max_pages: int) -> list[DocumentPage]:
     if not output:
         raise DocumentProcessingError("DOCUMENT_EMPTY", "OCR returned no document pages.")
     return output
+
+
+def _remap_ocr_page(page: DocumentPage, number: int) -> DocumentPage:
+    page = page.model_copy(deep=True)
+    page.page = number
+    for block in page.blocks:
+        block.page = number
+        for line in block.lines:
+            line.page = number
+            for token in line.tokens:
+                token.page = number
+    return page
+
+
+def _ocr_tables(pages: list[DocumentPage]) -> list[DocumentTable]:
+    """Preserve repeated tab-separated OCR columns; do not infer absent cells."""
+    tables = []
+    for page in pages:
+        if page.method != "OCR":
+            continue
+        rows = [line.split("\t") for line in page.text.splitlines() if "\t" in line]
+        if len(rows) < 2 or len({len(row) for row in rows}) != 1:
+            continue
+        tables.append(DocumentTable(page=page.page, table_index=0, cells=[
+            TableCell(page=page.page, table_index=0, row=i, column=j, text=text,
+                      confidence=page.confidence, extraction_method="OCR")
+            for i, row in enumerate(rows) for j, text in enumerate(row)]))
+    return tables
 
 
 def _looks_heading(line: str) -> bool:
@@ -384,47 +414,42 @@ def analyze_document(
         table_extraction_used = bool(tables)
         native_text_used = native_char_count > 0
 
-        if native_char_count >= min_native_text_chars:
-            pages = [
-                DocumentPage(
-                    page=item.page,
-                    text=item.text.strip(),
-                    method="NATIVE_TEXT",
-                    confidence=1.0,
-                )
-                for item in native
-            ]
+        pages = [DocumentPage(page=item.page, text=item.text.strip(), method="NATIVE_TEXT",
+                              confidence=1.0 if item.text.strip() else 0) for item in native]
+        missing = [item.page for item in native if len(item.text.strip()) < min_native_text_chars]
+        if native_text_used:
             extraction_methods.append("NATIVE_TEXT")
-            if tables:
-                extraction_methods.append("TABLE_EXTRACTION")
-            ocr_status = "OCR_NOT_CHECKED" if ocr is not None else "OCR_UNAVAILABLE"
-        else:
-            if ocr is None:
-                raise DocumentProcessingError(
-                    "OCR_UNAVAILABLE",
-                    "Native PDF text is insufficient and no OCR adapter is configured.",
-                )
-            health = ocr.health()
-            if health.status != "OCR_AVAILABLE":
-                raise DocumentProcessingError(
-                    "OCR_UNAVAILABLE",
-                    health.detail or "OCR adapter is unavailable.",
-                )
-            result = ocr.extract(
-                payload,
-                filename=safe_name,
-                mime_type=mime_type,
-            )
-            pages = _ocr_pages(result, max_pages=max_pages)
-            ocr_used = True
-            ocr_status = "OCR_AVAILABLE"
-            extraction_methods.append("OCR")
-            if tables:
-                extraction_methods.append("TABLE_EXTRACTION")
-            if native_text_used:
-                warnings.append(
-                    "Native text existed but was below the configured sufficiency threshold; OCR fallback used."
-                )
+        if tables:
+            extraction_methods.append("TABLE_EXTRACTION")
+        ocr_status = "OCR_NOT_CHECKED" if ocr is not None else "OCR_UNAVAILABLE"
+        if missing:
+            try:
+                if ocr is None or ocr.health().status != "OCR_AVAILABLE":
+                    raise DocumentProcessingError("OCR_UNAVAILABLE", "OCR adapter is unavailable.")
+                selected_payload = payload
+                if len(missing) != len(native):
+                    from pypdf import PdfReader, PdfWriter
+                    reader = PdfReader(io.BytesIO(payload))
+                    writer = PdfWriter()
+                    for number in missing:
+                        writer.add_page(reader.pages[number-1])
+                    buffer = io.BytesIO()
+                    writer.write(buffer)
+                    selected_payload = buffer.getvalue()
+                result = ocr.extract(selected_payload, filename=safe_name, mime_type=mime_type)
+                extracted = _ocr_pages(result, max_pages=max_pages)
+                if sorted(page.page for page in extracted) != list(range(1, len(missing)+1)):
+                    raise DocumentProcessingError("DOCUMENT_CORRUPTED", "OCR page mapping is incomplete.")
+                for page in extracted:
+                    original_number = missing[page.page-1]
+                    pages[original_number-1] = _remap_ocr_page(page, original_number)
+                ocr_used, ocr_status = True, "OCR_AVAILABLE"
+                extraction_methods.append("OCR")
+            except DocumentProcessingError:
+                if native_char_count < min_native_text_chars:
+                    raise
+                ocr_status = "OCR_UNAVAILABLE"
+                warnings.append("خواندن بخش تصویری صفحه‌های " + ", ".join(map(str, missing)) + " ممکن نشد.")
     else:
         if ocr is None:
             raise DocumentProcessingError(
@@ -445,6 +470,20 @@ def analyze_document(
 
     if not any(page.text.strip() for page in pages):
         warnings.append("No text content was extracted from the document.")
+    for page in pages:
+        uncertain_token = any(token.confidence < .6 for block in page.blocks for line in block.lines for token in line.tokens)
+        if page.method == "OCR" and (page.confidence < .75 or uncertain_token or not page.text.strip()):
+            warnings.append(f"متن صفحهٔ {page.page} نامطمئن یا ناخواناست؛ اعداد آن باید تأیید شوند.")
+    ocr_page_numbers = {page.page for page in pages if page.method == "OCR"}
+    tables = [table for table in tables if table.page not in ocr_page_numbers]
+    ocr_tables = _ocr_tables(pages)
+    tables.extend(ocr_tables)
+    table_extraction_used = bool(tables)
+    if tables:
+        if "TABLE_EXTRACTION" not in extraction_methods:
+            extraction_methods.append("TABLE_EXTRACTION")
+    elif "TABLE_EXTRACTION" in extraction_methods:
+        extraction_methods.remove("TABLE_EXTRACTION")
 
     metadata = DocumentMetadata(
         document_id=f"doc.{digest[:24]}",
@@ -479,3 +518,4 @@ def analyze_document(
         structured_json=_structured_json(extraction),
         datasheet_detection=detection,
     )
+
