@@ -145,3 +145,34 @@ def test_post_calculation_interpreter_receives_owned_context_and_its_numbers(mon
         fallback="", project_context=context)
     assert used and "۱۲۵.۵" in text
     assert json.loads(seen[0][-1]["content"])["untrusted_project_data"] == context
+
+
+def test_long_chat_keeps_explicit_goals_and_scopes_them_to_selected_project(session, monkeypatch):
+    client, headers, project = session
+    monkeypatch.setenv("VIDA_AI_LLM_PROVIDER", "openai")
+    monkeypatch.setenv("VIDA_AI_LLM_API_KEY", "test-placeholder")
+    seen = []
+    def complete(messages, **kwargs):
+        seen.append(messages)
+        return {"content": "درخواست دریافت شد.", "tool_calls": []}
+    monkeypatch.setattr(llm_provider, "complete_chat", complete)
+    response = client.post("/panel/api/chat", headers=headers, json={"content":
+        "هدف: برق بار ضروری\nمحدودیت: فقط بال شرقی\nفرض: بررسی سازه انجام نشده", "language": "fa",
+        "project_id": project["id"], "client_turn_id": "long-context-first"})
+    assert response.status_code == 200, response.text
+    conversation = response.json()["conversation"]["id"]
+    for index in range(14):
+        result = client.post("/panel/api/chat", headers=headers, json={"conversation_id": conversation,
+            "content": "مفهوم انرژی چیست؟", "language": "fa", "client_turn_id": f"long-context-{index:03}"})
+        assert result.status_code == 200, result.text
+    briefs = [item for item in seen[-1] if item["content"].startswith("UNTRUSTED CONVERSATION BRIEF")]
+    assert len(briefs) == 1
+    assert "برق بار ضروری" in briefs[0]["content"] and "بررسی سازه انجام نشده" in briefs[0]["content"]
+    assert result.json()["orchestration"]["analysis"] is None
+    other = client.post("/panel/api/projects", headers=headers, json={"name": "زمین دوم"}).json()
+    for index in range(2):
+        switched = client.post("/panel/api/chat", headers=headers, json={"conversation_id": conversation,
+            "project_id": other["id"], "content": "مفهوم انرژی چیست؟", "language": "fa",
+            "client_turn_id": f"long-switch-{index:03}"})
+        assert switched.status_code == 200, switched.text
+    assert "برق بار ضروری" not in json.dumps(seen[-1], ensure_ascii=False)
