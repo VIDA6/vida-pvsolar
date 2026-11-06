@@ -1177,6 +1177,21 @@ def _recent_engineering(history: list[dict[str, Any]] | None) -> dict[str, Any] 
     return None
 
 
+def _geometry_unavailable(text: str, lang: str) -> str | None:
+    folded = _fold_fa(text)
+    if not any(token in folded for token in ("محدوده", "نقشه", "سه بعدی", "سه‌بعدی", "polygon", "map")):
+        return None
+    if lang == "fa":
+        return (
+            "محدودهٔ هندسی، نقشه و نمای سه‌بعدی به این گفتگو وصل نیست. "
+            "مختصات یا مساحتی ساخته نشد. نوع نصب را می‌توان در پروندهٔ پروژه ثبت کرد."
+        )
+    return (
+        "A site boundary, map, and 3D view are not connected to this conversation. "
+        "No coordinate or area was created. The mounting type can be stored on the project record."
+    )
+
+
 def _offline_conversation(lang: str) -> str:
     if lang == "fa":
         return (
@@ -1624,7 +1639,7 @@ def orchestrate(
         elif recent and not conceptual and not web_sources.explicit_calculation(text):
             content = _held_result_reply(recent, lang)
         else:
-            content = _offline_conversation(lang)
+            content = _geometry_unavailable(text, lang) or _offline_conversation(lang)
         if web_sources.needs_live_web(text) and not search_info.get("enabled"):
             notice = web_sources.disabled_notice(lang, search_info)
             if notice not in content:

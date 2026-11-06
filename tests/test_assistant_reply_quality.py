@@ -137,6 +137,16 @@ def test_project_values_and_the_file_reach_the_model(monkeypatch):
     assert "بازده ویژه" in result["assistant_message"]
 
 
+def test_a_ground_boundary_request_does_not_invent_geometry(monkeypatch):
+    monkeypatch.setenv("VIDA_AI_LLM_PROVIDER", "none")
+    result = orchestrate(message="پروژه زمینی است. محدوده زمین را ثبت کن.", language_hint="fa", execute=False)
+    message = result["assistant_message"]
+    assert result["tool_id"] is None
+    assert "نقشه" in message
+    assert "ساخته نشد" in message
+    assert "http" not in message
+
+
 def test_explicit_design_still_reaches_the_engine_without_a_model(monkeypatch):
     monkeypatch.setenv("VIDA_AI_LLM_PROVIDER", "none")
     result = orchestrate(message="Design a 50 kW solar PV system", execute=False)
