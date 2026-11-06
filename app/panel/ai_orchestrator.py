@@ -284,24 +284,54 @@ def _bare_number(text: str) -> int | float | None:
     return _number_token(normalized)
 
 
+_RESUME_PREFIX = re.compile(r"^(?:ادامه\s*بده|ادامه\s*محاسبه|محاسبه\s*قبلی\s*را\s*ادامه\s*بده|resume|continue)(?:\b|$)[\s،,:؛;-]*", re.I)
+_THREAD_END = ("پروژه جدید", "پروژه تازه", "از اول", "لغو", "بیخیال", "بی خیال",
+               "موضوع جدید", "new project", "start over", "reset", "cancel", "never mind")
+
+
+def _continuation_number(text: str) -> int | float | None:
+    return _bare_number(_RESUME_PREFIX.sub("", _fold_fa(text).strip(), count=1))
+
+
+def _suspended_collection(history: list[dict[str, Any]] | None):
+    """Resume only scoped server metadata, across conversation-only detours."""
+    for item in reversed((history or [])[-24:]):
+        if item.get("role") == "user":
+            if any(marker in _fold_fa(str(item.get("content") or "")) for marker in _THREAD_END):
+                return None, {}, None
+            continue
+        if item.get("role") != "assistant":
+            continue
+        meta = item.get("meta")
+        if not isinstance(meta, dict) or "context_project_id" not in meta:
+            return None, {}, None
+        mode = meta.get("mode")
+        if mode == "clarification" and meta.get("tool_id"):
+            collected = meta.get("collected_inputs")
+            return (meta["tool_id"], dict(collected) if isinstance(collected, dict) else {}, mode)
+        if mode != "conversation":
+            return None, {}, None
+    return None, {}, None
+
+
 def _collection_for_turn(
     history: list[dict[str, Any]] | None, text: str, preferred_tool: str | None = None,
 ) -> tuple[str | None, dict[str, Any], str | None]:
     """A pending question is context, not permission to route every later message."""
     tool, inputs, mode = _prior_collection(history)
+    resume = bool(_RESUME_PREFIX.match(_fold_fa(text).strip()))
+    if not tool and resume:
+        tool, inputs, mode = _suspended_collection(history)
     if not tool or mode != "clarification":
         return None, {}, None
     folded = _fold_fa(text)
-    if any(marker in folded for marker in (
-        "پروژه جدید", "پروژه تازه", "از اول", "لغو", "بیخیال", "بی خیال",
-        "موضوع جدید", "new project", "start over", "reset", "cancel", "never mind",
-    )) or _conceptual_question(text):
+    if any(marker in folded for marker in _THREAD_END) or _conceptual_question(text):
         return None, {}, None
     if preferred_tool and preferred_tool != tool:
         return None, {}, None
     scored, _ = _score_tool(text)
     relevant = _explicit_user_inputs(tool, text)
-    if (preferred_tool == tool or relevant or _bare_number(text) is not None or scored == tool):
+    if (preferred_tool == tool or relevant or _bare_number(text) is not None or scored == tool or resume):
         return tool, inputs, mode
     return None, {}, None
 
@@ -335,6 +365,8 @@ def _revision_inputs(
         meta = item.get("meta")
         if item.get("role") != "assistant" or not isinstance(meta, dict):
             continue
+        if meta.get("mode") == "project_boundary":
+            return {}
         if meta.get("mode") != "engineering_result":
             continue
         if meta.get("tool_id") != tool_id:
@@ -663,7 +695,7 @@ def _filter_model_inputs(
 def _bind_single_missing(tool_id: str, inputs: dict[str, Any], text: str) -> dict[str, Any]:
     fields = _field_map(tool_id)
     missing = [key for key, field in fields.items() if field.get("required") and key not in inputs]
-    value = _bare_number(text)
+    value = _continuation_number(text)
     if len(missing) != 1 or value is None or fields[missing[0]].get("type") != "number":
         return inputs
     if isinstance(value, float) and value.is_integer():
@@ -1114,7 +1146,9 @@ def _orchestrate_with_model(
         model_tool = None
         model_args = {}
     tool_id = preferred_tool if preferred_tool in registered else model_tool
-    if prior_tool in registered and _bare_number(text) is not None and not preferred_tool:
+    if (prior_tool in registered and not preferred_tool and (
+            _continuation_number(text) is not None
+            or (_RESUME_PREFIX.match(_fold_fa(text).strip()) and _explicit_user_inputs(prior_tool, text)))):
         tool_id = prior_tool
     if tool_id is None and prior_mode == "clarification" and prior_tool in registered:
         tool_id = prior_tool
@@ -1127,7 +1161,7 @@ def _orchestrate_with_model(
     else:
         inputs = {**reused, **accepted, **stated}
     if tool_id and prior_tool == tool_id and prior_mode == "clarification":
-        if _bare_number(text) is not None:
+        if _continuation_number(text) is not None:
             # A scalar answers the server's one required missing field, not a model guess.
             inputs = {**reused, **prior_inputs}
         inputs = _bind_single_missing(tool_id, inputs, text)
@@ -1845,6 +1879,8 @@ def orchestrate(
         }
 
     fresh = _heuristic_inputs(tool_id, text)
+    if _RESUME_PREFIX.match(_fold_fa(text).strip()):
+        fresh.update(_explicit_user_inputs(tool_id, text))
     labeled = _parse_labeled_inputs(tool_id, text)
     reused = _revision_inputs(history, text, tool_id, project_inputs)
     if prior_tool == tool_id and prior_mode == "clarification":
