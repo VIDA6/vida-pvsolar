@@ -346,11 +346,15 @@ def _revision_inputs(
     assistant reply or in a file is never parsed into a previous execution.
     """
     folded = _fold_fa(text).lower()
+    new_setup = bool(re.search(
+        r"\b(?:new|different|another)\s+(?:battery|system|setup|design|calculation)\b"
+        r"|(?:باتری|سامانه|سیستم|طرح|محاسبه)\s+(?:جدید|تازه|دیگر|متفاوت|جدا)", folded))
     if not tool_id or any(token in folded for token in (
         "پروژه جدید", "پروژه تازه", "از اول", "بدون مقادیر قبلی", "new project", "start over", "reset",
-    )):
+    )) or new_setup:
         return {}
-    correction = bool(re.match(r"^(?:نه|خیر|no)(?:\s|[,،:])", folded.strip()) and _numbers(text))
+    correction = bool(re.match(r"^(?:نه|خیر|no)(?:\s|[,،:])", folded.strip())
+                      and _explicit_user_inputs(tool_id, text))
     if not correction and not any(token in folded for token in (
         "دوباره", "مجدد", "قبلی", "همان", "همون", "تغییر", "جایگزین", "اصلاح",
         "recalculate", "again", "previous", "change", "replace", "update",
@@ -545,12 +549,29 @@ def _conflicting_statements(tool_id: str | None, text: str) -> list[str]:
     """Same field stated twice with different numbers. Neither value is chosen."""
     if not tool_id:
         return []
-    labeled = _parse_labeled_inputs(tool_id, _western_digits(text))
-    conflicts = [
-        key for key, value in _unit_values(tool_id, text).items()
-        if key in labeled and not _same_number(labeled[key], value)
-    ]
-    return conflicts
+    normalized = _western_digits(text)
+    values: dict[str, list[int | float]] = {}
+    for key, field in _field_map(tool_id).items():
+        if field.get("type", "number") != "number":
+            continue
+        name = str(field["name"])
+        labels = {key, name, name.replace("_", " "),
+                  re.sub(r"\s*\([^)]*\)\s*", "", str(field.get("label") or "")).strip()}
+        if field.get("group"):
+            labels.add(f"{field['group']} {name.replace('_', ' ')}")
+        for label in labels - {""}:
+            for match in re.finditer(rf"(?:^|[\s,;،]){re.escape(label)}\s*[:=]\s*(-?\d+(?:\.\d+)?)",
+                                     normalized, re.I):
+                values.setdefault(key, []).append(_number_token(match.group(1)))
+    occupied = set()
+    for pattern, key in _UNIT_RULES.get(tool_id, ()):
+        for match in re.finditer(rf"(\d+(?:\.\d+)?)\s*(?:{pattern})\b", normalized, re.I):
+            if match.start() in occupied:
+                continue
+            occupied.add(match.start())
+            values.setdefault(key, []).append(_number_token(match.group(1)))
+    return [key for key, numbers in values.items()
+            if numbers and any(not _same_number(numbers[0], value) for value in numbers[1:])]
 
 
 def _with_sources(message: str, query: str, lang: str) -> tuple[str, list[dict[str, Any]]]:
@@ -667,8 +688,11 @@ def _filter_model_inputs(
     ]
     accepted: dict[str, Any] = {}
     stated = _explicit_user_inputs(tool_id, user_text)
-    unit_values = [value for candidate in _UNIT_RULES
-                   for value in _explicit_user_inputs(candidate, user_text).values()]
+    # Only tools with a known semantic unit map can reject cross-field units.
+    # Another tool's kWh/W aliases must not veto financial/string fields.
+    unit_values = ([value for candidate in _UNIT_RULES
+                    for value in _explicit_user_inputs(candidate, user_text).values()]
+                   if tool_id in _UNIT_RULES else [])
     for key, raw_value in raw.items():
         if key in _FORBIDDEN_MODEL_KEYS or key not in fields:
             continue
@@ -1219,7 +1243,7 @@ def _orchestrate_with_model(
             inputs = {"url": raw_url}
     conflicts = _conflicting_statements(tool_id, text)
     if conflicts:
-        names = ", ".join(conflicts)
+        names = "، ".join(str(_field_map(tool_id)[key].get("label") or key) for key in conflicts)
         question = (
             f"برای {names} دو مقدار متفاوت آمده است. کدام مقدار را برای همین محاسبه استفاده کنم؟"
             if lang == "fa"
@@ -1895,7 +1919,7 @@ def orchestrate(
     inputs = {key: value for key, value in inputs.items() if value not in (None, "")}
     conflicts = _conflicting_statements(tool_id, text)
     if conflicts:
-        names = ", ".join(conflicts)
+        names = "، ".join(str(_field_map(tool_id)[key].get("label") or key) for key in conflicts)
         question = (
             f"برای {names} دو مقدار متفاوت آمده است. کدام مقدار را برای همین محاسبه استفاده کنم؟"
             if lang == "fa"
