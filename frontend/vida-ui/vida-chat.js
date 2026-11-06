@@ -222,7 +222,7 @@ function badge(meta, role) {
   if (mode === 'reference_result') label = t('Catalog or source lookup', 'مراجعه به کاتالوگ یا منبع');
   if (mode === 'engineering_result') {
     label = status
-      ? t(`VIDA engine result: ${status}`, `نتیجه موتور ویدا: ${status}`)
+      ? t(`VIDA engine result: ${shownStatus(status)}`, `نتیجه موتور ویدا: ${shownStatus(status)}`)
       : t('VIDA engine result', 'نتیجه موتور ویدا');
   }
   return `<span class="vida-badge">${label}</span>`;
@@ -334,7 +334,11 @@ function errorView() {
 function transcript() {
   const t = context.t;
   if (!state.loaded) return `<p class="muted">${t('Loading conversations…', 'در حال بارگذاری گفتگوها…')}</p>`;
-  if (!state.messages.length) {
+  const pendingText = state.busy ? (state.pendingText || state.draft).trim() : '';
+  const pending = pendingText
+    ? messageView({role: 'user', content: pendingText, meta: {}}, -1)
+    : '';
+  if (!state.messages.length && !pending) {
     return `<div class="welcome">
       <img src="/assets/vida-logo.png" alt="">
       <h1>${t('VIDA AI', 'هوش مصنوعی ویدا')}</h1>
@@ -344,7 +348,7 @@ function transcript() {
       <div class="vida-suggestions">${SUGGESTIONS.map((pair, index) => `<button type="button" data-vida="suggest" data-index="${index}">${context.esc(textOf(pair))}</button>`).join('')}</div>
     </div>`;
   }
-  return state.messages.map(messageView).join('');
+  return state.messages.map(messageView).join('') + pending;
 }
 
 function fileNote() {
@@ -384,6 +388,31 @@ function factValue(section, key) {
   return facts.find((item) => item.section === section && item.key === key) || null;
 }
 
+const MOUNT_COPY = {
+  roof: ['Roof', 'بام'],
+  ground: ['Ground', 'زمینی'],
+  unknown: ['Unknown', 'نامشخص'],
+};
+
+const STATUS_COPY = {
+  NOT_CHECKED: ['Not checked', 'بررسی نشده'],
+  PASS: ['Passed', 'قبول'],
+  FAIL: ['Failed', 'رد'],
+  WARNING: ['Warning', 'هشدار'],
+  CALCULATED: ['Calculated', 'محاسبه‌شده'],
+  NOT_VERIFIED: ['Not verified', 'تأیید نشده'],
+};
+
+function shownFact(section, key, value) {
+  if (section === 'system' && key === 'mount' && MOUNT_COPY[value]) return context.t(MOUNT_COPY[value][0], MOUNT_COPY[value][1]);
+  return value;
+}
+
+function shownStatus(status) {
+  const pair = STATUS_COPY[status];
+  return pair ? context.t(pair[0], pair[1]) : status;
+}
+
 function projectPanel() {
   const t = context.t;
   const esc = context.esc;
@@ -405,7 +434,7 @@ function projectPanel() {
   ];
   const facts = rows.map(([section, key, label]) => {
     const found = factValue(section, key);
-    const value = found ? `${found.value}${found.unit ? ` ${found.unit}` : ''}` : t('Not recorded', 'ثبت نشده');
+    const value = found ? `${shownFact(section, key, found.value)}${found.unit ? ` ${found.unit}` : ''}` : t('Not recorded', 'ثبت نشده');
     return `<div class="project-fact"><span>${esc(label)}</span><b dir="ltr">${esc(value)}</b></div>`;
   }).join('');
   const missing = rows.filter(([section, key]) => !factValue(section, key)).map(([, , label]) => esc(label));
@@ -418,7 +447,7 @@ function projectPanel() {
     files.push(`<li>${esc(file.filename)} <span dir="ltr">${esc(file.status || '')}</span></li>`);
   });
   const analyses = state.analyses.filter((item) => item.project_id === project.id || item.conversation_id === state.activeId);
-  const analysisList = analyses.slice(0, 8).map((item) => `<li><a href="/panel/api/analyses/${esc(item.id)}/report">${esc(item.tool_title || item.tool_key)}</a> <span dir="ltr">${esc(item.status || '')}</span>${item.needs_recalculation ? ` · ${t('needs recalculation', 'نیازمند محاسبهٔ مجدد')}` : ''}</li>`).join('');
+  const analysisList = analyses.slice(0, 8).map((item) => `<li><a href="/panel/api/analyses/${esc(item.id)}/report">${esc(item.tool_title || item.tool_key)}</a> <span>${esc(shownStatus(item.status || ''))}</span>${item.needs_recalculation ? ` · ${t('needs recalculation', 'نیازمند محاسبهٔ مجدد')}` : ''}</li>`).join('');
   return `<aside class="project-panel" id="vida-project-panel">
     <h2>${esc(project.name || t('Project', 'پروژه'))}</h2>
     <p class="muted">${esc(project.location_note || t('No location note.', 'یادداشت محل ثبت نشده است.'))}</p>
@@ -687,6 +716,7 @@ async function submit(preset) {
   }
   if (preset !== undefined) state.draft = text;
   const turnId = turnIdFor(text);
+  state.pendingText = text;
   state.busy = true;
   state.activity = '';
   state.error = null;
@@ -964,13 +994,22 @@ export function mountVidaChat(next) {
   if (!window.__vidaChatResize) {
     window.__vidaChatResize = true;
     let wide = window.innerWidth >= 801;
+    let roomy = window.innerWidth >= 1100;
     window.addEventListener('resize', () => {
       const stillWide = window.innerWidth >= 801;
+      const stillRoomy = window.innerWidth >= 1100;
+      let changed = false;
       if (wide && !stillWide) {
         state.collapsed = true;
-        paint();
+        changed = true;
+      }
+      if (roomy && !stillRoomy) {
+        state.panelCollapsed = true;
+        changed = true;
       }
       wide = stillWide;
+      roomy = stillRoomy;
+      if (changed) paint();
     });
   }
   if (root.dataset.bound !== '1') {
