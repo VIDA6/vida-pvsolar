@@ -1276,7 +1276,7 @@ def orchestrate(
             "assistant_message": web_sources.disabled_notice(lang, search_info),
             "sources": [],
             "web_sources": [],
-            "web_search": search_info,
+            "web_search": web_sources.public_status(),
             "tables": [],
             "charts": None,
             "analysis": None,

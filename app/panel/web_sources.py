@@ -79,8 +79,24 @@ def explicit_calculation(text: str) -> bool:
     return any(token in folded for token in _CALCULATION)
 
 
+def _copy(enabled: bool) -> dict[str, str]:
+    if enabled:
+        return {
+            "message_fa": "جست‌وجوی وب فعال است.",
+            "message_en": "Web search is on.",
+        }
+    return {
+        "message_fa": "جست‌وجوی وب خاموش است.",
+        "message_en": "Web search is off.",
+    }
+
+
 def status() -> dict[str, object]:
-    """Real switch for the hosted search tool. No secret values are included."""
+    """Real switch for the hosted search tool. No secret values are included.
+
+    ``diagnostic`` names the server setting for an admin screen. Chat and the
+    public status use ``message_fa`` / ``message_en`` and do not show that name.
+    """
     mode = os.getenv("VIDA_AI_WEB_SEARCH", "none").strip().lower() or "none"
     base = {
         "setting": "VIDA_AI_WEB_SEARCH",
@@ -91,43 +107,56 @@ def status() -> dict[str, object]:
         "enabled": False,
     }
     if mode in {"none", "off", "false", "0"}:
-        return {**base, "reason": "VIDA_AI_WEB_SEARCH روی none است."}
+        return {**base, **_copy(False), "diagnostic": "VIDA_AI_WEB_SEARCH روی none است."}
     if mode != "openai":
         return {
             **base,
+            **_copy(False),
             "provider": "unsupported",
-            "reason": "مقدار VIDA_AI_WEB_SEARCH پشتیبانی نمی‌شود. مقدار قابل قبول none یا openai است.",
+            "diagnostic": "مقدار VIDA_AI_WEB_SEARCH پشتیبانی نمی‌شود. مقدار قابل قبول none یا openai است.",
         }
     config = llm_provider.load_llm_config()
     if not config.enabled:
         return {
             **base,
+            **_copy(False),
             "provider": "openai",
-            "reason": "ارائه‌دهنده مدل فعال نیست. VIDA_AI_LLM_PROVIDER و VIDA_AI_LLM_API_KEY لازم است.",
+            "diagnostic": "ارائه‌دهنده مدل فعال نیست. VIDA_AI_LLM_PROVIDER و VIDA_AI_LLM_API_KEY لازم است.",
         }
     if not llm_provider._tools_need_responses(config.model):
         return {
             **base,
+            **_copy(False),
             "provider": "openai",
-            "reason": (
+            "diagnostic": (
                 "مدل فعلی از Responses API استفاده نمی‌کند. "
                 "ابزار web_search فقط روی همان API و مدل‌های gpt-6 و gpt-5.6 متصل می‌شود."
             ),
         }
     return {
         **base,
+        **_copy(True),
         "provider": "openai",
         "enabled": True,
-        "reason": "ابزار web_search روی Responses با همان VIDA_AI_LLM_API_KEY فعال است.",
+        "diagnostic": "ابزار web_search روی Responses با همان VIDA_AI_LLM_API_KEY فعال است.",
+    }
+
+
+def public_status() -> dict[str, object]:
+    """Status safe to show every signed-in user."""
+    info = status()
+    return {
+        "enabled": bool(info.get("enabled")),
+        "message_fa": info.get("message_fa"),
+        "message_en": info.get("message_en"),
     }
 
 
 def disabled_notice(language: str, info: dict[str, object] | None = None) -> str:
-    info = info or status()
-    reason = str(info.get("reason") or "VIDA_AI_WEB_SEARCH روی none است.")
+    del info
     if language == "fa":
-        return f"جست‌وجوی وب انجام نشد و منبعی ساخته نشد. {reason}"
-    return f"Web search did not run and no source was invented. {reason}"
+        return "جست‌وجوی وب انجام نشد و منبعی ساخته نشد."
+    return "Web search did not run and no source was invented."
 
 
 def only_cited_links(text: str, citations: list[dict] | None) -> str:

@@ -317,7 +317,10 @@ function modelNote() {
   const web = state.webSearch
     ? (state.webSearch.enabled
       ? t(' Web search is on.', ' جست‌وجوی وب فعال است.')
-      : t(` Web search is off. ${state.webSearch.reason || ''}`, ` جست‌وجوی وب خاموش است. ${state.webSearch.reason || ''}`))
+      : t(
+        ` ${state.webSearch.message_en || 'Web search is off.'}`,
+        ` ${state.webSearch.message_fa || 'جست‌وجوی وب خاموش است.'}`,
+      ))
     : '';
   if (state.llm && state.llm.enabled) {
     const model = state.llm.model ? ` (${state.llm.model})` : '';
