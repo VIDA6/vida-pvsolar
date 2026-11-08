@@ -221,6 +221,7 @@ function badge(meta, role) {
     : t('Conversational reply, no language model', 'پاسخ گفتگویی، بدون مدل زبانی');
   if (mode === 'clarification') label = t('Inputs required before a tool runs', 'پیش از اجرای ابزار ورودی لازم است');
   if (mode === 'reference_result') label = t('Catalog or source lookup', 'مراجعه به کاتالوگ یا منبع');
+  if (mode === 'workflow_result' || mode === 'workflow_plan') label = t('Engineering workflow', 'گردش‌کار مهندسی');
   if (mode === 'engineering_result') {
     label = status
       ? t(`VIDA engine result: ${shownStatus(status)}`, `نتیجه موتور ویدا: ${shownStatus(status)}`)
@@ -243,6 +244,23 @@ const RESULT_COPY = {
 };
 
 function resultCard(meta) {
+  if (meta && (meta.mode === 'workflow_result' || meta.mode === 'workflow_plan') && meta.workflow) {
+    const t = context.t;
+    const esc = context.esc;
+    const flow = meta.workflow;
+    const steps = Array.isArray(flow.steps) ? flow.steps.slice(0, 3) : [];
+    const results = steps.map((step, index) => `<section class="vida-workflow-step">
+      <b>${esc(index + 1)}. ${esc(step.title || step.tool)}</b>
+      ${step.status ? `<span class="vida-badge">${esc(shownStatus(step.status))}</span>` : ''}
+      ${step.analysis_id ? `${resultCard({...step, mode: 'engineering_result'})}<p><a href="/panel/api/analyses/${esc(step.analysis_id)}/report">${t('Saved report for this step', 'گزارش ذخیره‌شدهٔ این مرحله')}</a></p>` : `<p>${t('Planned; not executed.', 'برنامه‌ریزی‌شده؛ اجرا نشده است.')}</p>`}
+    </section>`).join('');
+    return `<section class="vida-card"><b>${t('Workflow', 'گردش‌کار')}</b>${results}
+      <details><summary>${t('Execution limits and provenance', 'سقف اجرا و مبنای انتقال داده')}</summary>
+      <pre class="vida-code" dir="ltr">${esc(JSON.stringify({limits: flow.limits, elapsed_seconds: flow.elapsed_seconds,
+        external_cost_usd: flow.external_cost_usd, provider_calls: flow.provider_calls, cost_scope: flow.cost_scope,
+        quota_units_charged: flow.quota_units_charged,
+        steps: steps.map(step => ({id: step.id, inputs: step.collected_inputs || step.inputs, sources: step.input_sources}))}, null, 2))}</pre></details></section>`;
+  }
   if (!meta || meta.mode !== 'engineering_result') return resultTable(meta);
   const t = context.t;
   const esc = context.esc;
