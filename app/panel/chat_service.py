@@ -313,6 +313,7 @@ def _message_meta(orchestration: dict[str, Any], analysis_id: str | None,
         {
             "context_project_id": context_project_id,
             "mode": orchestration.get("mode"),
+            "workflow": orchestration.get("workflow"),
             "tool_id": orchestration.get("tool_id"),
             "needs_clarification": bool(orchestration.get("needs_clarification")),
             "missing_parameters": orchestration.get("missing_parameters") or [],
@@ -449,6 +450,7 @@ def chat_turn(
     client_turn_id: str | None = None,
     file_id: str | None = None,
     on_activity=None,
+    workflow: dict | None = None,
 ) -> dict[str, Any]:
     """Run one authenticated chat turn and persist user/assistant messages."""
     turn_id = _normalize_turn_id(client_turn_id)
@@ -472,6 +474,7 @@ def chat_turn(
             client_turn_id=turn_id,
             file_id=file_id,
             on_activity=on_activity,
+            workflow=workflow,
         )
         orchestration = result.get("orchestration") if isinstance(result, dict) else {}
         record_eval({
@@ -480,7 +483,9 @@ def chat_turn(
             "error_code": None,
             "source_count": len(orchestration.get("sources") or []),
             "llm_used": bool((orchestration.get("llm") or {}).get("used")),
-            "quota_charged": orchestration.get("mode") == "engineering_result",
+            "quota_charged": (bool((orchestration.get("workflow") or {}).get("quota_units_charged"))
+                              if orchestration.get("mode") == "workflow_result" else
+                              orchestration.get("mode") == "engineering_result"),
         })
         return result
     except Exception as exc:
@@ -509,6 +514,7 @@ def _perform_turn(
     client_turn_id: str | None,
     file_id: str | None = None,
     on_activity=None,
+    workflow: dict | None = None,
 ) -> dict[str, Any]:
     conversation = records.get_conversation(user["id"], conversation_id)
     selected_project = project_id or conversation.get("project_id")
@@ -523,6 +529,20 @@ def _perform_turn(
         if on_activity:
             on_activity("file")
         file_info = assistant_files.load_for_user(user["id"], file_id)
+
+    from . import workflows
+    stored_inputs = project_inputs_for(user["id"], {**conversation, "project_id": selected_project})
+    workflow_plan = (workflow if workflow is not None else
+                     workflows.from_message(content, stored_inputs) if not preferred_tool and not inputs and not file_id else None)
+    if workflow_plan is None and not preferred_tool and workflows.requests_execution(content):
+        raise PanelError(422, "WORKFLOW_SCOPE_REQUIRED", "برای اجرای گردش‌کار، برنامهٔ محلیِ پشتیبانی‌شده و داده‌های صریح لازم است؛ مدل یا وب پولی فراخوانی نشد.")
+    if workflow_plan is not None:
+        if preferred_tool or inputs or file_id:
+            raise PanelError(422, "WORKFLOW_CONFLICT", "گردش‌کار باید ورودی‌های صریح خودش را داشته باشد؛ ابزار تکی یا پیوست هم‌زمان انتخاب نشود.")
+        if not client_turn_id:
+            raise PanelError(422, "WORKFLOW_TURN_REQUIRED", "برای جلوگیری از اجرای تکراری، شناسهٔ تلاش لازم است.")
+        return workflows.execute(user, conversation, selected_project, workflow_plan, content, client_turn_id,
+                                 on_activity, project_inputs=stored_inputs, from_chat=workflow is None)
 
     # Client-supplied complete tool payload keeps the previous explicit path.
     if preferred_tool and isinstance(inputs, dict) and inputs:
@@ -559,7 +579,7 @@ def _perform_turn(
             preferred_tool=preferred_tool,
             language_hint=language,
             execute=False,
-            project_inputs=project_inputs_for(user["id"], {**conversation, "project_id": selected_project}),
+            project_inputs=stored_inputs,
             project_context=owned_context,
             file_context=file_info,
             on_activity=on_activity,
@@ -791,8 +811,11 @@ def stream_turn(user, **kwargs) -> Iterator[str]:
     """Yield real activity events, then the same JSON body a non-streaming client receives."""
     events: queue.Queue = queue.Queue()
 
-    def on_activity(phase: str) -> None:
+    def on_activity(phase: str, details: dict | None = None) -> None:
         fa, en = _ACTIVITY_LABELS.get(phase, ("در حال پردازش", "Working"))
+        if details:
+            fa = f"مرحلهٔ {details['step']} از {details['total']}: در حال اجرای {details['tool_name']}"
+            en = f"Step {details['step']} of {details['total']}: {details['tool_name']}"
         events.put(("activity", {"phase": phase, "label_fa": fa, "label_en": en}))
 
     def run() -> None:

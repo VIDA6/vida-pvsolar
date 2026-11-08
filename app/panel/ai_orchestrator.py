@@ -1363,6 +1363,12 @@ def _model_brief(
         "Tools: " + "; ".join(names),
         f"Web search: {status}",
     ]
+    from .workflows import capabilities
+    lines.append("The server also has a local deterministic workflow route, not a model function tool. "
+                 "It accepts a reviewed explicit plan or the supported labeled capacity/yield/finance request. "
+                 "No arbitrary model plans or paid web/model steps are enabled by that route. "
+                 "Its budget covers local workflow execution; ordinary language-model chat is separate. "
+                 + json.dumps(capabilities(), ensure_ascii=False))
     if isinstance(project_inputs, dict) and any(isinstance(value, dict) and value for value in project_inputs.values()):
         lines.append("Stored project inputs. Use them and do not ask again for a value already present.")
         lines.append(json.dumps(project_inputs, ensure_ascii=False)[:2500])

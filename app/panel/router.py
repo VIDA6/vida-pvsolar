@@ -162,6 +162,7 @@ class ChatTurnWrite(BaseModel):
     language: str | None = None
     client_turn_id: str | None = Field(default=None, max_length=80)
     file_id: str | None = Field(default=None, max_length=80)
+    workflow: dict | None = None
 
 
 class AnalysisWrite(BaseModel):
@@ -525,6 +526,7 @@ async def chat_endpoint(body: ChatTurnWrite, request: Request):
         "inputs": body.inputs,
         "client_turn_id": body.client_turn_id,
         "file_id": body.file_id,
+        "workflow": body.workflow,
     }
     if "text/event-stream" in (request.headers.get("accept") or ""):
         return StreamingResponse(
@@ -568,7 +570,8 @@ def engineering_tools(request: Request):
 @router.get("/panel/api/tools/registry")
 def tools_registry(request: Request):
     _actor(request, mutate=False)
-    return {"tools": list_registry()}
+    from .workflows import capabilities
+    return {"tools": list_registry(), "workflow": capabilities()}
 
 
 @router.post("/panel/api/engineering/run")
