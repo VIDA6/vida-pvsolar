@@ -62,7 +62,8 @@ def test_corrected_ui_assets_and_spa_routes(client):
     plans_js = client.get("/plans.js").text
     flows_js = client.get("/flows.js").text
     assert "loadPublicPlans" not in flows_js
-    assert "ویدا برای همه رایگان است" in flows_js
+    assert "ویدا برای همه رایگان است" not in flows_js
+    assert "خرید، تمدید اشتراک و سهمیهٔ پولی حذف شده‌اند" not in flows_js
     assert "999" not in plans_js and "9900" not in plans_js and "29900" not in plans_js
     assert "7 day" not in plans_js.lower() and "7-day" not in plans_js.lower()
     assert "7900" not in plans_js  # no $79 one-time SKU in corrected catalog
