@@ -61,7 +61,8 @@ def test_corrected_ui_assets_and_spa_routes(client):
     assert pricing  # shared shell; amounts are filled from the public plans API
     plans_js = client.get("/plans.js").text
     flows_js = client.get("/flows.js").text
-    assert "loadPublicPlans" in flows_js
+    assert "loadPublicPlans" not in flows_js
+    assert "ویدا برای همه رایگان است" in flows_js
     assert "999" not in plans_js and "9900" not in plans_js and "29900" not in plans_js
     assert "7 day" not in plans_js.lower() and "7-day" not in plans_js.lower()
     assert "7900" not in plans_js  # no $79 one-time SKU in corrected catalog
@@ -76,7 +77,7 @@ def test_public_plans_exclude_trial_and_one_time(client, env):
     assert body["currency"] == "USD"
     assert "one_time" in body["excluded_skus"]
     keys = {plan["key"] for plan in body["plans"]}
-    assert keys == {"monthly", "annual", "lifetime"}
+    assert keys == set()
     for plan in body["plans"]:
         assert plan["price_usd"] in {"9.99", "99.00", "299.00"}
     # Authenticated plans still work.
@@ -116,13 +117,13 @@ def test_orchestrator_clarifies_and_runs_without_llm_key(env):
     assert "API" not in (result["assistant_message"] or "")
 
 
-def test_chat_requires_auth_and_subscription_for_tools(client, env, monkeypatch):
+def test_chat_requires_auth_but_no_subscription_for_tools(client, env, monkeypatch):
     denied = client.post("/panel/api/chat", json={"content": "Design a 50 kW system"}, headers=HEADER)
     assert denied.status_code == 401
 
     csrf = login(client, env)
     headers = {**HEADER, "X-CSRF-Token": csrf}
-    # Without subscription, conversation guidance is allowed; paid execution is blocked.
+    # Authenticated conversation and calculations are free.
     chat = client.post(
         "/panel/api/chat",
         json={"content": "What can you do?", "language": "en"},
@@ -136,8 +137,8 @@ def test_chat_requires_auth_and_subscription_for_tools(client, env, monkeypatch)
         json={"content": "Design a 50 kW solar PV system", "language": "en"},
         headers=headers,
     )
-    assert blocked.status_code == 403
-    assert blocked.json()["code"] == "SUBSCRIPTION_REQUIRED"
+    assert blocked.status_code == 200
+    assert blocked.json()["orchestration"]["mode"] == "engineering_result"
 
     # Admin bypass via env.
     monkeypatch.setenv("VIDA_PANEL_ADMIN_EMAILS", "engineer@example.com")

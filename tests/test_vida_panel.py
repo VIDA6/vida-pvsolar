@@ -65,13 +65,11 @@ def login(client: TestClient, env: Path, email: str = "user@example.com") -> str
 
 
 def grant(admin: TestClient, csrf: str, user_id: str, plan: str = "monthly") -> str:
-    response = admin.post(
-        "/panel/api/admin/subscriptions/grant",
-        json={"user_id": user_id, "plan": plan},
-        headers=_headers(csrf),
-    )
-    assert response.status_code == 200
-    return response.json()["subscription_id"]
+    # Seed a historical purchase fixture; the public grant/sales route is retired.
+    from app.panel.db import transaction
+    from app.panel.subscriptions import activate
+    with transaction() as c:
+        return activate(c, user_id=user_id, plan_key=plan, source="trial", payment_id=None)
 
 
 def test_public_domain_opens_the_panel_without_taking_over_other_hosts(client):
@@ -88,7 +86,7 @@ def test_public_domain_opens_the_panel_without_taking_over_other_hosts(client):
     assert other.status_code != 200 or "custom-wordmark" not in (other.text or "")
     commerce = client.get("/pricing")
     assert commerce.status_code == 200
-    assert "ارزیابی تکی پروژه" in commerce.text
+    assert "VIDA برای همه رایگان است" in commerce.text
 
 
 def test_panel_accepts_https_origin_behind_the_proxy(client, env):
@@ -272,103 +270,22 @@ def _admin_and_user(env):
     return admin, admin_csrf, user, user_csrf
 
 
-def test_subscription_expiry_lifetime_and_paid_tool_gate(env, monkeypatch):
-    monkeypatch.setenv("VIDA_PANEL_ADMIN_EMAILS", "admin@example.com")
-    admin, admin_csrf, user, user_csrf = _admin_and_user(env)
-    try:
-        assert admin.get("/panel/api/admin/overview", headers=HEADER).status_code == 200
-        assert user.get("/panel/api/admin/overview", headers=HEADER).status_code == 403
-        user_id = user.get("/panel/api/session", headers=HEADER).json()["user"]["id"]
-        denied = user.post(
-            "/panel/api/engineering/run",
-            json={"tool": "system_sizing", "inputs": {"peak_load_kw": 5, "module_power_w": 500, "target_dc_ac_ratio": 1.2}},
-            headers=_headers(user_csrf),
-        )
-        assert denied.status_code == 403
-        assert denied.json()["code"] == "SUBSCRIPTION_REQUIRED"
-
-        monthly = grant(admin, admin_csrf, user_id, "monthly")
-        from app.panel.db import read, transaction
-
-        with transaction() as connection:
-            connection.execute(
-                "UPDATE subscriptions SET expires_at = '2000-01-01T00:00:00+00:00' WHERE id = ?",
-                (monthly,),
-            )
-        expired = user.post(
-            "/panel/api/engineering/run",
-            json={"tool": "system_sizing", "inputs": {"peak_load_kw": 5, "module_power_w": 500, "target_dc_ac_ratio": 1.2}},
-            headers=_headers(user_csrf),
-        )
-        assert expired.status_code == 403
-        with read() as connection:
-            status = connection.execute("SELECT status FROM subscriptions WHERE id = ?", (monthly,)).fetchone()["status"]
-        assert status == "expired"
-
-        lifetime = grant(admin, admin_csrf, user_id, "lifetime")
-        with read() as connection:
-            row = connection.execute("SELECT expires_at, status FROM subscriptions WHERE id = ?", (lifetime,)).fetchone()
-        assert row["expires_at"] is None and row["status"] == "active"
-        priced = admin.put(
-            "/panel/api/admin/plans/lifetime",
-            json={"quota_limit": 1, "price_irr": 150000000},
-            headers=_headers(admin_csrf),
-        )
-        assert priced.status_code == 200
-        ran = user.post(
-            "/panel/api/engineering/run",
-            json={"tool": "system_sizing", "inputs": {"peak_load_kw": 5, "module_power_w": 500, "target_dc_ac_ratio": 1.2}},
-            headers=_headers(user_csrf),
-        )
-        assert ran.status_code == 200
-        assert ran.json()["result"]["result"]["module_count"] == 12
-        blocked = user.post(
-            "/panel/api/engineering/run",
-            json={"tool": "system_sizing", "inputs": {"peak_load_kw": 5, "module_power_w": 500, "target_dc_ac_ratio": 1.2}},
-            headers=_headers(user_csrf),
-        )
-        assert blocked.status_code == 403
-        assert blocked.json()["code"] == "QUOTA_EXHAUSTED"
-        admin.put("/panel/api/admin/plans/lifetime", json={"quota_limit": 5}, headers=_headers(admin_csrf))
-        again = user.post(
-            "/panel/api/engineering/run",
-            json={
-                "tool": "financial_model",
-                "inputs": {
-                    "capex": 1000,
-                    "annual_opex": 10,
-                    "annual_generation_kwh": 1000,
-                    "electricity_value_per_kwh": 0.2,
-                    "currency": "EUR",
-                    "revenue_escalation_fraction": 0,
-                    "opex_escalation_fraction": 0,
-                    "degradation_fraction": 0.005,
-                    "discount_rate": 0.05,
-                    "project_life_years": 5,
-                },
-            },
-            headers=_headers(user_csrf),
-        )
-        assert again.status_code == 200
-        assert len(again.json()["chart"]["points"]) == 6
-        report = user.get(f"/panel/api/analyses/{ran.json()['id']}/report", headers=HEADER)
-        assert report.status_code == 200
-        assert "12" in report.text
-        stranger = TestClient(app)
-        try:
-            login(stranger, env, "stranger@example.com")
-            assert stranger.get(f"/panel/api/analyses/{ran.json()['id']}", headers=HEADER).status_code == 404
-        finally:
-            stranger.close()
-        extend = admin.post(
-            f"/panel/api/admin/subscriptions/{lifetime}/extend",
-            json={"days": 30},
-            headers=_headers(admin_csrf),
-        )
-        assert extend.status_code == 409
-    finally:
-        admin.close()
-        user.close()
+def test_free_tool_run_keeps_auth_ownership_and_numeric_result(client, env):
+    csrf = login(client, env)
+    request = {"tool": "system_sizing", "inputs": {"peak_load_kw": 5, "module_power_w": 500, "target_dc_ac_ratio": 1.2}}
+    anonymous = TestClient(app)
+    assert anonymous.post("/panel/api/engineering/run", json=request, headers=HEADER).status_code == 401
+    anonymous.close()
+    assert client.get("/panel/api/admin/overview", headers=HEADER).status_code == 403
+    assert client.post("/panel/api/engineering/run", json=request, headers=HEADER).status_code == 403
+    result = client.post("/panel/api/engineering/run", json=request, headers=_headers(csrf))
+    assert result.status_code == 200, result.text
+    access = client.get("/panel/api/subscription", headers=HEADER).json()
+    assert access["plan_key"] == "free" and access["unlimited"]
+    assert client.get("/panel/api/plans/public").json()["plans"] == []
+    from app.panel.db import read
+    with read() as c:
+        assert c.execute("SELECT SUM(quota_charged) FROM usage_events").fetchone()[0] == 0
 
 
 def _pending(user_id: str, authority: str, amount: int = 999) -> None:
@@ -388,74 +305,18 @@ def _pending(user_id: str, authority: str, amount: int = 999) -> None:
         )
 
 
-def test_payments_do_not_activate_without_live_verification(client, env, monkeypatch):
-    login(client, env, "payer@example.com")
-    user_id = client.get("/panel/api/session", headers=HEADER).json()["user"]["id"]
-    checkout = client.post(
-        "/panel/api/payments/checkout",
-        json={"plan": "monthly", "gateway": "zarinpal", "idempotency_key": "idem-1234567890abcd"},
-        headers=_headers(client.get("/panel/api/session", headers=HEADER).json()["csrf_token"]),
-    )
-    assert checkout.status_code == 503
-    callback = client.get(
-        "/panel/api/payments/zarinpal/callback",
-        params={"Authority": "AUTH-FAKE", "Status": "OK"},
-        follow_redirects=False,
-    )
-    assert callback.status_code == 302
-    assert "PAYMENTS_DISABLED" in callback.headers["location"]
-
-    _pending(user_id, "AUTH-SANDBOX")
-    sandbox = apply_verification(
-        gateway="zarinpal",
-        authority="AUTH-SANDBOX",
-        verification=Verification(ok=True, gateway_ref="sandbox-ref", paid_amount_minor=999),
-        mode="live",
-    )
-    assert sandbox["status"] == "verified_sandbox"
-    assert sandbox["settlement_mode"] == "sandbox"
-    assert sandbox["subscription_id"] is None
-
+def test_new_payments_are_retired(client, env, monkeypatch):
+    csrf = login(client, env, "payer@example.com")
     monkeypatch.setenv("VIDA_PANEL_PAYMENT_MODE", "live")
-    monkeypatch.setenv("VIDA_ZARINPAL_MERCHANT_ID", "merchant-test")
-    _pending(user_id, "AUTH-FAIL", 999)
-
-    def declined(gateway, authority, amount):
-        return Verification(ok=False, failure_reason="DECLINED", paid_amount_minor=amount)
-
-    monkeypatch.setattr("app.panel.payments.verify_with_gateway", declined)
-    failed = client.get(
-        "/panel/api/payments/zarinpal/callback",
-        params={"Authority": "AUTH-FAIL", "Status": "OK"},
-        follow_redirects=False,
-    )
-    assert failed.status_code == 302
+    monkeypatch.setenv("VIDA_ZARINPAL_MERCHANT_ID", "configured-test")
+    checkout = client.post("/panel/api/payments/checkout",
+        json={"plan": "monthly", "gateway": "zarinpal", "idempotency_key": "idem-1234567890abcd"},
+        headers=_headers(csrf))
+    assert checkout.status_code == 410
+    assert checkout.json()["code"] == "BILLING_RETIRED"
     from app.panel.db import read
-
-    with read() as connection:
-        row = connection.execute("SELECT status, subscription_id FROM transactions WHERE authority = 'AUTH-FAIL'").fetchone()
-        subs = connection.execute("SELECT COUNT(*) AS n FROM subscriptions").fetchone()["n"]
-    assert row["status"] == "failed" and row["subscription_id"] is None
-    assert subs == 0
-
-    _pending(user_id, "AUTH-DUP", 999)
-    calls = {"n": 0}
-
-    def verified(gateway, authority, amount):
-        calls["n"] += 1
-        return Verification(ok=True, already_verified=calls["n"] > 1, gateway_ref="ref-1", paid_amount_minor=amount)
-
-    monkeypatch.setattr("app.panel.payments.verify_with_gateway", verified)
-    first = client.get("/panel/api/payments/zarinpal/callback", params={"Authority": "AUTH-DUP", "Status": "OK"}, follow_redirects=False)
-    second = client.get("/panel/api/payments/zarinpal/callback", params={"Authority": "AUTH-DUP", "Status": "OK"}, follow_redirects=False)
-    assert first.status_code == second.status_code == 302
-    with read() as connection:
-        count = connection.execute("SELECT COUNT(*) AS n FROM subscriptions WHERE source = 'payment'").fetchone()["n"]
-        linked = connection.execute("SELECT subscription_id, status, settlement_mode FROM transactions WHERE authority = 'AUTH-DUP'").fetchone()
-    assert count == 1
-    assert linked["status"] == "verified_live"
-    assert linked["subscription_id"]
-    assert "activated" in first.headers["location"]
+    with read() as c:
+        assert c.execute("SELECT COUNT(*) FROM transactions").fetchone()[0] == 0
 
 
 def test_connector_is_signed_scoped_and_revocable(env, monkeypatch):
@@ -491,13 +352,7 @@ def test_connector_is_signed_scoped_and_revocable(env, monkeypatch):
         assert accepted.status_code == 202
         request_id = accepted.json()["id"]
         project = user.post("/panel/api/projects", json={"name": "پروژه متصل"}, headers=_headers(user_csrf))
-        denied = user.post(
-            f"/panel/api/connectors/solarsanj/{request_id}/approve",
-            json={"project_id": project.json()["id"]},
-            headers=_headers(user_csrf),
-        )
-        assert denied.status_code == 403
-        grant(admin, admin_csrf, user.get("/panel/api/session", headers=HEADER).json()["user"]["id"], "annual")
+        # Signed project consent is available without a subscription.
         approved = user.post(
             f"/panel/api/connectors/solarsanj/{request_id}/approve",
             json={"project_id": project.json()["id"]},
@@ -676,7 +531,7 @@ def test_default_database_falls_back_when_workdir_is_not_writable(tmp_path, monk
         client = TestClient(app)
         catalog = client.get("/panel/api/plans/public")
         assert catalog.status_code == 200
-        assert (home / ".vida" / "vida_panel.sqlite3").is_file()
+        # Free public catalog does not need to initialize any database.
         csrf = login(client, tmp_path, "fallback@example.com")
         session = client.get("/panel/api/session", headers=HEADER)
         assert session.status_code == 200

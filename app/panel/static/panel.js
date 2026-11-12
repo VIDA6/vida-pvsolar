@@ -406,7 +406,7 @@ function paintNav() {
     add("reports", "navReports");
     add("tools", "navTools");
   }
-  add("plans", "navPlans");
+
   add("settings", "navSettings");
   if (state.user.role === "admin") add("admin", "navAdmin");
   nav.append(el("button", { class: "nav-item", type: "button", "data-action": "collapse" }, [el("span", { class: "label" }, [t("collapse")])]));
@@ -905,63 +905,12 @@ function toolRow(label, status, key) {
 }
 
 async function plansPage() {
-  const data = await api("/panel/api/plans");
-  const sub = await api("/panel/api/subscription");
-  stage.append(el("div", { class: "metrics" }, [
-    stat(t("activePlan"), planLabel(sub)),
-    stat(t("renewal"), sub.lifetime ? t("noExpiry") : formatWhen(sub.expires_at)),
-    stat(t("quota"), sub.unlimited ? t("unlimited") : String(sub.quota_used + " / " + sub.quota_limit)),
-  ]));
-  const cards = el("div", { class: "grid-3" });
-  data.plans.forEach((plan) => {
-    const irr = plan.price_irr ? formatNumber(plan.price_irr) + " " + t("irr") : "—";
-    cards.append(el("article", { class: "card price" }, [
-      el("h2", {}, [planName(plan)]),
-      el("p", { class: "euro" }, ["€" + plan.price_eur]),
-      el("p", { class: "muted" }, [plan.duration_days ? String(plan.duration_days) : t("noExpiry")]),
-      el("p", {}, [irr]),
-      plan.key === "lifetime" ? el("p", { class: "muted" }, [t("lifetimeNote")]) : el("span"),
-    ]));
-  });
-  stage.append(cards);
-  stage.append(el("p", { class: "muted" }, [t("priceNote")]));
-  const planSelect = el("select", { id: "pay-plan" });
-  data.plans.forEach((plan) => planSelect.append(el("option", { value: plan.key }, [planName(plan)])));
-  const gateway = el("select", { id: "pay-gateway" });
-  gateway.append(el("option", { value: "zarinpal" }, [t("zarinpal") + " · " + t("irr")]));
-  gateway.append(el("option", { value: "yekpay" }, [t("yekpay") + " · EUR"]));
-  const billing = el("div", { class: "form-grid hidden", id: "billing" });
-  [["first_name", "billingFirst"], ["last_name", "billingLast"], ["mobile", "billingMobile"], ["address", "billingAddress"], ["postal_code", "billingPostal"], ["country", "billingCountry"], ["city", "billingCity"]].forEach(([field, key]) => {
-    billing.append(el("label", {}, [t(key), el("input", { "data-bill": field })]));
-  });
-  const button = el("button", { class: "btn", type: "button", id: "pay-button", "data-action": "pay" }, [t("payNow")]);
-  const note = el("p", { class: "muted", id: "pay-note" });
   stage.append(el("section", { class: "card stack" }, [
-    el("label", {}, [t("navPlans"), planSelect]),
-    el("label", {}, [t("gateway"), gateway]),
-    note, billing, button,
+    el("h2", {}, [state.lang === "en" ? "VIDA is free" : "ویدا رایگان است"]),
+    el("p", {}, [state.lang === "en" ? "No purchase or renewal is required." : "خرید یا تمدید اشتراک لازم نیست."]),
+    el("a", {class: "btn", href: "#/chat"}, [t("startEngineering")]),
   ]));
-  const refresh = () => {
-    const current = data.payments.gateways[gateway.value];
-    button.disabled = !current.checkout_enabled;
-    note.textContent = current.checkout_enabled ? t("on") : t("liveOff");
-    billing.classList.toggle("hidden", gateway.value !== "yekpay");
-  };
-  gateway.addEventListener("change", refresh);
-  refresh();
-  stage.append(el("h2", {}, [t("history")]));
-  const txs = await api("/panel/api/transactions");
-  if (!txs.transactions.length) stage.append(el("p", { class: "muted" }, [t("empty")]));
-  else {
-    const table = el("table");
-    txs.transactions.forEach((item) => table.append(el("tr", {}, [
-      el("td", {}, [item.gateway]), el("td", {}, [item.status]), el("td", { class: "num" }, [item.amount_minor + " " + item.currency]), el("td", {}, [formatWhen(item.created_at)]),
-    ])));
-    stage.append(table);
-  }
 }
-
-function planName(plan) { return window.VIDA_I18N.id === "fa" ? plan.name_fa : plan.name; }
 
 async function settingsPage() {
   const name = el("input", { id: "display-name", value: state.user.display_name });
@@ -1003,38 +952,13 @@ async function adminPage() {
   const users = await api("/panel/api/admin/users");
   const userBox = el("section", { class: "card stack" }, [el("h2", {}, [t("users")])]);
   users.users.forEach((user) => {
-    const grant = el("select", { id: "grant-" + user.id });
-    ["monthly", "annual", "lifetime"].forEach((plan) => grant.append(el("option", { value: plan }, [t(plan)])));
     userBox.append(el("div", { class: "row" }, [
       el("span", {}, [user.email]),
-      grant,
-      el("button", { class: "btn", type: "button", "data-action": "trial", "data-id": user.id }, [t("trial")]),
       el("button", { class: "btn-ghost", type: "button", "data-action": "toggle-user", "data-id": user.id, "data-disabled": user.disabled ? "1" : "0" }, [user.disabled ? t("enable") : t("disable")]),
     ]));
   });
   stage.append(userBox);
-  const plans = await api("/panel/api/plans");
-  const planBox = el("section", { class: "card stack" }, [el("h2", {}, [t("price")])]);
-  plans.plans.forEach((plan) => {
-    planBox.append(el("div", { class: "form-grid" }, [
-      el("strong", {}, [planName(plan)]),
-      el("input", { id: "irr-" + plan.key, type: "number", value: plan.price_irr || "", placeholder: t("irr") }),
-      el("input", { id: "quota-" + plan.key, type: "number", value: plan.quota_limit }),
-      el("button", { class: "btn", type: "button", "data-action": "save-plan", "data-plan": plan.key }, [t("save")]),
-    ]));
-  });
-  stage.append(planBox);
-  const subs = await api("/panel/api/admin/subscriptions");
-  const subBox = el("section", { class: "card stack" }, [el("h2", {}, [t("subscription")])]);
-  subs.subscriptions.forEach((item) => {
-    subBox.append(el("div", { class: "row" }, [
-      el("span", {}, [item.email + " · " + item.status]),
-      el("input", { id: "days-" + item.id, type: "number", value: "30" }),
-      el("button", { class: "btn-ghost", type: "button", "data-action": "extend", "data-id": item.id }, [t("extend")]),
-      el("button", { class: "btn-danger", type: "button", "data-action": "cancel-sub", "data-id": item.id }, [t("cancel")]),
-    ]));
-  });
-  stage.append(subBox);
+
 }
 
 function openModal(titleText, body) {

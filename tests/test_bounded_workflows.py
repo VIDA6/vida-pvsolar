@@ -168,7 +168,7 @@ def test_ambiguous_or_conflicting_natural_inputs_do_not_choose_a_value(extra):
     assert error.value.code == "WORKFLOW_INPUT_AMBIGUOUS"
 
 
-def test_paid_subscription_reserves_whole_plan_and_retry_charges_once(api, monkeypatch):
+def test_free_workflow_runs_once_on_retry_without_subscription(api, monkeypatch):
     from fastapi.testclient import TestClient
     from app.main import app
     from app.panel.db import transaction
@@ -180,25 +180,13 @@ def test_paid_subscription_reserves_whole_plan_and_retry_charges_once(api, monke
     login = client.post("/panel/api/auth/email/verify", headers=headers, json={"email": "paid@example.com", "code": code})
     headers["X-CSRF-Token"] = login.json()["csrf_token"]
     user_id = client.get("/panel/api/session", headers=headers).json()["user"]["id"]
-    original = workflows.run_local
-    monkeypatch.setattr(workflows, "run_local", lambda *a, **k: pytest.fail("unsubscribed plan computed"))
-    assert submit(client, headers, graph()).status_code == 403
-    grant = admin.post("/panel/api/admin/subscriptions/grant", headers=admin_headers, json={"user_id": user_id, "plan": "monthly"})
-    assert grant.status_code == 200, grant.text
-    with transaction() as connection:
-        connection.execute("UPDATE plan_settings SET quota_limit=1 WHERE plan_key='monthly'")
-    assert submit(client, headers, graph()).status_code == 403  # Two tools need two available units.
-    assert counts(root) == (0, 0)
-    with transaction() as connection:
-        assert connection.execute("SELECT quota_used FROM subscriptions WHERE user_id=?", (user_id,)).fetchone()[0] == 0
-        connection.execute("UPDATE plan_settings SET quota_limit=2 WHERE plan_key='monthly'")
-    monkeypatch.setattr(workflows, "run_local", original)
     response = submit(client, headers, graph())
     assert response.status_code == 200, response.text
-    assert response.json()["orchestration"]["workflow"]["quota_units_charged"] == 2
+    assert response.json()["orchestration"]["workflow"]["quota_units_charged"] == 0
     assert submit(client, headers, graph()).json() == response.json()
     with transaction() as connection:
-        assert connection.execute("SELECT quota_used FROM subscriptions WHERE user_id=?", (user_id,)).fetchone()[0] == 2
+        assert connection.execute("SELECT COUNT(*) FROM subscriptions WHERE user_id=?", (user_id,)).fetchone()[0] == 0
+        assert connection.execute("SELECT SUM(quota_charged) FROM usage_events WHERE user_id=?", (user_id,)).fetchone()[0] == 0
     # Saved artifacts remain private to the workflow owner.
     artifact = response.json()["orchestration"]["workflow"]["steps"][0]["analysis_id"]
     assert admin.get(f"/panel/api/analyses/{artifact}", headers=admin_headers).status_code == 404

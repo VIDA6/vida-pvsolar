@@ -100,8 +100,9 @@ def _reference_row(tool_id: str, name: str, description: str, fields: list[dict[
             "csrf_on_mutate": True,
             "header": "X-VIDA-Panel: 1",
         },
+        "execution_kind": "lookup",
         "subscription_requirements": {
-            "paid_plan_required": True,
+            "paid_plan_required": False,
             "quota_charged": False,
             "admin_bypass": True,
         },
@@ -153,9 +154,10 @@ def list_registry() -> list[dict[str, Any]]:
                     "csrf_on_mutate": True,
                     "header": "X-VIDA-Panel: 1",
                 },
+                "execution_kind": "calculation",
                 "subscription_requirements": {
-                    "paid_plan_required": True,
-                    "quota_charged": True,
+                    "paid_plan_required": False,
+                    "quota_charged": False,
                     "admin_bypass": True,
                 },
                 "execution_status": STATUS_LIVE,

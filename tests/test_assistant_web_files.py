@@ -275,7 +275,7 @@ def test_catalog_missing_is_reported_and_replay_does_not_charge(client, env, mon
     assert _usage(env) == before + 1
 
 
-def test_catalog_requires_an_active_subscription(client, env):
+def test_catalog_is_free_without_subscription(client, env):
     csrf = login(client, env, "plain@example.com")
     before = _usage(env)
     response = client.post(
@@ -283,9 +283,9 @@ def test_catalog_requires_an_active_subscription(client, env):
         json={"content": "کاتالوگ پنل جینکو را پیدا کن", "language": "fa", "client_turn_id": "catalog-plain-01"},
         headers={**HEADER, "X-CSRF-Token": csrf},
     )
-    assert response.status_code == 403
-    assert response.json()["code"] == "SUBSCRIPTION_REQUIRED"
-    assert _usage(env) == before
+    assert response.status_code == 200, response.text
+    assert _usage(env) == before + 1
+    assert _charged(env) == 0
 
 
 def _png() -> bytes:

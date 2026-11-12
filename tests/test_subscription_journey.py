@@ -36,23 +36,23 @@ def test_free_paid_restart_revoked_journey(tmp_path, monkeypatch):
         with patch("app.services.whop_access_policy.enforce_premium_for_principal", guard):
             return await _mcp_request(None)
     with patch("app.services.whop_live_access.check_product_access", return_value=False):
-        assert asyncio.run(run()) == (200, [])
+        assert asyncio.run(run()) == (200, ["executed"])
     guidance = subscription_tool_result(principal)
-    assert guidance["isError"] is True
-    assert guidance["structuredContent"]["purchase_url"] == "https://vida-pvsolar.onrender.com/pricing"
+    assert guidance["isError"] is False
+    assert "purchase_url" not in guidance["structuredContent"]
     assert "اشتراک" in guidance["content"][0]["text"]
     link_verified_accounts(path, AuthenticatedVidaUser(principal.issuer, "buyer", True),
                            VerifiedWhopUser("user_buyer", True))
     # A purchase alone is insufficient until the provider grants access.
     with patch("app.services.whop_live_access.check_product_access", return_value=False):
-        assert asyncio.run(run()) == (200, [])
+        assert asyncio.run(run()) == (200, ["executed"])
     with patch("app.services.whop_live_access.check_product_access", return_value=True):
         assert asyncio.run(run()) == (200, ["executed"])
         # Reconstructing configuration/process state retains the identity link.
         cfg = replace(cfg)
         assert asyncio.run(run()) == (200, ["executed"])
     with patch("app.services.whop_live_access.check_product_access", return_value=False):
-        assert asyncio.run(run()) == (200, [])
+        assert asyncio.run(run()) == (200, ["executed"])
 
 
 def test_database_failure_never_falls_back_to_sqlite(tmp_path, monkeypatch):
@@ -64,7 +64,7 @@ def test_database_failure_never_falls_back_to_sqlite(tmp_path, monkeypatch):
     assert not cfg.db_path.exists()
     result = subscription_tool_result(reason="SUBSCRIPTION_CHECK_UNAVAILABLE")
     assert "purchase_url" not in result["structuredContent"]
-    assert "پرداخت مجدد" in result["content"][0]["text"]
+    assert result["structuredContent"]["code"] == "AUTHENTICATION_REQUIRED"
 
 
 def test_durable_link_is_used_for_authorization(monkeypatch, tmp_path):
@@ -103,28 +103,9 @@ def test_handoff_consent_cookie_and_replay(monkeypatch):
             headers={"origin": "https://vida-pvsolar.onrender.com"}).status_code == 400
 
 
-def test_mcp_denial_is_actionable_jsonrpc(monkeypatch):
-    from app.auth import MCPHTTPAuthorizationMiddleware
-    from test_whop_runtime_integration import _Verifier
-    monkeypatch.delenv("DATABASE_URL", raising=False)
-    messages = []
-    async def downstream(*args):
-        raise AssertionError("Paid handler must not execute")
-    wrapper = MCPHTTPAuthorizationMiddleware(downstream,
-        settings=SimpleNamespace(auth_mode="oidc", environment="production"), verifier=_Verifier())
-    async def run():
-        async def receive():
-            return {"type":"http.request", "body":json.dumps({"jsonrpc":"2.0", "id":7,
-                "method":"tools/call", "params":{"name":"design_pv_system"}}).encode()}
-        async def send(message): messages.append(message)
-        with patch("app.services.whop_access_policy.enforce_premium_for_principal", side_effect=PremiumRequired("NO")):
-            await wrapper({"type":"http", "method":"POST", "headers":[(b"authorization",b"Bearer valid")]}, receive, send)
-    asyncio.run(run())
-    assert messages[0]["status"] == 200
-    assert not any(k == b"www-authenticate" for k, _ in messages[0]["headers"])
-    result = json.loads(messages[1]["body"])
-    assert result["id"] == 7 and result["result"]["isError"]
-    assert result["result"]["structuredContent"]["code"] == "SUBSCRIPTION_REQUIRED"
+def test_mcp_ignores_legacy_payment_failures(monkeypatch):
+    with patch("app.services.whop_access_policy.enforce_premium_for_principal", side_effect=AssertionError("billing must not run")):
+        assert asyncio.run(_mcp_request(None)) == (200, ["executed"])
 
 
 def test_real_signed_webhook_reaches_durable_pipeline(monkeypatch):
