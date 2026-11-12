@@ -326,10 +326,19 @@ def test_catalog_http_replay_access_and_zero_calculation_charge(monkeypatch, tmp
         assert db.execute("SELECT COUNT(*), SUM(quota_charged) FROM usage_events").fetchone() == (1, 0)
     other = TestClient(app)
     other_headers = login(other, "ordinary@example.com")
-    denied = other.post("/panel/api/chat", json={"content": payload["content"], "language": "fa",
+    allowed = other.post("/panel/api/chat", json={"content": payload["content"], "language": "fa",
                         "client_turn_id": "other-catalog-001"}, headers=other_headers)
-    assert denied.status_code == 403
-    assert denied.json()["code"] == "SUBSCRIPTION_REQUIRED"
+    assert allowed.status_code == 200, allowed.text
+    assert allowed.json()["orchestration"]["mode"] == "reference_result"
+    replay = other.post("/panel/api/chat", json={"content": payload["content"], "language": "fa",
+                        "client_turn_id": "other-catalog-001"}, headers=other_headers)
+    assert replay.status_code == 200
+    assert replay.json() == allowed.json()
+    with sqlite3.connect(tmp_path / "panel.sqlite3") as db:
+        assert db.execute("SELECT COUNT(*), SUM(quota_charged) FROM usage_events").fetchone() == (2, 0)
+    anonymous = TestClient(app)
+    assert anonymous.post("/panel/api/chat", json={"content": payload["content"]},
+                          headers={"X-VIDA-Panel": "1"}).status_code == 401
     hidden = other.get("/panel/api/conversations/" + conversation_id, headers={"X-VIDA-Panel": "1"})
     assert hidden.status_code in {403, 404}
     reset_ready_cache()
