@@ -239,6 +239,17 @@ CREATE TABLE IF NOT EXISTS assistant_files (
     conversation_id TEXT
 );
 
+CREATE TABLE IF NOT EXISTS solarsanj_project_transfers (
+    user_id TEXT NOT NULL REFERENCES users(id),
+    transfer_id TEXT NOT NULL,
+    content_hash TEXT NOT NULL,
+    project_id TEXT NOT NULL,
+    conversation_id TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    PRIMARY KEY (user_id, transfer_id),
+    UNIQUE (user_id, content_hash)
+);
+
 CREATE TABLE IF NOT EXISTS project_records (
     project_id TEXT PRIMARY KEY REFERENCES projects(id),
     user_id TEXT NOT NULL REFERENCES users(id),

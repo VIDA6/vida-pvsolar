@@ -66,6 +66,7 @@ export async function logout() {
   } catch {
     // Still clear local markers if the cookie is already gone.
   }
+  sessionStorage.removeItem('vidaStage3Transfer');
   setSignedIn(false);
   setCsrfToken('');
 }

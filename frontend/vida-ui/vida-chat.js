@@ -432,6 +432,28 @@ function shownStatus(status) {
   return pair ? context.t(pair[0], pair[1]) : status;
 }
 
+function solarSanjDetails(project) {
+  const snapshot = project?.external_snapshot;
+  if (snapshot?.source !== 'solarsanj.calculator1-3.browser' || !snapshot.stages) return '';
+  const esc = context.esc, t = context.t, stages = snapshot.stages;
+  const labels = {
+    fullname:['Name','نام'], phone:['Phone','تلفن'], email:['Email','ایمیل'], country:['Country','کشور'], city:['City','شهر'],
+    usage:['Use','کاربری'], install_location:['Installation','محل نصب'], roof_slope:['Roof slope','شیب بام'], area:['Area (m²)','مساحت (مترمربع)'],
+    lat:['Latitude','عرض جغرافیایی'], lng:['Longitude','طول جغرافیایی'], description:['Description','توضیحات'],
+    grid_possible:['Grid available','امکان شبکه'], service_phase:['Phase','فاز'], system_type:['System','نوع سیستم'],
+    demand_watts:['Demand (W)','دیماند (وات)'], sell_to_grid:['Grid sale','فروش به شبکه'], emergency:['Backup','برق اضطراری'],
+    emergency_text:['Essential loads','بار ضروری'], total_kwh:['Bill energy (kWh; period unspecified)','مصرف قبض (کیلووات‌ساعت؛ دوره نامشخص)'], bill_name:['Bill filename only','فقط نام فایل قبض']
+  };
+  const section = (step, title) => `<h4>${esc(title)}</h4><dl>${Object.entries(step || {}).filter(([key])=>labels[key]).map(([key,value])=>`<dt>${esc(t(...labels[key]))}</dt><dd dir="auto">${esc(String(value))}</dd>`).join('')}</dl>`;
+  const load = stages.step3 || {};
+  const devices = (load.items || []).slice(0,500).map(item=>`<li>${esc(item.device || item.profile || '')} · ${esc(String(item.count ?? ''))} × ${esc(String(item.watts ?? ''))} W · ${esc(item.start || '')}–${esc(item.end || '')}</li>`).join('');
+  return `<details class="solarsanj-import-details"><summary>${t('Imported SolarSanj stages 1–3','اطلاعات دریافتی مراحل ۱ تا ۳ سولارسنج')}</summary>
+    <p class="muted">${t('User-provided input; engineering checks have not run.','ورودی ارسالی کاربر؛ بررسی مهندسی هنوز انجام نشده است.')}</p>
+    ${section(stages.step1,t('Step 1: Site','مرحلهٔ ۱: محل پروژه'))}${section(stages.step2,t('Step 2: System','مرحلهٔ ۲: نوع سیستم'))}
+    <h4>${t('Step 3: Loads','مرحلهٔ ۳: بارها')}</h4><p dir="auto">${esc(String(load.summary?.totalWh ?? ''))} Wh/day · ${esc(String(load.summary?.peakW ?? ''))} W</p>
+    <div style="max-height:240px;overflow:auto"><ul>${devices}</ul></div></details>`;
+}
+
 function projectPanel() {
   const t = context.t;
   const esc = context.esc;
@@ -446,6 +468,7 @@ function projectPanel() {
   const rows = [
     ['site', 'note', t('Site', 'محل')],
     ['system', 'mount', t('Mounting', 'نوع نصب')],
+    ['system', 'installation', t('Installation site', 'محل نصب')],
     ['loads', 'peak_load_kw', t('Peak load', 'بار پیک')],
     ['loads', 'required_daily_energy_kwh', t('Daily energy', 'انرژی روزانه')],
     ['assumptions', 'note', t('Assumptions', 'فرض‌ها')],
@@ -471,6 +494,7 @@ function projectPanel() {
     <h2>${esc(project.name || t('Project', 'پروژه'))}</h2>
     <p class="muted">${esc(project.location_note || t('No location note.', 'یادداشت محل ثبت نشده است.'))}</p>
     ${facts}
+    ${solarSanjDetails(project)}
     <p>${t('Missing', 'ناقص')}: ${missing.length ? missing.join('، ') : t('none of the shown fields', 'هیچ‌کدام از این فیلدها')}</p>
     <h3>${t('Files in this conversation', 'فایل‌های همین گفتگو')}</h3>
     ${files.length ? `<ul>${files.join('')}</ul>` : `<p class="muted">${t('No file is attached to this conversation.', 'فایلی به این گفتگو وصل نیست.')}</p>`}
@@ -686,6 +710,7 @@ async function boot() {
       try {
         await openConversation(transferred.conversation_id, false);
         await refreshList();
+        await refreshProjects();
       } catch (error) {
         if (!releaseInvalidConversation(error.code)) throw error;
         forgetStoredConversation();
@@ -909,7 +934,8 @@ function onClick(event) {
   } else if (action === 'suggest') {
     submit(textOf(SUGGESTIONS[Number(button.dataset.index)]));
   } else if (action === 'retry') {
-    submit();
+    if (sessionStorage.getItem('vidaStage3Transfer')) { state.error = null; boot(); }
+    else submit();
   } else if (action === 'logout') {
     logout().finally(() => {
       forgetConversation();
