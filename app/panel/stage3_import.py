@@ -312,7 +312,7 @@ def project_inputs_for(user_id: str, conversation: dict[str, Any] | None) -> dic
         return None
     snapshot = project.get("external_snapshot")
     mapped: dict[str, Any] = {}
-    if isinstance(snapshot, dict) and snapshot.get("source") == SOURCE:
+    if isinstance(snapshot, dict) and snapshot.get("source") in {SOURCE, "solarsanj.calculator1-3.browser"}:
         raw = snapshot.get("mapped_inputs")
         if isinstance(raw, dict):
             mapped = raw

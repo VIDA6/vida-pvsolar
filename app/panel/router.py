@@ -19,6 +19,7 @@ from . import (
     records,
     settings,
     stage3_import,
+    solarsanj_transfer,
     web_sources,
 )
 from .db import read
@@ -149,6 +150,16 @@ class Stage3Import(BaseModel):
     data_version: str | None = Field(default=None, max_length=40)
     summary: dict | None = None
     items: list | None = None
+
+
+class SolarSanjTransfer(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    account_id: str = Field(min_length=8, max_length=80)
+    schema_version: str = Field(alias="schema", max_length=40)
+    transfer_id: str = Field(pattern=r"^[a-f0-9]{32}$")
+    step1: dict
+    step2: dict
+    step3: dict
 
 
 class ChatTurnWrite(BaseModel):
@@ -490,6 +501,12 @@ def conversation_message(conversation_id: str, body: MessageWrite, request: Requ
         inputs=body.inputs,
     )
     return result["conversation"] if body.tool is None and body.inputs is None else result
+
+
+@router.post("/panel/api/solarsanj/project-transfer")
+def solarsanj_project_transfer(body: SolarSanjTransfer, request: Request):
+    user = _actor(request, mutate=True)
+    return solarsanj_transfer.receive(user, body.model_dump(by_alias=True))
 
 
 @router.post("/panel/api/solarsanj/stage3")

@@ -1239,7 +1239,39 @@ footer{
     cursor: pointer;
 }
 
-  </style>
+
+/* Vida AI invitation: isolated from calculator controls. */
+.vida-invite{position:relative;isolation:isolate;display:flex;align-items:center;gap:24px;margin:22px 0;padding:22px 28px;border:1px solid #9cdedc;border-radius:24px;background:linear-gradient(115deg,#e4f9f7,#fff 52%,#fff7df);box-shadow:0 12px 30px #00696916;overflow:hidden;text-align:right}
+.vida-invite-logo{flex:0 0 116px;display:block;perspective:700px;border-radius:18px;outline-offset:5px}
+.vida-invite-logo img{display:block;width:116px;height:116px;object-fit:contain;filter:drop-shadow(0 9px 5px #003f5650) drop-shadow(0 0 12px #00bbb980);transform:rotateY(-12deg) rotateX(6deg);animation:vidaLogoGlow 4s ease-in-out infinite;transition:transform .3s}
+.vida-invite-logo:hover img{transform:rotateY(0) rotateX(0) translateY(-4px) scale(1.04)}
+.vida-invite-copy{flex:1;min-width:0}
+.vida-invite h2{margin:0 0 8px;color:#005c64;font-size:clamp(19px,2.2vw,27px);line-height:1.7}
+.vida-invite p{margin:0;color:#365c61;line-height:1.9;font-size:15px}
+.vida-invite-cta{position:relative;isolation:isolate;overflow:hidden;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;gap:10px;padding:15px 23px;border:1px solid #ffdc79;border-radius:16px;background:linear-gradient(135deg,#00676f,#009d9d);color:#fff!important;text-decoration:none!important;font:inherit;font-weight:900;box-shadow:0 5px 0 #004f58,0 10px 24px #008e8e50,0 0 18px #f8cf6266;animation:vidaButtonGlow 3s ease-in-out infinite;transition:transform .2s}
+.vida-invite-cta::after{content:"";position:absolute;inset:-50% auto -50% -90%;width:45%;background:linear-gradient(90deg,transparent,#ffffff65,transparent);transform:skewX(-20deg);animation:vidaShine 4.5s ease-in-out infinite;pointer-events:none}
+.vida-invite-cta:hover{transform:translateY(-3px)}
+.vida-invite a:focus-visible{outline:3px solid #ac7900;outline-offset:5px}
+.vida-invite .vida-copy-en{display:none}
+body.lang-en .vida-invite .vida-copy-fa{display:none}
+body.lang-en .vida-invite .vida-copy-en{display:inline}
+@keyframes vidaLogoGlow{50%{filter:drop-shadow(0 12px 6px #003f5650) drop-shadow(0 0 19px #00bbb9aa)}}
+@keyframes vidaButtonGlow{50%{box-shadow:0 5px 0 #004f58,0 10px 28px #008e8e65,0 0 26px #f8cf6299}}
+@keyframes vidaShine{0%,65%{left:-90%}100%{left:150%}}
+@media(max-width:800px){.vida-invite{flex-wrap:wrap;gap:16px;padding:20px}.vida-invite-cta{width:100%;box-sizing:border-box}.vida-invite-logo{flex-basis:88px}.vida-invite-logo img{width:88px;height:88px}}
+@media(max-width:480px){.vida-invite{gap:12px;padding:18px 14px}.vida-invite-logo{flex-basis:70px}.vida-invite-logo img{width:70px;height:70px}.vida-invite p{font-size:13px}.vida-invite h2{font-size:18px}}
+@media(prefers-reduced-motion:reduce){.vida-invite img,.vida-invite-cta,.vida-invite-cta::after{animation:none;transition:none}}
+
+/* Compact VIDA invitation beside the navigation area. */
+.vida-invite{gap:14px;margin:16px 0;padding:12px 18px;border-radius:18px}
+.vida-invite-logo{flex-basis:68px;border-radius:12px}
+.vida-invite-logo img{width:68px;height:68px}
+.vida-invite h2{margin:0 0 3px;font-size:18px;line-height:1.6}
+.vida-invite p{font-size:13px;line-height:1.7}
+.vida-invite-cta{padding:10px 16px;font-size:14px;border-radius:12px}
+@media(max-width:800px){.vida-invite{flex-wrap:nowrap;gap:12px;padding:12px 14px}.vida-invite-cta{width:auto}.vida-invite-logo{flex-basis:60px}.vida-invite-logo img{width:60px;height:60px}}
+@media(max-width:560px){.vida-invite{flex-wrap:wrap}.vida-invite-copy{flex-basis:calc(100% - 76px)}.vida-invite h2{font-size:16px}.vida-invite-cta{width:100%}}
+</style>
 </head>
 
 <body>
@@ -1284,6 +1316,7 @@ footer{
           </div>
            
           
+
       <!-- پروفایل آماده -->
      <div class="box" id="boxPreset">
   <div class="boxTitle">
@@ -1453,6 +1486,17 @@ footer{
 
   <button id="btnNext" class="btn-3d btn-3d-primary" type="submit">ادامه</button>
 </section>
+
+      <section class="vida-invite" aria-labelledby="vida-invite-title">
+        <a class="vida-invite-logo" href="https://vida-ai.solarsanj.ir/" target="_blank" rel="noopener noreferrer" aria-label="Vida AI — ورود به سایت در برگه جدید">
+          <img src="images/Vida-ai.png" alt="Vida AI Energy Intelligence" width="116" height="116" decoding="async">
+        </a>
+        <div class="vida-invite-copy">
+          <h2 id="vida-invite-title"><span class="vida-copy-fa">با <bdi dir="ltr">Vida AI</bdi>، به داده‌هایت قدرت تصمیم‌گیری بده.</span><span class="vida-copy-en" lang="en" dir="ltr">Turn your data into smarter decisions with Vida AI.</span></h2>
+          <p><span class="vida-copy-fa">قدم بعدی پروژه‌ات را با دستیار هوشمند انرژی بردار.</span><span class="vida-copy-en" lang="en" dir="ltr">Take your project's next step with your intelligent energy assistant.</span></p>
+        </div>
+        <a class="vida-invite-cta" href="https://vida-ai.solarsanj.ir/" target="_blank" rel="noopener noreferrer"><span class="vida-copy-fa">ورود به <bdi dir="ltr">Vida AI</bdi></span><span class="vida-copy-en" lang="en" dir="ltr">Enter Vida AI</span><span aria-hidden="true">↗</span></a>
+      </section>
 
        <!-- جدول دستگاه‌ها -->
       <section class="devices-section" id="boxTable">
@@ -5311,7 +5355,74 @@ async function init() {
   }
 }
 
-document.addEventListener("DOMContentLoaded", init);
+/* Explicit stages 1–3 transfer. Opener is retained only for the nonce-bound handshake. */
+function bindVidaProjectTransfer() {
+  const vidaOrigin = 'https://vida-ai.solarsanj.ir';
+  const randomId = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), n => n.toString(16).padStart(2, '0')).join('');
+  let active = false;
+  const status = document.createElement('p');
+  status.id = 'vida-transfer-status';
+  status.setAttribute('role', 'status');
+  status.setAttribute('aria-live', 'polite');
+  status.style.cssText = 'margin:8px 0 0;font-size:13px;line-height:1.8;color:#005c64';
+  document.querySelector('.vida-invite-copy')?.append(status);
+  document.querySelectorAll('.vida-invite-logo,.vida-invite-cta').forEach(link => {
+    link.setAttribute('aria-describedby', status.id);
+    link.addEventListener('click', async event => {
+      event.preventDefault();
+      if (active) { status.textContent = 'انتقال در حال انجام است؛ برگهٔ ویدا را بررسی کنید.'; return; }
+      let payload;
+      try {
+        // Read only this tab's project; never mix a previous localStorage project.
+        const step1 = JSON.parse(sessionStorage.getItem('solar_calc_step1') || 'null');
+        const step2 = JSON.parse(sessionStorage.getItem('solar_calc_step2') || 'null');
+        if (!step1 || !step2 || !items.length) throw new Error('ابتدا اطلاعات مراحل ۱ تا ۳ و فهرست بارها را کامل کنید.');
+        const summary = computeSummary(items);
+        if (!summary || !summary.totalWh) throw new Error('خلاصهٔ مصرف آماده نیست؛ فهرست بارها را بررسی کنید.');
+        finalStage3Output();
+        payload = {schema:'solarsanj.project.v1', step1, step2,
+          step3:{data_version:DATA_VERSION, summary, items,
+            output:JSON.parse(sessionStorage.getItem('solar_calc_step3_output') || 'null'),
+            hourly_production:JSON.parse(sessionStorage.getItem('solar_calc_hourly_production') || 'null')}};
+        if (new TextEncoder().encode(JSON.stringify(payload)).length > 99000) throw new Error('حجم اطلاعات پروژه برای انتقال زیاد است.');
+      } catch(error) {
+        status.textContent = error.message || 'اطلاعات پروژه خوانده نشد؛ مراحل را بررسی کنید.';
+        return;
+      }
+      const nonce = randomId();
+      const popup = window.open(vidaOrigin + '/chat#solarsanj-transfer=' + nonce, '_blank');
+      if (!popup) { status.textContent = 'مرورگر برگهٔ ویدا را مسدود کرد؛ بازشدن برگهٔ جدید را مجاز کنید و دوباره بزنید.'; return; }
+      active = true;
+      status.textContent = 'در حال انتقال اطلاعات مراحل ۱ تا ۳ به ویدا…';
+      let packet = null;
+      const cleanup = () => { active = false; clearTimeout(timeout); window.removeEventListener('message', receive); };
+      const receive = event => {
+        if (event.origin !== vidaOrigin || event.source !== popup || event.data?.nonce !== nonce) return;
+        if (event.data.type === 'vida-stage3-ready' && packet) popup.postMessage(packet, vidaOrigin);
+        if (event.data.type === 'vida-stage3-received') {
+          cleanup();
+          status.textContent = 'اطلاعات به برگهٔ ویدا رسید؛ پس از ورود، پروژه در حساب شما بارگذاری می‌شود.';
+        }
+      };
+      window.addEventListener('message', receive);
+      const timeout = setTimeout(() => { cleanup(); status.textContent = 'انتقال تأیید نشد؛ همین صفحه را باز نگه دارید و دوباره تلاش کنید.'; }, 45000);
+      try {
+        const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(payload)));
+        const hash = Array.from(new Uint8Array(digest), n => n.toString(16).padStart(2,'0')).join('');
+        let previous = null;
+        try { previous = JSON.parse(sessionStorage.getItem('vidaProjectTransferIdentity') || 'null'); } catch {}
+        const transferId = previous?.hash === hash ? previous.id : randomId();
+        sessionStorage.setItem('vidaProjectTransferIdentity', JSON.stringify({hash, id:transferId}));
+        packet = {type:'vida-stage3-transfer', nonce, payload:{...payload, transfer_id:transferId}};
+        popup.postMessage(packet, vidaOrigin);
+      } catch {
+        cleanup(); status.textContent = 'آماده‌سازی انتقال ممکن نشد؛ دوباره تلاش کنید.';
+      }
+    });
+  });
+}
+
+document.addEventListener("DOMContentLoaded", () => { bindVidaProjectTransfer(); init(); });
 
 })();
 </script>
