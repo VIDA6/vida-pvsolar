@@ -3,6 +3,13 @@ name: CI
 on:
   push:
   pull_request:
+  workflow_dispatch:
+    inputs:
+      upload_source_artifact:
+        description: Upload an optional validated source archive (uses Actions storage)
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: read
@@ -307,6 +314,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Build validated source archive
+        id: archive_source
         shell: bash
         run: |
           set -Eeuo pipefail
@@ -316,14 +324,33 @@ jobs:
             --output=vida-pvsolar-1.1.0-rc2-final.zip \
             "$GITHUB_SHA"
           sha256sum vida-pvsolar-1.1.0-rc2-final.zip > vida-pvsolar-1.1.0-rc2-final.sha256
-      - name: Upload validated source archive
+      # Source is reproducible from the commit; PR/push validation does not need storage.
+      - name: Upload optional validated source archive
+        id: upload_source
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.upload_source_artifact }}
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
-          name: vida-pvsolar-1.1.0-rc2-final
+          name: vida-pvsolar-1.1.0-rc2-final-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             vida-pvsolar-1.1.0-rc2-final.zip
             vida-pvsolar-1.1.0-rc2-final.sha256
           if-no-files-found: error
-          retention-days: 30
-
-
+          retention-days: 3
+      - name: Report source archive status
+        if: always()
+        shell: bash
+        env:
+          ARCHIVE_OUTCOME: ${{ steps.archive_source.outcome }}
+          UPLOAD_OUTCOME: ${{ steps.upload_source.outcome }}
+        run: |
+          if [ "$ARCHIVE_OUTCOME" != "success" ]; then
+            echo "Source archive validation failed; no validated download is available." >> "$GITHUB_STEP_SUMMARY"
+          elif [ "$UPLOAD_OUTCOME" = "success" ]; then
+            echo "Validated source archive uploaded (retention: 3 days)." >> "$GITHUB_STEP_SUMMARY"
+          elif [ "$UPLOAD_OUTCOME" = "failure" ]; then
+            echo "::warning::Optional source upload failed. Check Actions storage quota and upload logs. No downloadable artifact was created."
+            echo "Source validation passed, but the optional upload failed. No downloadable artifact is available from this attempt." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Source archive validated. Upload was not requested; no Actions artifact storage was used. For a download, run CI manually with upload_source_artifact enabled." >> "$GITHUB_STEP_SUMMARY"
+          fi
