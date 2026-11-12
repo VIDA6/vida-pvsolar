@@ -20,7 +20,7 @@ function loginFailureText(error,fallback){const message=error&&error.message?Str
 function showLoginNotice(c){const params=new URLSearchParams(location.search);const fromUrl=params.get('notice')||'';if(/^[A-Z0-9_]{1,40}$/.test(fromUrl))sessionStorage.setItem('vidaLoginNotice',fromUrl);const code=sessionStorage.getItem('vidaLoginNotice')||'';if(!code)return;const box=$('#flow-error');const pair=LOGIN_NOTICES[code];if(box)box.textContent=pair?c.t(pair[0],pair[1]):c.t('Sign-in did not finish.','ورود انجام نشد.');if(fromUrl){params.delete('notice');const query=params.toString();history.replaceState(null,'',location.pathname+(query?'?'+query:'')+location.hash);}}
 const text=(pair,c)=>c.t(...pair);
 const number=(n,c,dec=0)=>new Intl.NumberFormat(c.lang(),{minimumFractionDigits:dec,maximumFractionDigits:dec}).format(n);
-function freeAccess(c){return `<div class="free-access"><h2>${c.t('VIDA is free for everyone','ویدا برای همه رایگان است')}</h2><p>${c.t('No purchase, renewal or paid tool quota is required. Sign in to use the available tools.','خرید، تمدید اشتراک و سهمیهٔ پولی حذف شده‌اند. برای استفاده از ابزارهای موجود وارد حساب شوید.')}</p><button class="primary" data-route="dashboard">${c.t('Open workspace','ورود به محیط کار')} ↗</button></div>`;}
+function freeAccess(c){return `<div class="free-access"><button class="primary" data-route="dashboard">${c.t('Open workspace','ورود به محیط کار')} ↗</button></div>`;}
 export function pricingSection(c){return `<section class="section pricing" id="pricing">${freeAccess(c)}</section>`;}
 export function planCatalogHtml(plans,c){return freeAccess(c);}
 export function normalizePublicPlans(data){return [];}
