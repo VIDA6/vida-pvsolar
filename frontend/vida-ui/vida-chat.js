@@ -313,7 +313,10 @@ function errorView() {
   const t = context.t;
   const code = state.error.code || '';
   const actionable = false;
-  const guidance = code === 'QUOTA_EXHAUSTED'
+  const transferPending = Boolean(sessionStorage.getItem('vidaStage3Transfer'));
+  const guidance = transferPending
+    ? t('Your SolarSanj project has not been imported yet. Retry resends the same transfer without creating a duplicate project.', 'پروژهٔ سولارسنج هنوز بارگذاری نشده است. تلاش مجدد همین انتقال را دوباره می‌فرستد و پروژهٔ تکراری ایجاد نمی‌کند.')
+    : code === 'QUOTA_EXHAUSTED'
     ? t('VIDA is free. Refresh the page and retry this request.', 'ویدا رایگان است. صفحه را تازه کنید و همین درخواست را دوباره بفرستید.')
     : code === 'SUBSCRIPTION_REQUIRED'
       ? t('VIDA is free. Refresh the page and retry this request.', 'ویدا رایگان است. صفحه را تازه کنید و همین درخواست را دوباره بفرستید.')
