@@ -96,7 +96,7 @@ def _number(value: Any, name: str) -> float | None:
     return number
 
 
-def _clock(value: Any, name: str) -> str | None:
+def _clock(value: Any, name: str, *, allow_day_boundary: bool = False) -> str | None:
     if value is None or value == "":
         return None
     if not isinstance(value, str):
@@ -105,6 +105,10 @@ def _clock(value: Any, name: str) -> str | None:
     if match is None:
         raise _invalid(name)
     hour, minute = int(match.group(1)), int(match.group(2))
+    # SolarSanj offers 24:00 in both load-schedule selectors. Keep it as
+    # end-of-day, rather than collapsing a 00:00–24:00 schedule to zero hours.
+    if allow_day_boundary and hour == 24 and minute == 0:
+        return "24:00"
     if hour > 23 or minute > 59:
         raise _invalid(name)
     return f"{hour:02d}:{minute:02d}"
@@ -191,7 +195,7 @@ def _items(raw: Any) -> tuple[list[dict[str, Any]], list[str]]:
             row[key] = _number(source, f"items[{index}].{key}")
         for key in ("start", "end"):
             if key in item and item.get(key) not in (None, ""):
-                row[key] = _clock(item.get(key), f"items[{index}].{key}")
+                row[key] = _clock(item.get(key), f"items[{index}].{key}", allow_day_boundary=True)
         cleaned.append(row)
     return cleaned, incomplete
 
