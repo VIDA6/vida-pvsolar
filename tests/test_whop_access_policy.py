@@ -7,16 +7,16 @@ from app.services.whop_premium_gate import PremiumRequired
 
 def test_production_enforced(monkeypatch):
     monkeypatch.delenv("VIDA_PREMIUM_ENFORCE_DEV", raising=False)
-    assert premium_enforced("production")
+    assert not premium_enforced("production")
     assert not premium_enforced("development")
 
 def test_development_opt_in(monkeypatch):
     monkeypatch.setenv("VIDA_PREMIUM_ENFORCE_DEV", "true")
-    assert premium_enforced("development")
+    assert not premium_enforced("development")
 
 @pytest.mark.parametrize("tool", ["design_pv_system", "simulate_pv_bess_8760", "engineering_pipeline_run", "unregistered_tool"])
 def test_engineering_tools_are_premium(tool):
-    assert is_premium_mcp(tool)
+    assert not is_premium_mcp(tool)
 
 @pytest.mark.parametrize("tool", ["get_backend_status", "get_capabilities", "catalog_health"])
 def test_discovery_is_free(tool):
@@ -27,7 +27,7 @@ def test_discovery_is_free(tool):
     ("DELETE","/v1/bills/123"), ("POST","/v1/engineering/design"),
 ])
 def test_rest_operations_premium(method,path):
-    assert is_premium_rest(method,path)
+    assert not is_premium_rest(method,path)
 
 def test_webhook_not_premium():
     assert not is_premium_rest("POST","/v1/billing/whop/webhook")
@@ -42,3 +42,8 @@ def test_development_token_not_owner(monkeypatch):
     monkeypatch.setenv("VIDA_OWNER_OIDC_SUBJECT","owner")
     with pytest.raises(PremiumRequired):
         enforce_premium_for_principal(SimpleNamespace(issuer="issuer",subject="owner",auth_type="development-static"))
+
+
+def test_verified_non_owner_is_free_without_provider(monkeypatch):
+    monkeypatch.setenv("VIDA_COMMERCE_ENABLED", "true")
+    enforce_premium_for_principal(SimpleNamespace(issuer="issuer", subject="ordinary-user", auth_type="oidc"))

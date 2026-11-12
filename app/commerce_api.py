@@ -69,51 +69,23 @@ def asset(name: str):
 
 @router.get("/billing/catalog")
 def catalog():
-    # Informational prices are expected configuration, not a claim of live verification.
-    return {"enabled": policy.enabled(), "plans": [{"key": p.key, "price": str(p.price), "currency": "USD", "trial_days": p.trial}
-                                                    for p in policy.plans().values()]}
+    return {"enabled": False, "access_mode": "free", "plans": []}
 
 
 @router.post("/v1/commerce/session")
 def create_session(request: Request):
-    ready()
-    try:
-        issuer, subject = policy.identity(getattr(request.state, "principal", None))
-    except policy.CommerceError:
-        raise HTTPException(401, "Verified Auth0 authentication required") from None
-    try:
-        ticket = store.session(issuer, subject)
-    except (policy.CommerceError, psycopg.Error):
-        raise unavailable() from None
-    return JSONResponse({"billing_url": ORIGIN + "/pricing#ticket=" + ticket}, headers={"Cache-Control": "no-store"})
+    raise HTTPException(410, "VIDA is free; payment is no longer required")
 
 
 @router.post("/billing/session")
 def exchange(data: Ticket, request: Request):
-    ready()
-    if request.headers.get("origin") != ORIGIN:
-        raise HTTPException(403, "Invalid billing origin")
-    try:
-        token = store.exchange(data.ticket)
-    except policy.CommerceError:
-        raise HTTPException(401, "Invalid or expired billing ticket") from None
-    except psycopg.Error:
-        raise unavailable() from None
-    response = JSONResponse({"ok": True}, headers={"Cache-Control": "no-store"})
-    response.set_cookie(COOKIE, token, max_age=900, secure=True, httponly=True, samesite="strict", path="/billing")
-    return response
+    raise HTTPException(410, "VIDA is free; payment is no longer required")
 
 
 @router.post("/billing/checkout")
 @router.post("/v1/commerce/checkout")
 def checkout(data: Checkout, request: Request):
-    ready()
-    issuer, subject = user(request)
-    try:
-        url = store.checkout(issuer, subject, data.plan)
-    except (policy.CommerceError, psycopg.Error, OSError):
-        raise unavailable() from None
-    return JSONResponse({"checkout_url": url}, headers={"Cache-Control": "no-store"})
+    raise HTTPException(410, "VIDA is free; payment is no longer required")
 
 
 @router.get("/billing/status")

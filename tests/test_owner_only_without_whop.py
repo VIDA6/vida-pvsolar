@@ -12,12 +12,11 @@ def test_allowlisted_owner_can_use_premium(monkeypatch):
     enforce_premium_for_principal(SimpleNamespace(issuer="https://issuer/", subject="auth0|owner", auth_type="oidc"))
 
 
-def test_other_users_denied_even_with_whop_credentials(monkeypatch):
+def test_other_users_are_free_without_whop(monkeypatch):
     monkeypatch.setenv("VIDA_PREMIUM_ALLOWLIST_SUBJECTS", "https://issuer/|auth0|owner")
     monkeypatch.setenv("VIDA_WHOP_API_KEY", "unused")
     monkeypatch.setenv("VIDA_WHOP_PRODUCT_ID", "unused")
-    with pytest.raises(PremiumRequired):
-        enforce_premium_for_principal(SimpleNamespace(issuer="https://issuer/", subject="auth0|other", auth_type="oidc"))
+    enforce_premium_for_principal(SimpleNamespace(issuer="https://issuer/", subject="auth0|other", auth_type="oidc"))
 
 
 def test_whop_connect_retired():

@@ -990,14 +990,14 @@ def _project_response_numbers(project_context: dict[str, Any] | None) -> list[in
             for number in _numbers_in_text(str(fact.get("value") or ""))]
 
 
-def _quota_charged(tool_id: Any) -> bool:
+def _calculation_tool(tool_id: Any) -> bool:
     if not isinstance(tool_id, str):
         return False
     try:
         spec = get_tool(tool_id)
     except PanelError:
         return False
-    return bool((spec.get("subscription_requirements") or {}).get("quota_charged", True))
+    return spec.get("execution_kind") == "calculation"
 
 
 def _equipment_types(text: str) -> list[str]:
@@ -1097,7 +1097,7 @@ def _orchestrate_with_model(
     if not web_sources.explicit_calculation(text) and (
         use_search or file_context or web_sources.needs_live_web(text)
     ):
-        calls = [call for call in calls if not _quota_charged(call.get("name"))]
+        calls = [call for call in calls if not _calculation_tool(call.get("name"))]
     citations = web_sources.prefer_primary(completion.get("citations") or [])
     cited_numbers: list[int | float] = []
     for item in citations:
@@ -1353,7 +1353,7 @@ def _model_brief(
     """Facts the model previously did not receive: live tools, web status, project values."""
     names = []
     for row in list_registry():
-        charged = bool((row.get("subscription_requirements") or {}).get("quota_charged", True))
+        charged = row.get("execution_kind") == "calculation"
         kind = "calculation" if charged else "lookup"
         names.append(f"{row.get('tool_name') or row.get('tool_id')} ({kind})")
     web = web_sources.public_status()

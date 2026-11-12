@@ -378,9 +378,9 @@ _ACTIVITY_LABELS = {
 }
 
 
-def _quota_tool(tool_id: str) -> bool:
+def _calculation_tool(tool_id: str) -> bool:
     spec = get_tool(tool_id)
-    return bool((spec.get("subscription_requirements") or {}).get("quota_charged", True))
+    return spec.get("execution_kind") == "calculation"
 
 
 def _file_note(file_info: dict[str, Any], language: str) -> str:
@@ -483,9 +483,7 @@ def chat_turn(
             "error_code": None,
             "source_count": len(orchestration.get("sources") or []),
             "llm_used": bool((orchestration.get("llm") or {}).get("used")),
-            "quota_charged": (bool((orchestration.get("workflow") or {}).get("quota_units_charged"))
-                              if orchestration.get("mode") == "workflow_result" else
-                              orchestration.get("mode") == "engineering_result"),
+            "quota_charged": False,
         })
         return result
     except Exception as exc:
@@ -619,7 +617,7 @@ def _perform_turn(
             ),
         )
 
-        if decision.get("mode") == "ready_to_execute" and tool_id and not _quota_tool(tool_id):
+        if decision.get("mode") == "ready_to_execute" and tool_id and not _calculation_tool(tool_id):
             note_reference_use(connection, user, tool_id)
             if on_activity:
                 on_activity("catalog" if tool_id == "equipment_search" else "read")
@@ -666,7 +664,7 @@ def _perform_turn(
                 ),
             )
         elif decision.get("mode") == "ready_to_execute" and tool_id:
-            # Enforce subscription/quota before any real engine call.
+            # Record free usage before the real engine call; transaction rollback preserves retries.
             charge(connection, user, tool_id)
             if on_activity:
                 on_activity("calc")

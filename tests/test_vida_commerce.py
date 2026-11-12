@@ -91,7 +91,7 @@ def test_non_owner_requires_authoritative_server_check(monkeypatch):
     monkeypatch.delenv("VIDA_PREMIUM_ALLOWLIST_SUBJECTS",raising=False)
     principal=SimpleNamespace(issuer="https://issuer/",subject="auth0|buyer",auth_type="oidc")
     monkeypatch.setattr("app.services.vida_commerce_store.has_subscription",lambda *a: False)
-    with pytest.raises(PremiumRequired): enforce_premium_for_principal(principal)
+    enforce_premium_for_principal(principal)
     monkeypatch.setattr("app.services.vida_commerce_store.has_subscription",lambda *a: True)
     enforce_premium_for_principal(principal)
 
@@ -103,15 +103,15 @@ def test_public_pricing_never_trusts_return_url_or_plan_parameters(monkeypatch):
     assert response.status_code==200
     assert 'frame-ancestors' in response.headers['content-security-policy']
     assert client.get('/billing/catalog').json()['enabled'] is False
-    assert client.post('/v1/commerce/checkout',json={'plan':'annual'}).status_code==503
+    assert client.post('/v1/commerce/checkout',json={'plan':'annual'}).status_code==410
 
 
 def test_forged_identity_and_cross_origin_cookie_cannot_checkout(monkeypatch):
     monkeypatch.setenv("VIDA_COMMERCE_ENABLED", "true")
     app=FastAPI();app.include_router(router);client=TestClient(app)
-    assert client.post('/v1/commerce/checkout',json={'plan':'annual'},headers={'Origin':'https://evil.example'}).status_code==403
+    assert client.post('/v1/commerce/checkout',json={'plan':'annual'},headers={'Origin':'https://evil.example'}).status_code==410
     assert client.post('/v1/commerce/checkout',json={'plan':'annual','subject':'auth0|owner'}).status_code==422
-    assert client.post('/v1/commerce/checkout',json={'plan':'annual'},headers={'Origin':'https://vida-pvsolar.onrender.com'}).status_code==401
+    assert client.post('/v1/commerce/checkout',json={'plan':'annual'},headers={'Origin':'https://vida-pvsolar.onrender.com'}).status_code==410
 
 
 def test_purchase_guidance_never_resurrects_whop_connect(monkeypatch):
@@ -119,7 +119,8 @@ def test_purchase_guidance_never_resurrects_whop_connect(monkeypatch):
     monkeypatch.setenv("VIDA_WHOP_OAUTH_CLIENT_ID","app_old")
     from app.services.subscription_response import subscription_tool_result
     result=subscription_tool_result(SimpleNamespace(issuer='iss',subject='sub',auth_type='oidc'))
-    assert '/pricing' in result['structuredContent']['purchase_url']
+    assert 'purchase_url' not in result['structuredContent']
+    assert result['structuredContent']['code'] == 'FREE_ACCESS'
     assert 'account_link_url' not in result['structuredContent']
     assert '/v1/auth/whop/' not in str(result)
 

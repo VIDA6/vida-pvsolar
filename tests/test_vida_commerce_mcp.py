@@ -65,7 +65,8 @@ def test_slow_subscription_check_does_not_block_free_mcp_request(monkeypatch):
         started=asyncio.get_running_loop().time()
         paid=asyncio.create_task(_mcp_request(None))
         try:
-            assert await asyncio.to_thread(entered.wait,1)
+            assert await asyncio.wait_for(paid,.5)==(200,['executed'])
+            assert not entered.is_set()
             assert await asyncio.wait_for(_mcp_request(None,tool='get_capabilities'),.5)==(200,['executed'])
             assert asyncio.get_running_loop().time()-started<1
         finally:

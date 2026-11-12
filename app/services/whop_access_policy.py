@@ -35,7 +35,8 @@ def is_commerce_rest(method: str, path: str) -> bool:
 WEBHOOK_PATHS = frozenset({"/v1/billing/webhook", "/v1/billing/whop/webhook"})
 
 def premium_enforced(environment: str) -> bool:
-    return environment.strip().lower() == "production" or os.getenv("VIDA_PREMIUM_ENFORCE_DEV", "").lower() == "true"
+    """VIDA is free in every environment, independently of legacy billing settings."""
+    return False
 
 def premium_config() -> PremiumGateConfig:
     return PremiumGateConfig(
@@ -50,35 +51,18 @@ def premium_config() -> PremiumGateConfig:
     )
 
 def is_premium_mcp(tool_name: str) -> bool:
-    return tool_name not in FREE_MCP_TOOLS
+    return False
 
 def is_premium_rest(method: str, path: str) -> bool:
-    if is_commerce_rest(method, path):
-        return False
-    if path in WEBHOOK_PATHS or path in {"/v1/auth/whop/start", "/v1/auth/whop/callback"}:
-        return False
-    if method.upper() in {"OPTIONS", "HEAD"}:
-        return False
-    if method.upper() == "GET" and (path in FREE_REST_GET_PATHS or path in FREE_REST_GET_PREFIXES):
-        return False
-    return path.startswith("/v1/")
+    return False
 
 def enforce_premium_for_principal(principal) -> None:
-    """Only verified Auth0 identities explicitly allowlisted may use premium tools."""
-    if not principal or principal.auth_type != "oidc" or not principal.issuer or not principal.subject:
-        raise PremiumRequired("OWNER_AUTHENTICATION_REQUIRED")
-    owner = (os.getenv("VIDA_OWNER_OIDC_ISSUER", "").strip(), os.getenv("VIDA_OWNER_OIDC_SUBJECT", "").strip())
-    if (owner[0] and owner[1] and (principal.issuer, principal.subject) == owner) or _verified_allowlisted_principal(principal.issuer, principal.subject):
-        return
-    from .vida_commerce import enabled, CommerceError
-    if enabled():
-        from .vida_commerce_store import has_subscription
-        import psycopg
-        try:
-            if has_subscription(principal.issuer, principal.subject):
-                return
-        except (CommerceError, psycopg.Error, OSError):
-            raise PremiumRequired("SUBSCRIPTION_CHECK_UNAVAILABLE") from None
-        raise PremiumRequired("SUBSCRIPTION_REQUIRED")
-    raise PremiumRequired("OWNER_ACCESS_REQUIRED")
+    """Legacy status callers still require authentication, never payment.
+
+    Scope, role and ownership authorization belongs to the existing request
+    boundaries and is deliberately not replaced by this billing policy.
+    """
+    if (not principal or getattr(principal, "auth_type", "") != "oidc"
+            or not getattr(principal, "issuer", None) or not getattr(principal, "subject", None)):
+        raise PremiumRequired("AUTHENTICATION_REQUIRED")
 

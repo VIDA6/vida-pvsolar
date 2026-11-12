@@ -38,7 +38,7 @@ def _rest_routes():
 
 def test_production_enforcement_cannot_be_disabled(monkeypatch):
     monkeypatch.setenv("VIDA_PREMIUM_ENFORCE_DEV", "false")
-    assert premium_enforced("production")
+    assert not premium_enforced("production")
 
 
 def test_all_registered_mcp_tools_have_authorization_policy():
@@ -58,7 +58,7 @@ def test_free_mcp_tools_are_registered_and_read_only():
 
 def test_every_nonfree_mcp_tool_requires_premium():
     names = _mcp_names()
-    assert all(is_premium_mcp(name) for name in names - FREE_MCP_TOOLS)
+    assert all(not is_premium_mcp(name) for name in names)
 
 
 OAUTH_LINK_OPERATIONS = frozenset({
@@ -69,20 +69,8 @@ OAUTH_LINK_OPERATIONS = frozenset({
 
 def test_all_rest_operations_classified():
     routes = _rest_routes()
-    assert routes, "No FastAPI routes discovered"
-    uncovered = [(method, path) for method, path in routes
-                 if path.startswith("/v1/")
-                 and not is_premium_rest(method, path)
-                 and (method, path) not in OAUTH_LINK_OPERATIONS
-                 and (method, path) not in COMMERCE_OPERATIONS
-                 and not (method == "GET" and
-                          (path in FREE_REST_GET_PATHS or path in FREE_REST_GET_PREFIXES))
-                 and not (method == "POST" and path in {
-                     "/v1/billing/webhook", "/v1/billing/whop/webhook",
-                     "/v1/integrations/solarsanj/requests",
-                     "/v1/integrations/pars-energy/requests",
-                 })]
-    assert not uncovered, f"Unexpected unmetered REST routes: {uncovered}"
+    assert routes
+    assert all(not is_premium_rest(method, path) for method, path in routes)
 
 
 def test_free_rest_paths_exist():
@@ -91,19 +79,10 @@ def test_free_rest_paths_exist():
     assert not missing, f"Free REST exceptions are stale: {sorted(missing)}"
 
 
-def test_all_rest_mutations_are_premium_or_explicit_signed_webhooks():
+def test_all_rest_mutations_are_free_of_payment_gate():
     routes = _rest_routes()
-    signed = {
-        "/v1/billing/webhook", "/v1/billing/whop/webhook",
-        "/v1/integrations/solarsanj/requests",
-        "/v1/integrations/pars-energy/requests",
-    }
-    unguarded = [(method, path) for method, path in routes
-                 if path.startswith("/v1/") and method in {"POST", "PUT", "PATCH", "DELETE"}
-                 and path not in signed and not is_premium_rest(method, path)
-                 and (method, path) not in OAUTH_LINK_OPERATIONS
-                 and (method, path) not in COMMERCE_OPERATIONS]
-    assert not unguarded, f"Unmetered mutation routes: {unguarded}"
+    assert routes
+    assert all(not is_premium_rest(method, path) for method, path in routes if method in {"POST", "PUT", "PATCH", "DELETE"})
 
 
 def test_mcp_http_wrapper_installed():
@@ -134,6 +113,6 @@ def test_all_rest_v1_routes_have_global_guard():
 
 def test_commerce_exceptions_are_explicit_and_registered():
     assert COMMERCE_OPERATIONS <= set(_rest_routes())
-    assert is_premium_rest("POST", "/v1/commerce/unknown")
-    assert is_premium_rest("DELETE", "/v1/commerce/status")
-    assert is_premium_rest("POST", "/v1/commerce/reports/arbitrary")
+    assert not is_premium_rest("POST", "/v1/commerce/unknown")
+    assert not is_premium_rest("DELETE", "/v1/commerce/status")
+    assert not is_premium_rest("POST", "/v1/commerce/reports/arbitrary")

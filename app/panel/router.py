@@ -303,7 +303,7 @@ def status():
         "ui": {
             "corrected_spa": "/vida-ui",
             "legacy_panel": "/panel",
-            "plans": ["monthly", "annual", "lifetime"],
+            "plans": [], "access_mode": "free",
             "trial_offer_in_ui": False,
             "one_time_project_sku_in_ui": False,
         },
@@ -626,7 +626,7 @@ def plan_list_public():
         "plans": catalog,
         "excluded_skus": ["one_time", "one_time_project"],
         "payments": payments.payment_status(),
-        "note": "Display catalog only. Entitlements are enforced server-side after real payment activation.",
+        "note": "VIDA is free. No purchase or subscription is required.",
     }
 
 

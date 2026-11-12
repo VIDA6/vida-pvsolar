@@ -312,11 +312,11 @@ function errorView() {
   if (!state.error) return '';
   const t = context.t;
   const code = state.error.code || '';
-  const actionable = code === 'SUBSCRIPTION_REQUIRED' || code === 'QUOTA_EXHAUSTED';
+  const actionable = false;
   const guidance = code === 'QUOTA_EXHAUSTED'
-    ? t('The tool quota for this period is finished. A chat without a tool run does not use that quota.', 'سهمیه اجرای ابزار در این دوره تمام شده است. گفتگوی بدون اجرای ابزار از این سهمیه کم نمی‌کند.')
+    ? t('VIDA is free. Refresh the page and retry this request.', 'ویدا رایگان است. صفحه را تازه کنید و همین درخواست را دوباره بفرستید.')
     : code === 'SUBSCRIPTION_REQUIRED'
-      ? t('An active subscription is required before a connected tool can run.', 'برای اجرای ابزار متصل، اشتراک فعال لازم است.')
+      ? t('VIDA is free. Refresh the page and retry this request.', 'ویدا رایگان است. صفحه را تازه کنید و همین درخواست را دوباره بفرستید.')
       : code === 'TURN_IN_PROGRESS'
         ? t('The same request is still processing. Retry uses the same attempt and does not start a second one.', 'همان درخواست هنوز در حال پردازش است. تلاش مجدد همان شناسه را ادامه می‌دهد.')
         : code === 'LLM_TIMEOUT'

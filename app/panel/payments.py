@@ -44,35 +44,11 @@ def post_json(url: str, payload: dict) -> dict:
 
 
 def gateway_ready(gateway: str) -> bool:
-    if settings.payment_mode() != "live":
-        return False
-    if gateway == "zarinpal":
-        return bool(settings.zarinpal_merchant_id())
-    if gateway == "yekpay":
-        return bool(settings.yekpay_merchant_id())
     return False
 
 
 def payment_status() -> dict:
-    mode = settings.payment_mode()
-    return {
-        "mode": mode,
-        "live_enabled": settings.live_payments_open(),
-        "gateways": {
-            "zarinpal": {
-                "configured": bool(settings.zarinpal_merchant_id()),
-                "checkout_enabled": gateway_ready("zarinpal"),
-                "currency": "IRR",
-                "reason_fa": _gateway_reason("zarinpal"),
-            },
-            "yekpay": {
-                "configured": bool(settings.yekpay_merchant_id()),
-                "checkout_enabled": gateway_ready("yekpay"),
-                "currency": "EUR",
-                "reason_fa": _gateway_reason("yekpay"),
-            },
-        },
-    }
+    return {"mode": "free", "live_enabled": False, "gateways": {}}
 
 
 def _gateway_reason(gateway: str) -> str:
@@ -117,79 +93,7 @@ def start_checkout(
     billing: dict | None,
     callback_base: str,
 ) -> dict:
-    if gateway not in {"zarinpal", "yekpay"}:
-        raise PanelError(422, "GATEWAY_INVALID", "درگاه پرداخت شناخته نشد.")
-    if not gateway_ready(gateway):
-        raise PanelError(503, "PAYMENTS_DISABLED", _gateway_reason(gateway))
-    key = idempotency_key.strip()
-    if len(key) < 16 or len(key) > 80 or any(ch.isspace() for ch in key):
-        raise PanelError(422, "IDEMPOTENCY_INVALID", "کلید یکتای پرداخت معتبر نیست.")
-    profile = _billing(gateway, billing)
-    with transaction() as connection:
-        existing = connection.execute(
-            "SELECT * FROM transactions WHERE idempotency_key = ?",
-            (key,),
-        ).fetchone()
-        if existing is not None:
-            if existing["user_id"] != user["id"] or existing["plan_key"] != plan_key or existing["gateway"] != gateway:
-                raise PanelError(409, "IDEMPOTENCY_CONFLICT", "این کلید پرداخت برای درخواست دیگری استفاده شده است.")
-            return _checkout_body(existing)
-        plan = get_plan(connection, plan_key)
-        if gateway == "zarinpal":
-            if plan["price_irr"] is None:
-                raise PanelError(409, "IRR_PRICE_NOT_SET", "قیمت ریالی این اشتراک هنوز توسط مدیر تعیین نشده است.")
-            amount = int(plan["price_irr"])
-            currency = "IRR"
-        else:
-            amount = _eur_cents(plan["price_eur"])
-            currency = "EUR"
-        tx_id = new_token()
-        now = iso()
-        connection.execute(
-            """
-            INSERT INTO transactions (
-                id, user_id, plan_key, gateway, amount_minor, currency, status,
-                settlement_mode, idempotency_key, billing_json, created_at, updated_at
-            ) VALUES (?, ?, ?, ?, ?, ?, 'pending', 'live', ?, ?, ?, ?)
-            """,
-            (
-                tx_id,
-                user["id"],
-                plan_key,
-                gateway,
-                amount,
-                currency,
-                key,
-                json.dumps(profile, ensure_ascii=False) if profile else None,
-                now,
-                now,
-            ),
-        )
-        authority, redirect = _request_gateway(
-            gateway,
-            amount=amount,
-            currency=currency,
-            order_id=tx_id,
-            description=f"VIDA AI {plan['name']}",
-            callback_url=f"{callback_base}/panel/api/payments/{gateway}/callback",
-            email=user["email"],
-            billing=profile,
-        )
-        connection.execute(
-            "UPDATE transactions SET authority = ?, updated_at = ? WHERE id = ?",
-            (authority, iso(), tx_id),
-        )
-        audit(
-            "payment_checkout",
-            "started",
-            actor_user_id=user["id"],
-            detail={"gateway": gateway, "plan": plan_key, "transaction_id": tx_id},
-            connection=connection,
-        )
-        row = connection.execute("SELECT * FROM transactions WHERE id = ?", (tx_id,)).fetchone()
-        body = _checkout_body(row)
-        body["redirect_url"] = redirect
-        return body
+    raise PanelError(410, "BILLING_RETIRED", "ویدا رایگان است؛ پرداخت لازم نیست.")
 
 
 def _checkout_body(row) -> dict:
