@@ -284,9 +284,11 @@ function resultCard(meta) {
   return `<section class="vida-card">
     <b>${t('Engineering result', 'نتیجه مهندسی')}</b>
     ${body || `<p>${t('The engine returned no scalar result.', 'موتور مقدار عددی برنگرداند.')}</p>`}
-    ${assumptions ? `<p>${t('Assumptions', 'فرض‌ها')}</p><ul>${assumptions}</ul>` : ''}
-    ${limitations ? `<p>${t('Limitations', 'محدودیت‌ها')}</p><ul>${limitations}</ul>` : ''}
-    <details><summary>${t('Technical names', 'نام‌های فنی')}</summary>${raw}</details>
+    <details><summary>${t('Technical details and limitations', 'جزئیات فنی، فرض‌ها و محدودیت‌ها')}</summary>
+      ${assumptions ? `<p>${t('Assumptions', 'فرض‌ها')}</p><ul>${assumptions}</ul>` : ''}
+      ${limitations ? `<p>${t('Limitations', 'محدودیت‌ها')}</p><ul>${limitations}</ul>` : ''}
+      ${raw}
+    </details>
   </section>`;
 }
 
@@ -1105,4 +1107,5 @@ export function mountVidaChat(next) {
     boot();
   }
 }
+
 
