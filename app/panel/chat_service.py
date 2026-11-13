@@ -128,6 +128,9 @@ def _authoritative_message(
     if any(value == "solarsanj-stage3" for value in (origins or {}).values()):
         lines.append("از اطلاعات مرحلهٔ ۳ سولارسنجِ همین پروژه استفاده شد." if fa
                      else "Saved stage-3 SolarSanj inputs from this project were used.")
+    if status != "PASS":
+        lines.append("این خروجی طراحی نهایی تأییدشده نیست." if fa
+                     else "This output is not an approved final design.")
     return "\n".join(dict.fromkeys(line for line in lines if line))
 
 
@@ -822,6 +825,3 @@ def stream_turn(user, **kwargs) -> Iterator[str]:
             break
         kind, payload = item
         yield f"event: {kind}\ndata: {json.dumps(payload, ensure_ascii=False, default=str)}\n\n"
-
-
-
