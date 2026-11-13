@@ -50,7 +50,7 @@ def page(user_id: str, project_id: str, *, offset=0, limit=50) -> dict:
     for idx in ambiguous:
         devices.pop(idx, None)
     rows = []
-    for index, item in enumerate(items[offset : offset + limit], offset):
+    for index, item in enumerate(items):
         row = {
             key: item.get(key)
             for key in (
@@ -86,7 +86,49 @@ def page(user_id: str, project_id: str, *, offset=0, limit=50) -> dict:
             )
         row["source"] = "solarsanj-browser-input"
         rows.append(row)
+    from . import project_record, load_profile
+
+    record = project_record.get_record(user_id, project_id)
+    changed = load_profile.apply(rows, snapshot, record)
+    import math
+
+    inconsistent = []
+    for row in rows:
+        if row.get("source") == "user-duration-correction":
+            continue
+        try:
+            start = sum(
+                int(part) * factor
+                for part, factor in zip(row["start"].split(":"), [60, 1])
+            )
+            end = sum(
+                int(part) * factor
+                for part, factor in zip(row["end"].split(":"), [60, 1])
+            )
+            if start == end or row.get("hours") is None:
+                continue
+            duration = ((end - start) if end >= start else end + 1440 - start) / 60
+            if not math.isclose(duration, row["hours"], abs_tol=1e-6):
+                row["warning"] = "SCHEDULE_HOURS_MISMATCH"
+                inconsistent.append(row["row"])
+        except (ValueError, TypeError, AttributeError):
+            continue
+    totals = {
+        key: (
+            sum(r[key] for r in rows)
+            if rows and all(isinstance(r.get(key), (int, float)) for r in rows)
+            else None
+        )
+        for key in ["daily_energy_kwh", "day_energy_kwh", "night_energy_kwh"]
+    }
+    rows = rows[offset : offset + limit]
     return {
+        "revision": record["revision"],
+        "profile_modified": changed,
+        "energy_needs_review": bool(inconsistent),
+        "inconsistent_schedule_rows": inconsistent,
+        "peak_needs_recalculation": changed,
+        "totals": totals,
         "status": "FOUND" if items else "EMPTY",
         "rows": rows,
         "total": len(items),
@@ -103,9 +145,9 @@ def page(user_id: str, project_id: str, *, offset=0, limit=50) -> dict:
             "day_energy_kwh": "kWh/day",
             "night_energy_kwh": "kWh/day",
         },
-        "source_hash": snapshot.get("content_hash"),
+        "source_hash": load_profile.fingerprint(snapshot),
         "verification_status": "USER_INPUT_UNVERIFIED",
-        "note": "مصرف هر دستگاه از خلاصهٔ خود سولارسنج خوانده شده است؛ مقدار ناموجود حدس زده نشده است.",
+        "note": "ردیف‌های اصلی از خلاصهٔ سولارسنج و ردیف‌های اصلاح‌شده از توان × تعداد × ساعات صریح کاربر هستند؛ مقدار ناموجود حدس زده نشده است.",
     }
 
 
@@ -165,6 +207,21 @@ def message(result: dict, language="fa") -> str:
         if fa
         else "— means unavailable in the imported summary. Source inputs are not engineering approval."
     )
+    if result.get("profile_modified"):
+        lines.append(
+            "اصلاح ساعات در ویدا ثبت شده و انرژی ردیف اصلاح‌شده از توان و تعداد محاسبه شده است؛ زمان دقیق روشن‌شدن همچنان نامشخص است."
+            if fa
+            else "VIDA duration corrections are applied; corrected energy is calculated from saved power and count. Exact switch times remain unknown."
+        )
+    if result.get("energy_needs_review"):
+        lines.append(
+            (
+                "ساعت کار و مدت ثبت‌شده نیازمند تطبیق‌اند؛ ردیف‌ها: "
+                if fa
+                else "Schedule/hours require review in rows: "
+            )
+            + ", ".join(map(str, result["inconsistent_schedule_rows"]))
+        )
     if result["next_offset"] is not None:
         lines.append(
             f"ادامهٔ فهرست از ردیف {result['next_offset']+1} در دسترس است."

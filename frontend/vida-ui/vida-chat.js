@@ -171,6 +171,7 @@ const DONE = {
   search: ['Search finished', 'جست‌وجو انجام شد'],
   file: ['File reading finished', 'خواندن فایل انجام شد'],
   calc: ['Calculation finished', 'محاسبه انجام شد'],
+  project_update: ['Load correction saved', 'اصلاح بار ثبت شد'],
   catalog: ['Catalog search finished', 'جست‌وجوی کاتالوگ انجام شد'],
   read: ['Source reading finished', 'خواندن منبع انجام شد'],
 };
@@ -180,7 +181,7 @@ function activityList(meta) {
   if (!items.length) return '';
   const t = context.t;
   return `<ul class="vida-activities">${items.map((item) => {
-    const pair = DONE[item];
+    const pair = item === 'calc' && meta.result_status === 'NOT_CHECKED' ? ['Checks incomplete', 'بررسی‌ها کامل نشده‌اند'] : DONE[item];
     return `<li>${pair ? t(pair[0], pair[1]) : context.esc(item)}</li>`;
   }).join('')}</ul>`;
 }
@@ -237,6 +238,12 @@ function badge(meta, role) {
 }
 
 const RESULT_COPY = {
+  required_discharge_power_kw: ['Required discharge power', 'توان دشارژ موردنیاز؛ تأییدنشده', 'kW'],
+  usable_energy_requirement_kwh: ['Required usable energy', 'انرژی قابل‌استفادهٔ موردنیاز', 'kWh'],
+  nominal_energy_requirement_kwh: ['Required nominal energy', 'ظرفیت نامی موردنیاز', 'kWh'],
+  installed_nominal_energy_kwh: ['Installed nominal energy', 'ظرفیت نامی نصب‌شده', 'kWh'],
+  approximate_module_quantity: ['Preliminary module count', 'تعداد مقدماتی ماژول باتری', ''],
+  available_continuous_power_kw: ['Available continuous power', 'توان پیوستهٔ قابل تأمین', 'kW'],
   required_dc_kwp: ['Required DC power', 'توان DC موردنیاز', 'kWp'],
   nominal_dc_kwp: ['Nominal DC power', 'توان نامی DC', 'kWp'],
   module_count: ['Module count', 'تعداد ماژول', ''],
@@ -485,7 +492,11 @@ function projectPanel() {
     ['constraints', 'note', t('Constraints', 'محدودیت‌ها')],
   ];
   const facts = rows.map(([section, key, label]) => {
-    const found = factValue(section, key);
+    let found = factValue(section, key);
+    if (section === 'loads' && state.loads?.profile_modified) {
+      if (key === 'peak_load_kw') return `<div class="project-fact"><span>${esc(label)}</span><b>${t('Recalculation required; exact schedule missing', 'نیازمند محاسبهٔ مجدد؛ زمان‌بندی دقیق مشخص نیست')}</b></div>`;
+      if (key === 'required_daily_energy_kwh') found = {value: state.loads.totals.daily_energy_kwh ?? '—', unit:'kWh/day'};
+    }
     const value = found ? `${shownFact(section, key, found.value)}${found.unit ? ` ${found.unit}` : ''}` : t('Not recorded', 'ثبت نشده');
     return `<div class="project-fact"><span>${esc(label)}</span><b dir="ltr">${esc(value)}</b></div>`;
   }).join('');
@@ -1107,5 +1118,3 @@ export function mountVidaChat(next) {
     boot();
   }
 }
-
-
