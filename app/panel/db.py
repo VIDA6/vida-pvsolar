@@ -250,6 +250,18 @@ CREATE TABLE IF NOT EXISTS solarsanj_project_transfers (
     UNIQUE (user_id, content_hash)
 );
 
+CREATE TABLE IF NOT EXISTS project_visualizations (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id),
+    project_id TEXT NOT NULL REFERENCES projects(id),
+    content_hash TEXT NOT NULL,
+    source_hash TEXT NOT NULL,
+    inputs_json TEXT NOT NULL,
+    result_json TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    UNIQUE(user_id,project_id,content_hash)
+);
+
 CREATE TABLE IF NOT EXISTS project_records (
     project_id TEXT PRIMARY KEY REFERENCES projects(id),
     user_id TEXT NOT NULL REFERENCES users(id),

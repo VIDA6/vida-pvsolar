@@ -149,7 +149,10 @@ def context_for_chat(user_id: str, project_id: str | None) -> dict[str, Any] | N
         facts.append({key: fact.get(key) for key in (
             "section", "key", "value", "unit", "source", "source_ref", "locked",
         )})
-    return {"schema": record["schema"], "revision": record["revision"], "facts": facts} if facts else None
+    from .project_loads import page
+    loads = page(user_id, project_id, limit=20)
+    return {"schema": record["schema"], "revision": record["revision"], "facts": facts,
+            "loads": loads, "loads_reader": "read_project_loads (offset, limit); reads only this owned project"} if facts or loads["total"] else None
 
 
 def _write(connection, user_id: str, project_id: str, document: dict[str, Any], revision: int) -> None:

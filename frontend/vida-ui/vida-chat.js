@@ -1,3 +1,4 @@
+import {renderLoads,renderViews,mountProjectViews} from './project-views.js';
 import {api, csrfToken} from './api-client.js';
 import {logout} from './auth-api.js';
 import {flushStage3Transfer} from './stage3-bridge.js';
@@ -28,6 +29,10 @@ const state = {
   project: null,
   record: null,
   analyses: [],
+  loads: null,
+  views: null,
+  mapOpen: false,
+  mapZoom: 18,
   panelCollapsed: window.innerWidth < 1100,
   activity: '',
   booted: false,
@@ -38,6 +43,7 @@ const state = {
 let context = null;
 let root = null;
 let composing = false;
+let projectGeneration = 0;
 
 const SUGGESTIONS = [
   ['Design a 50 kW solar PV system.', 'یک سامانه خورشیدی ۵۰ کیلوواتی طراحی کن.'],
@@ -449,12 +455,11 @@ function solarSanjDetails(project) {
   };
   const section = (step, title) => `<h4>${esc(title)}</h4><dl>${Object.entries(step || {}).filter(([key])=>labels[key]).map(([key,value])=>`<dt>${esc(t(...labels[key]))}</dt><dd dir="auto">${esc(String(value))}</dd>`).join('')}</dl>`;
   const load = stages.step3 || {};
-  const devices = (load.items || []).slice(0,500).map(item=>`<li>${esc(item.device || item.profile || '')} · ${esc(String(item.count ?? ''))} × ${esc(String(item.watts ?? ''))} W · ${esc(item.start || '')}–${esc(item.end || '')}</li>`).join('');
   return `<details class="solarsanj-import-details"><summary>${t('Imported SolarSanj stages 1–3','اطلاعات دریافتی مراحل ۱ تا ۳ سولارسنج')}</summary>
     <p class="muted">${t('User-provided input; engineering checks have not run.','ورودی ارسالی کاربر؛ بررسی مهندسی هنوز انجام نشده است.')}</p>
     ${section(stages.step1,t('Step 1: Site','مرحلهٔ ۱: محل پروژه'))}${section(stages.step2,t('Step 2: System','مرحلهٔ ۲: نوع سیستم'))}
     <h4>${t('Step 3: Loads','مرحلهٔ ۳: بارها')}</h4><p dir="auto">${esc(String(load.summary?.totalWh ?? ''))} Wh/day · ${esc(String(load.summary?.peakW ?? ''))} W</p>
-    <div style="max-height:240px;overflow:auto"><ul>${devices}</ul></div></details>`;
+    </details>`;
 }
 
 function projectPanel() {
@@ -497,13 +502,14 @@ function projectPanel() {
     <h2>${esc(project.name || t('Project', 'پروژه'))}</h2>
     <p class="muted">${esc(project.location_note || t('No location note.', 'یادداشت محل ثبت نشده است.'))}</p>
     ${facts}
+    ${renderLoads(state.loads,context)}
     ${solarSanjDetails(project)}
     <p>${t('Missing', 'ناقص')}: ${missing.length ? missing.join('، ') : t('none of the shown fields', 'هیچ‌کدام از این فیلدها')}</p>
     <h3>${t('Files in this conversation', 'فایل‌های همین گفتگو')}</h3>
     ${files.length ? `<ul>${files.join('')}</ul>` : `<p class="muted">${t('No file is attached to this conversation.', 'فایلی به این گفتگو وصل نیست.')}</p>`}
     <h3>${t('Analyses and reports', 'تحلیل‌ها و گزارش‌ها')}</h3>
     ${analysisList ? `<ul>${analysisList}</ul>` : `<p class="muted">${t('No saved analysis for this project.', 'تحلیل ذخیره‌شده‌ای برای این پروژه نیست.')}</p>`}
-    <p class="muted">${t('A map and a 3D view are not connected to this project.', 'نقشه و نمای سه‌بعدی به این پروژه وصل نیست.')}</p>
+    ${renderViews(state.views,{...context,projectId:project.id,mapOpen:state.mapOpen,zoom:state.mapZoom})}
   </aside>`;
 }
 
@@ -657,6 +663,16 @@ function bind() {
       paint();
     });
   });
+  root.querySelector('#vida-layout-file')?.addEventListener('change',async event=>{
+    const file=event.target.files?.[0],id=state.projectId;
+    if(!file||!id)return;
+    try {
+      if(file.size>1000000)throw new Error('فایل جانمایی بیش از حد بزرگ است.');
+      const body=JSON.parse(await file.text());
+      const view=await api(`/panel/api/projects/${encodeURIComponent(id)}/views/layout`,{method:'POST',mutate:true,body});
+      if(id===state.projectId){state.views=view;state.error=null;paint();}
+    } catch(error){if(id===state.projectId){state.error=error;paint();}}
+  });
   root.querySelector('.vida-log')?.scrollTo(0, root.querySelector('.vida-log').scrollHeight);
 }
 
@@ -664,6 +680,7 @@ function paint() {
   if (!root || !context) return;
   root.innerHTML = shell();
   bind();
+  mountProjectViews(root,state.views,state.mapZoom);
 }
 
 async function refreshProjects() {
@@ -677,19 +694,16 @@ async function refreshAnalyses() {
 }
 
 async function showProject(id) {
-  if (!id) {
-    state.projectId = '';
-    state.project = null;
-    state.record = null;
-    return;
-  }
-  const [project, record] = await Promise.all([
+  const generation=++projectGeneration;
+  if(!id){state.projectId='';state.project=null;state.record=null;state.loads=null;state.views=null;return;}
+  const [project,record,loads,views]=await Promise.all([
     api(`/panel/api/projects/${encodeURIComponent(id)}`),
     api(`/panel/api/projects/${encodeURIComponent(id)}/record`),
+    api(`/panel/api/projects/${encodeURIComponent(id)}/loads?limit=50`),
+    api(`/panel/api/projects/${encodeURIComponent(id)}/views`),
   ]);
-  state.projectId = id;
-  state.project = project;
-  state.record = record;
+  if(generation!==projectGeneration)return;
+  state.projectId=id;state.project=project;state.record=record;state.loads=loads;state.views=views;state.mapOpen=false;state.mapZoom=18;
 }
 
 async function boot() {
@@ -991,6 +1005,14 @@ function onClick(event) {
       state.error = error;
       paint();
     });
+  } else if (action === 'loads-page') {
+    const id=state.projectId;
+    api(`/panel/api/projects/${encodeURIComponent(id)}/loads?offset=${Number(button.dataset.offset)}&limit=50`).then(data=>{if(id===state.projectId){state.loads=data;paint();}}).catch(error=>{state.error=error;paint();});
+  } else if (action === 'project-map' || action === 'map-in' || action === 'map-out') {
+    state.mapOpen=true;
+    if(action==='map-in')state.mapZoom=Math.min(20,state.mapZoom+1);
+    if(action==='map-out')state.mapZoom=Math.max(3,state.mapZoom-1);
+    paint();
   } else if (action === 'rename-project') {
     const title = window.prompt(context.t('Project name', 'نام پروژه'), '');
     if (!title || !title.trim()) return;

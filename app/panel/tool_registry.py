@@ -178,6 +178,10 @@ def list_registry() -> list[dict[str, Any]]:
             "app.services.equipment_catalog",
         )
     )
+    rows.append(_reference_row("read_project_loads", "Read saved project loads",
+        "Read the owned current project's full SolarSanj load list, with source energy, units and pagination. Never asks for a project/user id.",
+        [{"name":"offset","type":"number","required":False,"label":"offset","group":None},
+         {"name":"limit","type":"number","required":False,"label":"limit","group":None}], "app.panel.project_loads"))
     if web_sources.status().get("enabled"):
         rows.append(
             _reference_row(
@@ -291,6 +295,9 @@ def _equipment_result(inputs: dict[str, Any]) -> dict[str, Any]:
 def reference_message(tool_id: str, result: dict[str, Any], language: str) -> str:
     """Server-owned text for a read-only lookup. It is not an engineering calculation."""
     status = str(result.get("status") or "")
+    if tool_id == "read_project_loads":
+        from .project_loads import message
+        return message(result, language)
     if tool_id == "equipment_search":
         rows = result.get("rows") if isinstance(result.get("rows"), list) else []
         detail = str(result.get("detail") or "")
@@ -352,9 +359,20 @@ def execute_registered_tool(
     inputs: dict[str, Any],
     *,
     allow_urls: list[str] | None = None,
+    owner_id: str | None = None,
+    project_id: str | None = None,
 ) -> dict[str, Any]:
     """Secure server-side execution entry used by the orchestrator and APIs."""
     get_tool(tool_id)
+    if tool_id == "read_project_loads":
+        from .project_loads import page
+        if not owner_id or not project_id:
+            raise PanelError(422,"PROJECT_REQUIRED","ابتدا یک پروژه را به این گفتگو متصل کنید.")
+        if set(inputs)-{"offset","limit"}:
+            raise PanelError(422,"LOAD_PAGE_INVALID","ورودی خواندن بارها معتبر نیست.")
+        cleaned={"offset":inputs.get("offset",0),"limit":inputs.get("limit",50)}
+        return {"tool_id":tool_id,"execution_status":STATUS_LIVE,"inputs":cleaned,
+                "result":page(owner_id,project_id,**cleaned)}
     if tool_id == "equipment_search":
         cleaned = {key: inputs.get(key) for key in ("query", "equipment_type", "freshness") if inputs.get(key) not in (None, "")}
         if (cleaned.get("equipment_type") not in (None, "PV_MODULE", "INVERTER", "BATTERY")

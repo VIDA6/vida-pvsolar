@@ -469,7 +469,7 @@ def test_model_asks_then_runs_the_real_tool_with_persian_digits(client, env, mon
         } <= names
         assert names <= {
             "system_sizing", "string_sizing", "bess_sizing", "yield_estimate", "financial_model", "cable_calculation",
-            "equipment_search", "read_web_source",
+            "equipment_search", "read_web_source", "read_project_loads",
         }
         user_text = messages[-1]["content"]
         if "۸۰" in user_text or "80" in user_text:

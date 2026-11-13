@@ -622,7 +622,8 @@ def _perform_turn(
             if on_activity:
                 on_activity("catalog" if tool_id == "equipment_search" else "read")
             allow_urls = web_sources.allowlist(content, history)
-            executed = execute_registered_tool(tool_id, decision.get("collected_inputs") or {}, allow_urls=allow_urls)
+            executed = execute_registered_tool(tool_id, decision.get("collected_inputs") or {}, allow_urls=allow_urls,
+                                               owner_id=user["id"], project_id=selected_project)
             lang = decision.get("language") or "en"
             assistant_text = reference_message(tool_id, executed["result"], lang)
             if file_info:
