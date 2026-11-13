@@ -32,3 +32,4 @@ def test_generic_not_checked_notice_is_not_duplicated():
         result={'status':'NOT_CHECKED','result':{'nominal_energy_requirement_kwh':10}},
         analysis_id='private-id', language='fa')
     assert answer.count('نتیجه مقدماتی است') == 1
+    assert answer.count('طراحی نهایی تأییدشده نیست') == 1
