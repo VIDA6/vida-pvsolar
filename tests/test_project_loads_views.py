@@ -305,3 +305,27 @@ def test_missing_device_energy_is_not_computed_from_schedule(client, env):
     assert result.status_code == 200
     row = project_loads.page(uid, result.json()["project_id"])["rows"][0]
     assert row["daily_energy_kwh"] is None and row["hours"] is None
+
+
+
+@pytest.mark.parametrize('model_adapter_mock', [False, True])
+def test_load_tool_never_asks_user_for_pagination(client, env, monkeypatch, model_adapter_mock):
+    uid, headers, project = imported(client, env)
+    if model_adapter_mock:
+        monkeypatch.setenv('VIDA_AI_LLM_PROVIDER', 'openai')
+        monkeypatch.setenv('VIDA_AI_LLM_API_KEY', 'local-placeholder')
+        from app.panel import llm_provider
+        monkeypatch.setattr(llm_provider, 'complete_chat', lambda *a, **kw: {
+            'content': '', 'tool_calls': [{'name': 'read_project_loads', 'arguments': {}}]
+        })
+    response = client.post('/panel/api/chat', headers=headers, json={
+        'content': 'اطلاعات این پروژه را بررسی کن',
+        'tool': 'read_project_loads',
+        'conversation_id': project['conversation_id'],
+        'language': 'fa', 'client_turn_id': f'pagination-default-{model_adapter_mock}'
+    })
+    assert response.status_code == 200, response.text
+    result = response.json()['orchestration']
+    assert result['mode'] == 'reference_result', result
+    assert not result['needs_clarification']
+    assert result['analysis']['result']['rows'][0]['device'] == 'پمپ'

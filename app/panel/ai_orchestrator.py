@@ -136,6 +136,15 @@ def _heuristic_inputs(tool_id: str, message: str) -> dict[str, Any]:
     return inputs
 
 
+def _default_lookup_inputs(tool_id: str, inputs: dict[str, Any]) -> dict[str, Any]:
+    """Pagination is server plumbing, never a missing engineering input."""
+    if tool_id == "read_project_loads":
+        return {"offset": 0, "limit": 50, **{
+            key: value for key, value in inputs.items() if value not in (None, "")
+        }}
+    return inputs
+
+
 def _missing_required(tool_id: str, inputs: dict[str, Any]) -> list[str]:
     tool = get_tool(tool_id)
     missing: list[str] = []
@@ -1304,6 +1313,7 @@ def _orchestrate_with_model(
             "analysis": None,
             "llm": {"used": True, "status": llm_meta},
         })
+    inputs = _default_lookup_inputs(tool_id, inputs)
     missing = _missing_required(tool_id, inputs)
     if missing or not inputs:
         question = model_text or _clarify_message(tool_id, missing, lang)
@@ -1599,6 +1609,7 @@ def _lookup_decision(
     allow_urls: list[str] | None = None,
     origins: dict[str, str] | None = None,
 ) -> dict[str, Any]:
+    inputs = _default_lookup_inputs(tool_id, inputs)
     if not inputs:
         return {
             "mode": "clarification",
@@ -1966,8 +1977,9 @@ def orchestrate(
         if key in inputs and _same_number(value, inputs[key]) and key not in labeled and key not in fresh:
             origins[key] = "previous-execution"
     origin_note = _origin_note(origins, inputs, lang)
+    inputs = _default_lookup_inputs(tool_id, inputs)
     missing = _missing_required(tool_id, inputs)
-    if missing or (assistant_override and routed and routed.get("needs_clarification")):
+    if missing or (tool_id != "read_project_loads" and assistant_override and routed and routed.get("needs_clarification")):
         question = assistant_override or _clarify_message(tool_id, missing, lang)
         if origin_note:
             question = f"{question}\n{origin_note}"
@@ -2024,3 +2036,4 @@ def orchestrate(
         },
         "llm": {"used": bool(routed), "status": llm_meta},
     }
+
