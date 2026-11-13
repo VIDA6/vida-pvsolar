@@ -16,6 +16,8 @@ from . import (
     llm_provider,
     payments,
     project_record,
+    project_loads,
+    project_views,
     records,
     settings,
     stage3_import,
@@ -501,6 +503,30 @@ def conversation_message(conversation_id: str, body: MessageWrite, request: Requ
         inputs=body.inputs,
     )
     return result["conversation"] if body.tool is None and body.inputs is None else result
+
+
+@router.get("/panel/api/projects/{project_id}/views")
+def project_view_state(project_id: str, request: Request):
+    user = _actor(request, mutate=False)
+    return project_views.get(user["id"],project_id)
+
+
+@router.post("/panel/api/projects/{project_id}/views/layout")
+def project_layout_save(project_id: str, body: dict, request: Request):
+    user = _actor(request, mutate=True)
+    return project_views.save(user["id"],project_id,body)
+
+
+@router.get("/panel/api/projects/{project_id}/views/layout.obj")
+def project_layout_obj(project_id: str, request: Request):
+    user = _actor(request, mutate=False)
+    return Response(project_views.obj(user["id"],project_id),media_type="text/plain",headers={"Content-Disposition":'attachment; filename="vida-project-layout.obj"',"Cache-Control":"no-store"})
+
+
+@router.get("/panel/api/projects/{project_id}/loads")
+def project_load_page(project_id: str, request: Request, offset: int = 0, limit: int = 50):
+    user = _actor(request, mutate=False)
+    return project_loads.page(user["id"],project_id,offset=offset,limit=limit)
 
 
 @router.post("/panel/api/solarsanj/project-transfer")

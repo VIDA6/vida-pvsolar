@@ -986,8 +986,15 @@ def _project_data_message(project_context: dict[str, Any]) -> dict[str, str]:
 def _project_response_numbers(project_context: dict[str, Any] | None) -> list[int | float]:
     """Facts may be quoted in replies; this list never authorizes tool arguments."""
     facts = (project_context or {}).get("facts") or []
-    return [number for fact in facts if isinstance(fact, dict)
-            for number in _numbers_in_text(str(fact.get("value") or ""))]
+    numbers = [number for fact in facts if isinstance(fact, dict)
+               for number in _numbers_in_text(str(fact.get("value") or ""))]
+    loads = (project_context or {}).get("loads") or {}
+    for key in ("total","offset","limit","next_offset"):
+        if isinstance(loads.get(key),int): numbers.append(loads[key])
+    for row in loads.get("rows") or []:
+        for value in row.values():
+            if isinstance(value,(float,int)) and not isinstance(value,bool): numbers.append(value)
+    return numbers
 
 
 def _calculation_tool(tool_id: Any) -> bool:
@@ -1657,6 +1664,10 @@ def orchestrate(
     history = list(history or [])
     llm_meta = llm_provider.provider_status()
     registered = {row["tool_id"] for row in list_registry()}
+
+    if not preferred_tool and project_context and (project_context.get("loads") or {}).get("total") and not re.search(r"تحلیل|مقایسه|محاسبه|analy|compar|calcul",text,re.I) and re.search(
+            r"مصارف|مصرف بارها|ریز.{0,8}بار|لیست.{0,8}بار|فهرست.{0,8}بار|load list|load consumption", text, re.I):
+        return _lookup_decision(tool_id="read_project_loads",inputs={"offset":0,"limit":50},lang=lang,llm_meta=llm_meta,execute=False)
 
     # Conceptual questions must not accidentally trigger a calculation tool.
     conceptual = not preferred_tool and _conceptual_question(text) and not _asks_catalog(text)

@@ -52,7 +52,7 @@ _CSP = (
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://fonts.bunny.net; "
     "font-src 'self' https://fonts.gstatic.com https://fonts.bunny.net data:; "
     "script-src 'self'; "
-    "img-src 'self' data: blob:; "
+    "img-src 'self' data: blob: https://server.arcgisonline.com; "
     "connect-src 'self'; "
     "base-uri 'none'; "
     "frame-ancestors 'none'; "
@@ -74,6 +74,7 @@ FRONTEND_MODULES = frozenset(
         "vida-chat.js",
         "conversation-state.js",
         "stage3-bridge.js",
+        "project-views.js",
         "api-client.js",
         "style.css",
         "TRANSFER.md",
@@ -168,6 +169,7 @@ def spa_pages_nonconflicting():
 @router.get("/vida-chat.js")
 @router.get("/conversation-state.js")
 @router.get("/stage3-bridge.js")
+@router.get("/project-views.js")
 @router.get("/api-client.js")
 @router.get("/style.css")
 @router.get("/TRANSFER.md")
