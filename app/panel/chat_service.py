@@ -91,57 +91,44 @@ def _authoritative_message(
     origins: dict[str, str] | None = None,
 ) -> str:
     """Server-owned result. The model cannot replace this block."""
-    tool = get_tool(tool_id)
-    status = str(result.get("status") or "NOT_CHECKED")
-    summary = summarize(tool_id, result)
-    report = f"/panel/api/analyses/{analysis_id}/report"
-    spec = TOOLS.get(tool_id) or {}
-    labels = {str(field.get("name")): str(field.get("label") or field.get("name")) for field in spec.get("fields") or []}
-    if language == "fa":
-        used = "، ".join(f"{labels.get(str(key), str(key))}: {value}" for key, value in inputs.items())
-    else:
-        used = ", ".join(f"{key}={value}" for key, value in inputs.items())
-    assumptions = result.get("assumptions") if isinstance(result.get("assumptions"), list) else []
-    limitations = result.get("limitations") if isinstance(result.get("limitations"), list) else []
-    if language == "fa":
+    get_tool(tool_id)
+    status = str(result.get("status") or "NOT_CHECKED").upper()
+    body = result.get("result") if isinstance(result.get("result"), dict) else result
+    fa = language == "fa"
+    if tool_id == "bess_sizing" and body.get("nominal_energy_requirement_kwh") is None:
         lines = [
-            {"PASS": "محاسبه انجام شد و کنترل‌های اجراشده پذیرفته شدند.",
-             "FAIL": "محاسبه انجام شد؛ بعضی کنترل‌ها رد شدند.",
-             "WARNING": "محاسبه انجام شد؛ هشدارهای مؤثر نیازمند بررسی‌اند.",
-             "NOT_CHECKED": "نتیجه مقدماتی است؛ بخشی از کنترل‌ها انجام نشده‌اند."}.get(status, "وضعیت محاسبه نیازمند بررسی است."),
-            summary,
-            f"ورودی‌های استفاده‌شده: {used}" if used else "ورودی ثبت‌شده‌ای در این اجرا نیست.",
-            f"گزارش همین تحلیل: {report}",
+            "با اطلاعات فعلی، ظرفیت و تعداد باتری قابل تعیین نیست." if fa
+            else "Battery capacity and quantity cannot yet be determined."
         ]
-        if assumptions:
-            lines.append("فرض‌های ثبت‌شده موتور: " + "؛ ".join(str(item) for item in assumptions[:6]))
-        if limitations:
-            lines.append("محدودیت‌ها: " + "؛ ".join(str(item) for item in limitations[:4]))
-        if status.upper() != "PASS":
-            lines.append("این خروجی طراحی نهایی تأییدشده نیست.")
-        note = _origin_note(origins, inputs, language)
-        if note:
-            lines.append(note)
-        return "\n".join(lines)
-    lines = [
-        {"PASS": "Calculation complete; the checks performed passed.",
-         "FAIL": "Calculation complete; some engineering checks failed.",
-         "WARNING": "Calculation complete with warnings requiring review.",
-         "NOT_CHECKED": "Preliminary result; some checks have not been performed."}.get(status, "Calculation status requires review."),
-        summary,
-        f"Inputs used: {used}" if used else "This run has no recorded inputs.",
-        f"Report for this analysis: {report}",
-    ]
-    if assumptions:
-        lines.append("Engine assumptions: " + "; ".join(str(item) for item in assumptions[:6]))
-    if limitations:
-        lines.append("Limitations: " + "; ".join(str(item) for item in limitations[:4]))
-    if status.upper() != "PASS":
-        lines.append("The engine status is not PASS. Do not treat this output as a final design.")
-    note = _origin_note(origins, inputs, language)
-    if note:
-        lines.append(note)
-    return "\n".join(lines)
+        peak = inputs.get("peak_power_kw")
+        if peak is not None:
+            lines.append(f"توان پیک ثبت‌شده {peak} کیلووات است؛ این عدد به‌تنهایی ظرفیت انرژی باتری را مشخص نمی‌کند." if fa
+                         else f"Recorded peak power is {peak} kW; peak power alone does not determine battery energy capacity.")
+        if body.get("usable_energy_requirement_kwh") is None:
+            lines.append("برای ادامه، بارهای موردنیاز هنگام قطعی و مدت پشتیبانی باید مشخص شوند؛ اطلاعات ثبت‌شدهٔ پروژه باید مبنای این بررسی باشند." if fa
+                         else "The backed-up loads and duration must be established using available project data first.")
+        else:
+            lines.append("انرژی موردنیاز مشخص است؛ برای تبدیل آن به ظرفیت نامی، عمق دشارژ مجاز و بازده دشارژ معتبر لازم است." if fa
+                         else "Required energy is known; nominal capacity still requires supported discharge efficiency and usable depth of discharge.")
+        lines.append("کنترل کامل توان و سازگاری باتری با اینورتر هنوز انجام نشده است." if fa
+                     else "Complete power and battery/inverter compatibility checks remain outstanding.")
+    else:
+        summary = summarize(tool_id, result)
+        heading = ({"PASS": "محاسبه انجام شد و کنترل‌های اجراشده پذیرفته شدند.",
+                    "FAIL": "محاسبه انجام شد؛ بعضی کنترل‌ها رد شدند.",
+                    "WARNING": "محاسبه انجام شد؛ هشدارهای مؤثر نیازمند بررسی‌اند.",
+                    "NOT_CHECKED": "نتیجه مقدماتی است؛ بخشی از کنترل‌ها انجام نشده‌اند."}.get(status, "وضعیت محاسبه نیازمند بررسی است.") if fa else
+                   {"PASS": "Calculation complete; the checks performed passed.",
+                    "FAIL": "Calculation complete; some engineering checks failed.",
+                    "WARNING": "Calculation complete with warnings requiring review.",
+                    "NOT_CHECKED": "Preliminary result; some checks have not been performed."}.get(status, "Calculation status requires review."))
+        lines = [heading] + [line for line in summary.splitlines() if line != heading]
+    # Full inputs, assumptions and limitations remain in the saved analysis and UI
+    # disclosures. Do not dump raw engine prose or internal URLs into the answer.
+    if any(value == "solarsanj-stage3" for value in (origins or {}).values()):
+        lines.append("از اطلاعات مرحلهٔ ۳ سولارسنجِ همین پروژه استفاده شد." if fa
+                     else "Saved stage-3 SolarSanj inputs from this project were used.")
+    return "\n".join(dict.fromkeys(line for line in lines if line))
 
 
 def _explanation_allowed(answer: str, result: dict[str, Any], question: str, analysis_id: str,
@@ -835,5 +822,6 @@ def stream_turn(user, **kwargs) -> Iterator[str]:
             break
         kind, payload = item
         yield f"event: {kind}\ndata: {json.dumps(payload, ensure_ascii=False, default=str)}\n\n"
+
 
 
