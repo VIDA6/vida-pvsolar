@@ -22,3 +22,10 @@ test('source device energy and page navigation are rendered without inventing mi
  assert.ok(h.includes('پمپ')&&h.includes('kWh/day')&&h.includes('24:00')&&h.includes('—'));
  assert.ok(h.includes('data-offset="50"'));
 });
+test('revised durations show calculated energy without retaining the old time interval',()=>{
+ const h=renderLoads({total:1,offset:0,limit:50,next_offset:null,profile_modified:true,
+   rows:[{row:1,device:'پمپ',count:1,watts:1500,start:null,end:null,hours:4,
+     day_energy_kwh:3,night_energy_kwh:3,daily_energy_kwh:6,schedule_status:'CLOCK_TIMES_UNKNOWN'}]},c);
+ assert.ok(h.includes('زمان دقیق نامشخص')&&h.includes('پیک هم‌زمانی'));
+ assert.ok(!h.includes('06:00–24:00'));
+});

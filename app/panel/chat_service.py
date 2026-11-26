@@ -131,6 +131,8 @@ def _authoritative_message(
     if status != "PASS":
         lines.append("این خروجی طراحی نهایی تأییدشده نیست." if fa
                      else "This output is not an approved final design.")
+    if 'project-load-revision' in (origins or {}).values():
+        lines.append('از پروفایل بار اصلاح‌شدهٔ همین پروژه استفاده شد.' if fa else 'This project’s revised load profile was used.')
     return "\n".join(dict.fromkeys(line for line in lines if line))
 
 
@@ -560,7 +562,13 @@ def _perform_turn(
                 _store_receipt(connection, user["id"], conversation_id, client_turn_id, payload)
         return payload
 
-    decision = _attach_file(
+    from . import load_profile
+    correction = load_profile.request(content, (owned_context or {}).get('loads')) if selected_project and not file_id and not preferred_tool else None
+    if correction and not correction.get('clarify') and not client_turn_id:
+        raise PanelError(422, 'LOAD_EDIT_TURN_REQUIRED', 'برای ثبت اصلاح بار، شناسهٔ تلاش لازم است.')
+    decision = ({'mode':'clarification', 'needs_clarification':True,
+                 'assistant_message':correction['clarify']} if correction and correction.get('clarify') else
+                {'mode':'load_profile_update', 'change':correction, 'needs_clarification':False} if correction else _attach_file(
         orchestrate(
             message=content,
             history=history,
@@ -573,7 +581,7 @@ def _perform_turn(
             on_activity=on_activity,
         ),
         file_info,
-    )
+    ))
 
     now = iso()
     analysis_id = None
@@ -582,6 +590,10 @@ def _perform_turn(
     orchestration = dict(decision)
 
     with transaction() as connection:
+        if decision.get('mode') == 'load_profile_update':
+            assistant_text = load_profile.save(connection, user['id'], selected_project, decision['change'])
+            orchestration = {'mode':'project_update','needs_clarification':False,
+                             'assistant_message':assistant_text,'activities':['project_update']}
         if file_info and file_info.get("id"):
             connection.execute(
                 """
@@ -675,7 +687,12 @@ def _perform_turn(
                 language=lang,
                 origins=decision.get("input_origins") if isinstance(decision.get("input_origins"), dict) else None,
             )
-            explanation, hybrid_used = _hybrid_interpretation(
+            # An incomplete battery sizing result already has a targeted next step.
+            # A second model essay repeats the warning and can obscure that no capacity exists.
+            incomplete_bess = (tool_id == 'bess_sizing' and
+                isinstance(engine_result.get('result'), dict) and
+                engine_result['result'].get('nominal_energy_requirement_kwh') is None)
+            explanation, hybrid_used = ('', False) if incomplete_bess else _hybrid_interpretation(
                 question=content,
                 tool_id=tool_id,
                 inputs=executed["inputs"],

@@ -607,9 +607,9 @@ def _apply_project_inputs(
     for key, value in defaults.items():
         if key not in merged:
             merged[key] = value
-            origins[key] = "solarsanj-stage3"
+            origins[key] = "project-load-revision" if (project_inputs or {}).get("_load_profile_modified") else "solarsanj-stage3"
         elif _same_number(merged[key], value):
-            origins[key] = "solarsanj-stage3"
+            origins[key] = "project-load-revision" if (project_inputs or {}).get("_load_profile_modified") else "solarsanj-stage3"
         else:
             origins[key] = "conversation-override"
     for key in merged:
@@ -2036,4 +2036,3 @@ def orchestrate(
         },
         "llm": {"used": bool(routed), "status": llm_meta},
     }
-

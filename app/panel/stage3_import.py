@@ -331,6 +331,18 @@ def project_inputs_for(user_id: str, conversation: dict[str, Any] | None) -> dic
                 base[key] = value
         if base:
             merged[tool_id] = base
+    from .project_loads import page
+    loads = page(user_id, project_id, limit=1)
+    if loads.get('profile_modified'):
+        merged.setdefault('system_sizing', {}).pop('peak_load_kw', None)
+        merged.setdefault('bess_sizing', {}).pop('peak_power_kw', None)
+        energy = loads['totals']['daily_energy_kwh']
+        merged['system_sizing'].pop('required_daily_energy_kwh', None)
+        if energy is not None:
+            merged['system_sizing']['required_daily_energy_kwh'] = energy
+        merged['_load_profile_modified'] = True
+    if loads.get('energy_needs_review'):
+        merged.setdefault('system_sizing', {}).pop('required_daily_energy_kwh', None)
     return merged or None
 
 

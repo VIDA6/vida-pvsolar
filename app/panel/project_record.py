@@ -122,6 +122,7 @@ def _public(project_id: str, revision: int, document: dict[str, Any]) -> dict[st
         "schema": SCHEMA,
         "revision": revision,
         "facts": _facts(document),
+        "load_profile": document.get("load_profile") or {},
         "references": document.get("references") if isinstance(document.get("references"), list) else [],
     }
 
@@ -151,6 +152,14 @@ def context_for_chat(user_id: str, project_id: str | None) -> dict[str, Any] | N
         )})
     from .project_loads import page
     loads = page(user_id, project_id, limit=20)
+    if loads.get('profile_modified'):
+        facts = [f for f in facts if f.get('section') != 'loads']
+        if loads['totals']['daily_energy_kwh'] is not None:
+            facts.append({'section':'loads','key':'required_daily_energy_kwh',
+                          'value':loads['totals']['daily_energy_kwh'],'unit':'kWh/day',
+                          'source':'engine','source_ref':'user-duration-correction'})
+    if loads.get('energy_needs_review'):
+        facts = [f for f in facts if not (f.get('section')=='loads' and f.get('key')=='required_daily_energy_kwh')]
     return {"schema": record["schema"], "revision": record["revision"], "facts": facts,
             "loads": loads, "loads_reader": "read_project_loads (offset, limit); reads only this owned project"} if facts or loads["total"] else None
 
@@ -196,7 +205,9 @@ def _refresh_stale(connection, user_id: str, project_id: str, document: dict[str
         if not isinstance(basis, list) or not basis:
             states[row["id"]] = bool(row["stale"])
             continue
-        stale = 0
+        from .load_profile import digest
+        has_profile_basis = any(isinstance(item,dict) and item.get('key')=='loads.profile_digest' for item in basis)
+        stale = int(bool(document.get('load_profile')) and not has_profile_basis)
         dependencies[row["id"]] = []
         for item in basis:
             if not isinstance(item, dict):
@@ -205,6 +216,10 @@ def _refresh_stale(connection, user_id: str, project_id: str, document: dict[str
                 dependencies[row["id"]].append(item["analysis_id"])
             key = str(item.get("key") or "")
             if "." not in key:
+                continue
+            if key == 'loads.profile_digest':
+                if item.get('value') != digest(document):
+                    stale = 1
                 continue
             section, name = key.split(".", 1)
             fact = _find(document, section, name)
@@ -370,7 +385,8 @@ def note_basis(connection, user_id: str, project_id: str | None, analysis_id: st
         document, _revision = _load(connection, user_id, project_id)
     except PanelError:
         return
-    basis = []
+    from .load_profile import digest
+    basis = [{'key':'loads.profile_digest','value':digest(document)}]
     for (tool_id, section, key), field in _TOOL_FIELDS.items():
         if tool_id != tool_key or field not in inputs:
             continue
