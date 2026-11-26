@@ -511,6 +511,12 @@ def project_view_state(project_id: str, request: Request):
     return project_views.get(user["id"],project_id)
 
 
+@router.get("/panel/api/projects/{project_id}/views/roof-preview")
+async def project_roof_preview(project_id: str, request: Request):
+    user = _actor(request, mutate=False)
+    return await project_views.preview(user["id"], project_id)
+
+
 @router.post("/panel/api/projects/{project_id}/views/layout")
 def project_layout_save(project_id: str, body: dict, request: Request):
     user = _actor(request, mutate=True)
