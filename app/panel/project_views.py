@@ -3,7 +3,13 @@
 from __future__ import annotations
 import hashlib, json, math
 from pydantic import ValidationError
+from pyproj import Proj
+from shapely.affinity import affine_transform
 from shapely.errors import ShapelyError
+from shapely.geometry import mapping, shape
+from shapely.ops import transform
+from app.services.roof import pack_modules
+from app.services import google_solar
 from app.platform.layout3d import Layout3DProjectionRequest, project_layout_to_plane
 from app.services.cloud_3d_export import layout_to_obj
 from . import records
@@ -76,11 +82,60 @@ def get(user_id, project_id):
     }
 
 
+def _pack_confirmed_site(site, raw):
+    """Pack flush-mounted modules in orthonormal coordinates on one confirmed surface."""
+    if not site or raw.get("confirmed") is not True:
+        raise ValueError()
+    width, height, setback, gap, azimuth, pitch, elevation = (
+        float(raw[key]) for key in (
+            "module_width_m", "module_length_m", "setback_m", "gap_m",
+            "downslope_azimuth_deg", "pitch_deg", "reference_height_m",
+        )
+    )
+    if not all(math.isfinite(n) for n in (width, height, setback, gap, azimuth, pitch, elevation)):
+        raise ValueError()
+    if not (0.1 <= min(width, height) <= max(width, height) <= 10 and
+            0 <= pitch < 80 and 0 <= azimuth <= 360 and 0 <= min(setback, gap)):
+        raise ValueError()
+    direction = math.radians(azimuth)
+    east, north = math.sin(direction), math.cos(direction)
+    stretch = 1 / math.cos(math.radians(pitch))
+    projection = Proj(proj="aeqd", lat_0=site["latitude"], lon_0=site["longitude"], datum="WGS84")
+    def to_surface(raw_polygon):
+        polygon = shape(raw_polygon)
+        if polygon.geom_type != "Polygon" or polygon.is_empty or not polygon.is_valid or polygon.has_z:
+            raise ValueError()
+        local = transform(projection, polygon)
+        if not all(math.isfinite(n) and abs(n) <= 5000 for n in local.bounds):
+            raise ValueError()
+        return mapping(affine_transform(local, [north, -east, east*stretch, north*stretch, 0, 0]))
+
+    boundary = to_surface(raw["boundary"])
+    exclusions = [to_surface(polygon) for polygon in raw["exclusions"]]
+    orientation = raw.get("orientation")
+    if orientation == "landscape":
+        width, height = height, width
+    elif orientation != "portrait":
+        raise ValueError()
+    packed = pack_modules(boundary, exclusions, "metric", width, height, gap, gap, 0, setback, 2001)
+    if len(packed["features"]) > 2000:
+        raise ValueError()
+    for i, feature in enumerate(packed["features"], 1):
+        horizontal = affine_transform(shape(feature["geometry"]), [north, east/stretch, -east, north/stretch, 0, 0])
+        feature["geometry"] = mapping(horizontal)
+        feature["properties"] = {"panel_id": f"panel-{i}"}
+    slope = math.tan(math.radians(pitch))
+    return {"input_crs": "metric", "feature_collection": packed,
+            "plane": {"a": -east*slope, "b": -north*slope, "c": elevation}}
+
+
 def save(user_id, project_id, raw):
     project = records.get_project(user_id, project_id)
     try:
         if len(json.dumps(raw, allow_nan=False).encode()) > 1_000_000:
             raise ValueError()
+        if raw.get("input_crs") == "EPSG:4326":
+            raw = _pack_confirmed_site(get(user_id, project_id)["site"], raw)
         if raw.get("input_crs") not in {"metric", "LOCAL_METRIC"}:
             raise ValueError()
         if not isinstance(raw.get("feature_collection"), dict) or raw[
@@ -180,3 +235,38 @@ def obj(user_id, project_id):
             "دادهٔ مبنای پروژه تغییر کرده است؛ جانمایی را بازبینی کنید.",
         )
     return layout_to_obj(view["geometry"]["layout"])
+
+async def preview(user_id, project_id):
+    site = get(user_id, project_id)["site"]
+    if not site:
+        return {"status": "missing_coordinates"}
+    if not google_solar.status()["configured"]:
+        return {"status": "provider_unconfigured"}
+    try:
+        response = await google_solar.building_insights(site["latitude"], site["longitude"], "HIGH")
+    except RuntimeError:
+        return {"status": "provider_unavailable"}
+    try:
+        projection = Proj(proj="aeqd", lat_0=site["latitude"], lon_0=site["longitude"], datum="WGS84")
+        bb = response["boundingBox"]
+        if not (bb["sw"]["latitude"] <= site["latitude"] <= bb["ne"]["latitude"]
+                and bb["sw"]["longitude"] <= site["longitude"] <= bb["ne"]["longitude"]):
+            return {"status": "point_outside_building"}
+        faces = []
+        for segment in response["solarPotential"]["roofSegmentStats"][:100]:
+            sw, ne = segment["boundingBox"]["sw"], segment["boundingBox"]["ne"]
+            x0, y0 = projection(sw["longitude"], sw["latitude"])
+            x1, y1 = projection(ne["longitude"], ne["latitude"])
+            center = segment["center"]
+            cx, cy = projection(center["longitude"], center["latitude"])
+            pitch = math.radians(segment["pitchDegrees"])
+            azimuth = math.radians(segment["azimuthDegrees"])
+            height = segment["planeHeightAtCenterMeters"]
+            ring = [[x, y, height - math.tan(pitch) * (
+                (x-cx)*math.sin(azimuth) + (y-cy)*math.cos(azimuth)
+            )] for x, y in [(x0,y0),(x1,y0),(x1,y1),(x0,y1),(x0,y0)]]
+            if all(math.isfinite(value) and abs(value) < 10000 for point in ring for value in point):
+                faces.append({"geometry": {"coordinates": [ring]}})
+        return {"status": "preview" if faces else "missing_geometry", "features": faces}
+    except (KeyError, TypeError, ValueError, OverflowError):
+        return {"status": "missing_geometry"}

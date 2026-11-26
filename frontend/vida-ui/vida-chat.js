@@ -716,7 +716,12 @@ async function showProject(id) {
     api(`/panel/api/projects/${encodeURIComponent(id)}/views`),
   ]);
   if(generation!==projectGeneration)return;
-  state.projectId=id;state.project=project;state.record=record;state.loads=loads;state.views=views;state.mapOpen=false;state.mapZoom=18;
+  state.projectId=id;state.project=project;state.record=record;state.loads=loads;state.views=views;state.mapOpen=Boolean(views?.site);state.mapZoom=18;
+  if(views?.site && !views.geometry){
+    api(`/panel/api/projects/${encodeURIComponent(id)}/views/roof-preview`).then(preview=>{
+      if(generation===projectGeneration && state.views===views){views.preview=preview;paint();}
+    }).catch(()=>{});
+  }
 }
 
 async function boot() {
