@@ -104,7 +104,9 @@ def request_email_code(email: str, ip: str) -> None:
     enforce_rate(f"otp-email:{normalized}", settings.otp_email_limit(), 900)
     enforce_rate(f"otp-ip:{ip}", settings.otp_ip_limit(), 900)
     code = f"{secrets.randbelow(1_000_000):06d}"
+    code_hash = hash_otp(normalized, code)
     now = utcnow()
+
     with transaction() as connection:
         connection.execute(
             """
@@ -123,7 +125,7 @@ def request_email_code(email: str, ip: str) -> None:
             (
                 new_token(),
                 normalized,
-                hash_otp(normalized, code),
+                code_hash,
                 iso(now.replace(microsecond=0) + _ttl()),
                 settings.otp_max_attempts(),
                 iso(now),

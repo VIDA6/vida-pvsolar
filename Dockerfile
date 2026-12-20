@@ -39,8 +39,11 @@ RUN test -f /app/integrations/solarsanj/website/calculator4.html \
     && test -f /app/integrations/solarsanj/website/data/inverters.json \
     && test -f /app/integrations/solarsanj/website/data/batteries.json
 
+# Build traceable reference catalogs into the image so the free Render filesystem
+# starts with a populated read-only baseline instead of empty SQLite schemas.
+RUN mkdir -p /app/data && python -c "from app.services.catalog_population import populate_master_catalogs; result = populate_master_catalogs('data/equipment_catalog.sqlite3', 'data/load_catalog.sqlite3'); print('EQUIPMENT_CATALOG', result['equipment']); print('LOAD_CATALOG', result['load_catalog'])" && chown -R vida:vida /app/data
+
 # The process runs as vida and must be able to create the panel session database.
-RUN mkdir -p /app/data && chown vida:vida /app/data
 
 USER vida
 EXPOSE 8080
